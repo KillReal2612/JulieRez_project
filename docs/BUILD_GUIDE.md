@@ -19,7 +19,8 @@
 - `Gallery` (`@/components/ui/Gallery.astro`): слайдер в модалке, `slides=[{src, alt, caption?}]`, `width`, `viewportHeight`, `mediaWidth`.
 - `IconButton` (`close|prev|next`), `Dots` (`count`, `active`).
 - Карусель карточек: разметка `[data-carousel] > [data-carousel-track]` (+ `[data-carousel-prev|next]`, `Dots`), скрипт — `import { initCarousels } from '@/scripts/gallery'; initCarousels();` в `<script>` компонента.
-- Общие секции: `ContactForm` (в layout), `MatchSection` (`@/components/sections/MatchSection.astro`, без props), `KeyCases` (`id`, `headingLevel`; варианты — см. файл), `PracticeBento` (`exclude?: 'visual'|'shoots'|'reels'|'design'`). Пока это заготовки — их доделывает отдельный исполнитель; страницы просто подключают их в нужном месте.
+- Общие секции: `ContactForm` (в layout), `MatchSection` (`@/components/sections/MatchSection.astro`, без props), `KeyCases` (`variant: 'home'|'approach'|'cases'`), `PracticeBento` (`exclude?: 'visual'|'shoots'|'reels'|'design'`). Пока это заготовки — их доделывает отдельный исполнитель; страницы просто подключают их в нужном месте.
+- `VkVideo` (`@/components/media/VkVideo.astro`): фасад плеера VK — `embed`, `poster` (путь от assets/), `title`, `clipUrl`, слот — оверлей «титр в кадре»; CSS-переменная `--vk-radius`; остановить все ролики в области — `el.dispatchEvent(new Event('vk:stop', {bubbles:true}))`.
 - Данные и ссылки — `@/data/site` (`ROUTES`, `CONTACTS`, `NAV`). Все внутренние ссылки — через `ROUTES`.
 
 ## Стили

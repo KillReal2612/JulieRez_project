@@ -1,0 +1,155 @@
+---
+// Фасад плеера VK (UI_SPEC §3.13, §3.18): до клика — постер + Button / Play (+ слот-оверлей «титр в кадре»),
+// по клику создаётся iframe с autoplay под оверлеем, оверлей плавно скрывается. Одновременно играет один ролик.
+// Резерв: если iframe не загрузился за 8 с — постер + «Открыть в VK».
+import Img from '@/components/ui/Img.astro';
+
+interface Props {
+  /** Embed URL (video_ext.php?…) */
+  embed: string;
+  /** Постер — путь от assets/ */
+  poster: string;
+  /** Название ролика — для title iframe и aria-label */
+  title: string;
+  /** Ссылка на клип VK (резерв и no-JS) */
+  clipUrl: string;
+  /** sizes постера */
+  sizes?: string;
+  class?: string;
+}
+const { embed, poster, title, clipUrl, sizes = '(min-width: 1024px) 252px, 260px', class: cls } = Astro.props;
+const src = embed + (embed.includes('?') ? '&' : '?') + 'autoplay=1';
+---
+
+<div class:list={['vk', cls]} data-vk data-src={src} data-title={`${title} — видео`}>
+  <Img src={poster} alt={`Постер видео «${title}»`} sizes={sizes} class="vk__poster" />
+  <div class="vk__overlay" data-vk-overlay>
+    <slot />
+  </div>
+  <a class="vk__play" href={clipUrl} target="_blank" rel="noopener" aria-label={`Смотреть «${title}»`} data-vk-play>
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+  </a>
+  <a class="vk__fallback t-body-s-medium" href={clipUrl} target="_blank" rel="noopener" hidden data-vk-fallback>Открыть в VK</a>
+</div>
+
+<style>
+  .vk {
+    position: relative;
+    aspect-ratio: 9 / 16;
+    border-radius: var(--vk-radius, var(--radius-card));
+    overflow: hidden;
+    background: var(--bg-viewer);
+    isolation: isolate;
+  }
+
+  .vk :global(picture),
+  .vk :global(.vk__poster) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .vk__overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+
+  .vk.is-playing .vk__overlay,
+  .vk.is-playing .vk__play,
+  .vk.is-playing :global(picture) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .vk :global(iframe) {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  /* Button / Play — стеклянный круг 64 */
+  .vk__play {
+    --glass-fill: var(--bg-surface-glass);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    margin: -32px 0 0 -32px;
+    border: 1px solid var(--border-glass-soft);
+    border-radius: 50%;
+    background: var(--glass-fill);
+    backdrop-filter: blur(8px) saturate(150%);
+    -webkit-backdrop-filter: blur(8px) saturate(150%);
+    box-shadow: var(--glass-shadow-button);
+    color: var(--text-primary);
+    transition: transform var(--dur-hover) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+  }
+
+  .vk__play:hover { transform: scale(1.06); }
+
+  .vk__fallback {
+    position: absolute;
+    left: 50%;
+    bottom: 16px;
+    z-index: 4;
+    transform: translateX(-50%);
+    padding: 10px 16px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+  }
+</style>
+
+<script>
+  const all = () => [...document.querySelectorAll<HTMLElement>('[data-vk]')];
+
+  function stop(el: HTMLElement) {
+    el.querySelector('iframe')?.remove();
+    el.classList.remove('is-playing');
+  }
+
+  function play(el: HTMLElement) {
+    all().forEach((o) => o !== el && o.classList.contains('is-playing') && stop(o));
+    const iframe = document.createElement('iframe');
+    iframe.src = el.dataset.src!;
+    iframe.title = el.dataset.title!;
+    iframe.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture; screen-wake-lock';
+    iframe.allowFullscreen = true;
+    iframe.loading = 'lazy';
+    let loaded = false;
+    iframe.addEventListener('load', () => (loaded = true));
+    el.appendChild(iframe);
+    el.classList.add('is-playing');
+    window.setTimeout(() => {
+      if (loaded) return;
+      stop(el);
+      el.querySelector<HTMLElement>('[data-vk-fallback]')!.hidden = false;
+    }, 8000);
+  }
+
+  document.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-vk-play]');
+    if (!btn) return;
+    const el = btn.closest<HTMLElement>('[data-vk]');
+    if (!el) return;
+    e.preventDefault();
+    play(el);
+  });
+
+  // остановить при уходе со слайда / закрытии модалки: dispatch 'vk:stop' на любом предке
+  document.addEventListener('vk:stop', (e) => {
+    const scope = e.target as HTMLElement;
+    (scope === document.documentElement ? all() : [...scope.querySelectorAll<HTMLElement>('[data-vk]')]).forEach(stop);
+  });
+</script>
