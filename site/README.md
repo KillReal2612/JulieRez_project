@@ -5,11 +5,9 @@
 
 ## Окружение
 
-Node ≥ 22.23.4 (Astro 7). Версия проекта — `.node-version` в корне (26.14.0 LTS).
-Локально Node 26 стоит в `~/.n` (системный `/usr/local/bin/node` не тронут):
+Node ≥ 22.23.4 (Astro 7). Версия проекта — `.node-version` в корне: 26.14.0 LTS (системный Node на Mac автора обновлён до неё 2026-12-09).
 
 ```sh
-export PATH="$HOME/.n/bin:$PATH"   # или: N_PREFIX=$HOME/.n n install 26.14.0
 npm ci
 ```
 
