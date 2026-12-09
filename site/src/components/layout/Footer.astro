@@ -1,0 +1,178 @@
+---
+// Футер, вариант A «Чистый» — компонент Footer 2029:1809 (Desktop 2012:822 / Mobile 2029:1797), UI_SPEC §2.
+import { SOCIALS, ROUTES, META_FOOTNOTE } from '@/data/site';
+import gmail from '@/assets/icons/gmail.svg?raw';
+import instagram from '@/assets/icons/instagram.svg?raw';
+import telegram from '@/assets/icons/telegram.svg?raw';
+import vk from '@/assets/icons/vk.svg?raw';
+
+const ICONS: Record<string, string> = { gmail, instagram, telegram, vk };
+// уникальные id внутри SVG (clipPath и градиенты), чтобы не конфликтовали на странице
+const icon = (key: string) => ICONS[key].replace(/(id="|url\(#|href="#)([\w-]+)/g, `$1f-${key}-$2`);
+---
+
+<footer class="footer">
+  <div class="footer__card">
+    <div class="footer__top">
+      <div class="footer__brand">
+        <p class="footer__name t-heading-footer-name">Юлия Резниченко</p>
+        <p class="footer__disciplines t-body-s-bold-italic">SMM · Контент · Стратегия · Аналитика</p>
+      </div>
+      <ul class="footer__socials" role="list">
+        {
+          SOCIALS.map((s) => (
+            <li>
+              <a
+                class="footer__social"
+                href={s.href}
+                aria-label={s.label}
+                {...(s.external ? { target: '_blank', rel: 'me noopener' } : { rel: 'me' })}
+                set:html={icon(s.key)}
+              />
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <hr class="footer__divider" />
+    <div class="footer__legal">
+      <div class="footer__bottom">
+        <p class="footer__copy t-body-s-bold">© 2026 Юлия Резниченко</p>
+        <nav class="footer__links" aria-label="Правовая информация">
+          <a class="t-body-s-regular" href={ROUTES.privacy}>Политика конфиденциальности</a>
+          <a class="t-body-s-regular" href={ROUTES.cookies}>Использование cookie</a>
+        </nav>
+      </div>
+      <p class="footer__note t-footnote-regular">{META_FOOTNOTE}</p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    padding: 19px 32px;
+    background: var(--bg-page);
+  }
+
+  .footer__card {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+    max-width: 1376px;
+    margin: 0 auto;
+    padding: 48px 56px 32px;
+    border-radius: var(--radius-button);
+    background: var(--bg-surface-glass);
+  }
+
+  .footer__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .footer__brand {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .footer__name { color: var(--text-strong); }
+  .footer__disciplines { color: var(--text-disciplines); }
+
+  .footer__socials {
+    display: flex;
+    gap: 17px;
+    margin: 0;
+  }
+
+  .footer__social {
+    display: block;
+    width: 59px;
+    height: 59px;
+    border-radius: var(--radius-button);
+    transition: transform var(--dur-hover) var(--ease-out), box-shadow var(--dur-hover) var(--ease-out);
+  }
+
+  .footer__social:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--glass-shadow-button);
+  }
+
+  .footer__social :global(svg) {
+    width: 100%;
+    height: 100%;
+  }
+
+  .footer__divider {
+    height: 1px;
+    border: 0;
+    background: var(--text-primary);
+    opacity: .08;
+  }
+
+  .footer__legal {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .footer__bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .footer__copy,
+  .footer__links a,
+  .footer__note {
+    color: var(--text-secondary);
+  }
+
+  .footer__links {
+    display: flex;
+    gap: 24px;
+  }
+
+  .footer__links a:hover {
+    color: var(--text-primary);
+  }
+
+  @media (max-width: 767px) {
+    .footer {
+      padding: 16px;
+    }
+
+    .footer__card {
+      gap: 24px;
+      padding: 28px 24px;
+    }
+
+    .footer__top {
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .footer__socials {
+      gap: 12px;
+    }
+
+    .footer__bottom {
+      flex-direction: column-reverse;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    .footer__links {
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* кликабельная зона ≥ 44 px (UI_SPEC §2): строка 20 px + по 12 px сверху и снизу */
+    .footer__links a {
+      display: block;
+      padding-block: 12px;
+      margin-block: -12px;
+    }
+  }
+</style>

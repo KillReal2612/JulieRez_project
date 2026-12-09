@@ -44,6 +44,7 @@ Q_TEXT = 90
 
 # Правила по пути (первое совпадение по префиксу относительного пути)
 RULES: list[tuple[str, int, int]] = [
+    ("figma/", FULL, Q_PHOTO),                       # картинки, выгруженные из Figma (imageHash → assets/figma/)
     ("visual/", FULL, Q_TEXT),                       # слайды «Визуала»: скриншоты лент, мудборды, PDF — мелкий текст
     ("shoots/", FULL, Q_PHOTO),                      # слайдер съёмок в модалке
     ("404/", FULL, Q_PHOTO),                         # фото на весь первый экран
@@ -124,6 +125,7 @@ def assert_outside_src(path: Path) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dry-run", action="store_true", help="только план, без записи")
+    parser.add_argument("--only", nargs="+", metavar="ПУТЬ", help="только эти файлы/папки (пути от assets/, напр. figma/), отчёт не перезаписывается")
     args = parser.parse_args()
 
     assert_outside_src(DST)
@@ -134,6 +136,8 @@ def main() -> None:
 
     rows = []
     files = sorted(p for p in SRC.rglob("*") if p.is_file() and p.name != ".DS_Store")
+    if args.only:
+        files = [p for p in files if any(str(p.relative_to(SRC)).startswith(o) for o in args.only)]
     tmpdir = Path(tempfile.mkdtemp(prefix="jr-compress-"))
 
     for n, src in enumerate(files, 1):
@@ -208,7 +212,10 @@ def main() -> None:
     if rotated:
         print(f"JPEG с EXIF-поворотом ≠ 1 ({len(rotated)}): {rotated[:10]}")
 
-    if not args.dry_run:
+    if args.only:
+        for r in rows:
+            print(f"  {r[0]}: {r[2]}x{r[3]} {r[7]} {r[8] // 1024} → {r[9] // 1024} КБ")
+    elif not args.dry_run:
         report = DST / "_report.csv"
         with report.open("w", newline="") as f:
             w = csv.writer(f, lineterminator="\n")

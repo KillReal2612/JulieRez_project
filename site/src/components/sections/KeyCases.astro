@@ -1,0 +1,15 @@
+---
+// ЗАГОТОВКА: секция «Ключевые кейсы» (Card / Key Case 2263:9129) — на /, /approach, /cases.
+interface Props {
+  /** id секции-якоря: на /cases — 'key-cases' */
+  id?: string;
+  /** уровень заголовка: на /cases — h1 */
+  headingLevel?: 1 | 2;
+}
+const { id, headingLevel = 2 } = Astro.props;
+const H = `h${headingLevel}` as 'h1' | 'h2';
+---
+
+<section class="container" id={id} style="padding-block: 80px">
+  <H class="t-heading-h1">Ключевые кейсы</H>
+</section>

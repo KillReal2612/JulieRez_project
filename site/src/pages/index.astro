@@ -1,102 +1,14 @@
 ---
-// ВРЕМЕННАЯ страница: витрина токенов для сверки с Figma («Design System»).
-// Заменяется Главной на шаге 5 (docs/HANDOFF.md §10).
+// ЗАГОТОВКА: Главная. Экран Figma — docs/HANDOFF.md §2. Заполняется на этапе вёрстки страниц.
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import tokens from '@/styles/figma-tokens.json';
-
-const varName = (n: string) => '--' + n.replace(/^primitive\//, '').replaceAll('/', '-');
-const className = (n: string) => 't-' + n.replace(/^Mobile\//, '').toLowerCase().replaceAll('/', '-').replaceAll(' ', '-');
-
-const colors = tokens.color as [string, string, string?, string?][];
-const semantic = colors.filter(([n]) => !n.startsWith('primitive/'));
-const primitives = colors.filter(([n]) => n.startsWith('primitive/'));
-const radii = tokens.dimension as [string, number, string | null, string?][];
-const styles = [...new Set((tokens.textStyles as [string][]).map(([n]) => n.replace(/^Mobile\//, '')))];
 ---
 
-<BaseLayout title="Токены — Юлия Резниченко" noindex>
-  <div class="container sg">
-    <h1 class="t-heading-h1">Дизайн-токены</h1>
-    <p class="t-body-l-regular muted">Снимок Figma от {tokens.exported}. Временная страница — будет заменена Главной.</p>
-
-    <section>
-      <h2 class="t-label-section">Цвета — семантические</h2>
-      <ul class="swatches" role="list">
-        {semantic.map(([name, hex, alias]) => (
-          <li>
-            <span class="chip" style={`background: var(${varName(name)})`}></span>
-            <code>{varName(name)}</code>
-            <span class="t-footnote-regular muted">{hex}{alias && ` ← ${alias.replace('primitive/', '')}`}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-
-    <section>
-      <h2 class="t-label-section">Цвета — примитивы</h2>
-      <ul class="swatches" role="list">
-        {primitives.map(([name, hex]) => (
-          <li>
-            <span class="chip" style={`background: var(${varName(name)})`}></span>
-            <code>{varName(name)}</code>
-            <span class="t-footnote-regular muted">{hex}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-
-    <section>
-      <h2 class="t-label-section">Радиусы</h2>
-      <ul class="radii" role="list">
-        {radii.map(([name, px]) => (
-          <li>
-            <span class="box" style={`border-radius: var(${varName(name)})`}></span>
-            <code>{varName(name)}</code>
-            <span class="t-footnote-regular muted">{px}px</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-
-    <section>
-      <h2 class="t-label-section">Текстовые стили (mobile 390 → desktop 1440)</h2>
-      <ul class="type" role="list">
-        {styles.map((name) => (
-          <li>
-            <code>.{className(name)}</code>
-            <p class={className(name)}>Съешь же ещё этих мягких французских булок 2026</p>
-          </li>
-        ))}
-      </ul>
-    </section>
-
-    <section class="glass-demo">
-      <h2 class="t-label-section">Liquid Glass</h2>
-      <div class="glass-stage">
-        <div class="glass-header pane">.glass-header</div>
-        <div class="glass-button pane">.glass-button</div>
-        <div class="glass-card pane">.glass-card</div>
-        <div class="glass-surface pane">.glass-surface</div>
-        <div class="glass-rim glass-button pane">.glass-rim</div>
-      </div>
-    </section>
-  </div>
+<BaseLayout title="Главная — Юлия Резниченко">
+  <section class="container stub">
+    <h1 class="t-heading-h1">Главная</h1>
+  </section>
 </BaseLayout>
 
 <style>
-  .sg { display: grid; gap: 48px; padding-block: 48px 96px; }
-  section { display: grid; gap: 20px; }
-  .muted { color: var(--text-muted); }
-  code { font-size: 13px; color: var(--text-secondary); }
-  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-  .swatches li, .radii li { display: grid; gap: 4px; }
-  .chip { height: 56px; border-radius: var(--radius-step); border: 1px solid rgb(0 0 0 / .06);
-    background-image: linear-gradient(45deg, #0000 75%, #0001 0), linear-gradient(45deg, #0001 25%, #0000 0); }
-  .radii { display: flex; flex-wrap: wrap; gap: 20px; }
-  .box { width: 120px; height: 80px; background: var(--bg-surface); box-shadow: var(--glass-shadow-card); }
-  .type { display: grid; gap: 20px; }
-  .type li { display: grid; gap: 4px; padding-bottom: 16px; border-bottom: 1px solid var(--neutral-100); }
-  .glass-stage { display: flex; flex-wrap: wrap; gap: 20px; padding: 40px; border-radius: var(--radius-card);
-    background: linear-gradient(135deg, var(--accent-sage), var(--neutral-700) 60%, var(--sand-200)); }
-  .pane { padding: 24px 28px; border-radius: var(--radius-menu); }
+  .stub { padding-block: 160px 80px; }
 </style>

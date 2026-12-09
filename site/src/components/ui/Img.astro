@@ -1,0 +1,42 @@
+---
+// <picture> AVIF → WebP → JPEG/PNG с шириной по srcset (SEO_SPEC §6.2–6.4).
+// src — путь от assets/ ('visual/glinka/01.jpg') или 'local:avatar.jpg'.
+import { Picture } from 'astro:assets';
+import { loadImage } from '@/lib/images';
+
+interface Props {
+  src: string;
+  alt: string;
+  /** Точный sizes, напр. '(min-width: 1024px) 640px, calc(100vw - 32px)' */
+  sizes: string;
+  /** Первый экран: eager + fetchpriority=high */
+  priority?: boolean;
+  class?: string;
+  /** object-position для object-fit: cover */
+  position?: string;
+  /** Ширины srcset (обрезаются по ширине оригинала) */
+  widths?: number[];
+  decorative?: boolean;
+}
+
+const { src, alt, sizes, priority = false, class: cls, position, widths = [320, 640, 960, 1290, 1920], decorative = false } = Astro.props;
+const meta = await loadImage(src);
+const usable = widths.filter((w) => w <= meta.width);
+if (!usable.length || usable[usable.length - 1] < meta.width) usable.push(meta.width);
+const fallback = meta.format === 'png' ? 'png' : 'jpg';
+---
+
+<Picture
+  src={meta}
+  alt={decorative ? '' : alt}
+  aria-hidden={decorative ? 'true' : undefined}
+  widths={usable}
+  sizes={sizes}
+  formats={['avif', 'webp']}
+  fallbackFormat={fallback}
+  loading={priority ? 'eager' : 'lazy'}
+  fetchpriority={priority ? 'high' : 'auto'}
+  decoding="async"
+  class={cls}
+  style={position ? `object-position: ${position}` : undefined}
+/>

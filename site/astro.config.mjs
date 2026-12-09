@@ -22,9 +22,30 @@ const interVariant = (subset, range, style) => ({
 export default defineConfig({
   site: 'https://julierez.ru',
   output: 'static',
+  devToolbar: { enabled: false },
   trailingSlash: 'never',
   build: {
     format: 'file',
+  },
+  // /practice — отдельного экрана нет (SEO_SPEC §1.2); на сервере — 301 в nginx
+  redirects: {
+    '/practice': '/approach#practice',
+  },
+  // Этап Б сжатия (SEO_SPEC §6.2, §6.6): качество по форматам, mozjpeg
+  image: {
+    service: {
+      entrypoint: 'astro/assets/services/sharp',
+      config: {
+        avif: { quality: 52 },
+        webp: { quality: 78 },
+        jpeg: { quality: 80, mozjpeg: true },
+        png: { compressionLevel: 9 },
+      },
+    },
+  },
+  // Картинки берутся из ../assets-optimized (вне site/)
+  vite: {
+    server: { fs: { allow: ['..'] } },
   },
   // Inter self-hosted, вариативный (Thin…Bold + курсив), кириллица + латиница.
   // Astro сам генерирует @font-face, метрики fallback (size-adjust и т. п.) и preload.

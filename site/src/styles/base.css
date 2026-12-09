@@ -140,3 +140,8 @@ h1, h2, h3, h4, h5, h6, p, li, figcaption, blockquote {
 .skip-link:focus-visible {
   transform: none;
 }
+
+/* Атрибут hidden сильнее display у компонентов (hidden="until-found" — тоже скрыт до поиска) */
+[hidden]:not([hidden='until-found']) {
+  display: none !important;
+}

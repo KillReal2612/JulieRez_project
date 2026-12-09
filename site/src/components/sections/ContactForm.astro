@@ -1,0 +1,496 @@
+---
+// Форма «Связаться» — Form / Contact 2029:1839 (Desktop 2012:845, Mobile 2029:1820, Success 2290:22199 / 2290:22229).
+// Поведение — UI_SPEC §3.12, поля и валидация — SEO_SPEC §8. Отправка: POST /api/leads (Symfony, docs/HANDOFF.md §11.3).
+import Img from '@/components/ui/Img.astro';
+import { ROUTES } from '@/data/site';
+---
+
+<section class="contact" id="form" aria-labelledby="form-title" data-contact>
+  <div class="contact__content" data-contact-default>
+    <div class="contact__photo">
+      <Img
+        src="figma/image-c884f3ccc727.png"
+        alt="Юлия Резниченко у терминала"
+        sizes="(min-width: 1024px) 640px, (min-width: 768px) calc(100vw - 64px), calc(100vw - 32px)"
+        class="contact__img"
+      />
+    </div>
+    <div class="contact__card">
+      <div class="contact__heading">
+        <h2 class="contact__title t-heading-h1" id="form-title">Что у вас здесь происходит?</h2>
+        <p class="contact__subtitle t-body-l-regular">Расскажите в форме ниже. Разберёмся.</p>
+      </div>
+      <form class="contact__form" action="/api/leads" method="post" novalidate data-contact-form>
+        <div class="contact__fields">
+          <div class="field">
+            <span class="field__step t-body-s-medium" aria-hidden="true">1</span>
+            <label class="visually-hidden" for="f-name">Имя</label>
+            <input class="field__input t-body-l-regular" id="f-name" name="name" autocomplete="name" required maxlength="80" placeholder="Имя" />
+          </div>
+          <div class="field">
+            <span class="field__step t-body-s-medium" aria-hidden="true">2</span>
+            <label class="visually-hidden" for="f-contact">Как с вами связаться</label>
+            <textarea
+              class="field__input field__input--auto t-body-l-regular"
+              id="f-contact"
+              name="contact"
+              required
+              minlength="3"
+              maxlength="200"
+              rows="1"
+              autocomplete="off"
+              placeholder="Как связаться: телефон, @ник или ссылка"></textarea>
+          </div>
+          <div class="field field--message">
+            <span class="field__step t-body-s-medium" aria-hidden="true">3</span>
+            <label class="visually-hidden" for="f-msg">О проекте</label>
+            <textarea
+              class="field__input field__textarea t-body-l-regular"
+              id="f-msg"
+              name="message"
+              maxlength="3000"
+              placeholder={'Поделитесь подробностями о проекте и сути задач\nМожно без маркетинговых терминов :)'}></textarea>
+          </div>
+        </div>
+
+        <div class="consent">
+          <label class="consent__label t-body-s-regular">
+            <input class="consent__input" type="checkbox" name="consent" value="yes" required data-consent />
+            <span class="consent__box" aria-hidden="true">
+              <svg viewBox="0 0 20 20" width="20" height="20"><path d="M5.5 10.5l3 3 6-7" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </span>
+            <span>Даю согласие на <a href={ROUTES.consent} target="_blank" rel="noopener">обработку данных</a></span>
+          </label>
+          <p class="contact__error t-body-s-regular" id="consent-error" hidden data-consent-error>Отметьте согласие, чтобы отправить форму</p>
+        </div>
+
+        <input class="hp" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <input type="hidden" name="page" data-page />
+
+        <div class="contact__actions">
+          <p class="contact__error t-body-s-regular" role="alert" hidden data-submit-error></p>
+          <button class="btn-accent contact__submit" type="submit" data-submit>
+            <span class="contact__submit-label">Обсудить проект <span aria-hidden="true">↗</span></span>
+            <span class="spinner" aria-hidden="true"></span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="contact__success" role="status" hidden data-contact-success>
+    <div class="success">
+      <div class="success__img-wrap">
+        <Img src="form/success-cat.jpg" alt="Котёнок за ноутбуком" sizes="(min-width: 1024px) 640px, calc(100vw - 72px)" class="success__img" />
+      </div>
+      <h2 class="success__title t-heading-h1" tabindex="-1" data-success-title>Кажется, намечается что-то интересное.</h2>
+      <p class="success__text t-body-l-regular">Ваша заявка уже у меня. Скоро свяжусь — обсудим, как превратить идеи в результат.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .contact {
+    width: 100%;
+    max-width: calc(var(--container) + 2 * var(--gutter));
+    margin-inline: auto;
+    padding: 80px var(--gutter);
+  }
+
+  .contact__content {
+    display: grid;
+    grid-template-columns: 640fr 676fr;
+    gap: 24px;
+  }
+
+  .contact__photo {
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    min-height: 100%;
+  }
+
+  .contact__photo :global(picture),
+  .contact__photo :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .contact__card {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding: 44px;
+    border-radius: var(--radius-card);
+    background: var(--bg-surface);
+    box-shadow: 0 8px 26px rgb(0 0 0 / .06); /* Shadow/Card */
+  }
+
+  .contact__heading {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .contact__title { color: var(--text-primary); }
+  .contact__subtitle { color: var(--text-secondary); }
+
+  .contact__form {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .contact__fields {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .field {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 15px 19px 15px 15px; /* + 1 px рамки = 16/20/16/16 как в Figma */
+    border: 1px solid transparent;
+    border-radius: var(--radius-field);
+    background: var(--bg-page);
+    transition: border-color var(--dur-hover) var(--ease-out), box-shadow var(--dur-hover) var(--ease-out);
+    cursor: text;
+  }
+
+  .field:focus-within {
+    border-color: var(--accent-sage-strong);
+    box-shadow: 0 0 0 4px var(--accent-sage-tint-50);
+  }
+
+  .field.is-invalid {
+    border-color: var(--red-600);
+  }
+
+  .field__step {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-step);
+    background: var(--accent-sage);
+    color: var(--text-primary);
+  }
+
+  .field__input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-primary);
+    resize: none;
+    outline: none;
+  }
+
+  /* однострочные поля: высоту задаёт кружок 24 px → поле 56 px (Figma) */
+  .field__input:not(.field__textarea) {
+    line-height: 24px;
+  }
+
+  .field__input::placeholder {
+    color: var(--text-placeholder);
+    opacity: 1;
+  }
+
+  .field__input--auto {
+    field-sizing: content;
+    min-height: 1lh;
+  }
+
+  .field__textarea {
+    height: 118px;
+  }
+
+  .consent {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 0;
+  }
+
+  .consent__label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding-block: 11px;
+    margin-block: -11px;
+    width: fit-content;
+    cursor: pointer;
+    color: var(--text-body);
+  }
+
+  .consent__label a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+
+  .consent__input {
+    position: absolute;
+    opacity: 0;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+  }
+
+  .consent__box {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border: 1.5px solid var(--text-muted);
+    border-radius: 6px;
+    background: var(--bg-surface);
+    transition: background-color var(--dur-hover) var(--ease-out), border-color var(--dur-hover) var(--ease-out);
+  }
+
+  .consent__box svg { opacity: 0; transition: opacity var(--dur-hover) var(--ease-out); }
+
+  .consent__input:checked + .consent__box {
+    border-color: var(--accent-sage-strong);
+    background: var(--accent-sage-strong);
+  }
+
+  .consent__input:checked + .consent__box svg { opacity: 1; }
+
+  .consent__input:focus-visible + .consent__box {
+    outline: 2px solid var(--accent-sage-strong);
+    outline-offset: 2px;
+  }
+
+  .contact__error {
+    color: var(--red-600);
+  }
+
+  .hp {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+
+  .contact__actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 16px;
+    margin-top: 0;
+  }
+
+  .contact__submit {
+    position: relative;
+    min-width: 192px;
+  }
+
+  .contact__submit[aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  .spinner {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border: 2px solid rgb(0 0 0 / .2);
+    border-top-color: var(--text-primary);
+    border-radius: 50%;
+    opacity: 0;
+    animation: spin 700ms linear infinite;
+  }
+
+  .contact__submit.is-loading .contact__submit-label { opacity: 0; }
+  .contact__submit.is-loading .spinner { opacity: 1; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Success: одна карточка по центру */
+  .contact__success {
+    display: flex;
+    justify-content: center;
+  }
+
+  .success {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    width: 701px;
+    max-width: 100%;
+    padding: 56px 44px;
+    border-radius: var(--radius-card);
+    background: var(--bg-surface);
+    box-shadow: 0 8px 26px rgb(0 0 0 / .06);
+    animation: success-in var(--dur-base) var(--ease-out);
+  }
+
+  .success__img-wrap {
+    width: 100%;
+    aspect-ratio: 640 / 364;
+    border-radius: var(--radius-field);
+    overflow: hidden;
+  }
+
+  .success__img-wrap :global(picture),
+  .success__img-wrap :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .success__title,
+  .success__text {
+    width: 100%;
+    color: var(--text-primary);
+  }
+
+  .success__text { color: var(--text-body); }
+  .success__title:focus { outline: none; }
+
+  @keyframes success-in {
+    from { opacity: 0; transform: translateY(8px); }
+  }
+
+  /* Tablet: фото сверху 16:9, карточка под ним (HANDOFF §5) */
+  @media (max-width: 1023px) {
+    .contact__content {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .contact__photo {
+      aspect-ratio: 16 / 9;
+      min-height: 0;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .contact {
+      padding: 40px var(--gutter);
+    }
+
+    .contact__photo {
+      aspect-ratio: 358 / 280;
+    }
+
+    .contact__card {
+      gap: 24px;
+      padding: 24px 20px;
+    }
+
+    .contact__form { gap: 24px; }
+
+    .field__textarea { height: 100px; }
+
+    .contact__actions {
+      flex-direction: column-reverse;
+      align-items: stretch;
+    }
+
+    .contact__submit {
+      width: 100%;
+      min-height: 45px;
+      font-size: 15px;
+      line-height: 19px;
+    }
+
+    .success {
+      gap: 16px;
+      padding: 24px 20px;
+    }
+
+    .success__img-wrap {
+      aspect-ratio: 318 / 181;
+    }
+  }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-contact]');
+  const form = root?.querySelector<HTMLFormElement>('[data-contact-form]');
+
+  if (root && form) {
+    const consent = form.querySelector<HTMLInputElement>('[data-consent]')!;
+    const consentError = form.querySelector<HTMLElement>('[data-consent-error]')!;
+    const submit = form.querySelector<HTMLButtonElement>('[data-submit]')!;
+    const submitError = form.querySelector<HTMLElement>('[data-submit-error]')!;
+    const page = form.querySelector<HTMLInputElement>('[data-page]')!;
+    page.value = location.pathname;
+
+    // клик по полю фокусирует ввод
+    form.querySelectorAll<HTMLElement>('.field').forEach((f) =>
+      f.addEventListener('click', () => f.querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea')?.focus()),
+    );
+
+    // без согласия кнопка выглядит неактивной (UI_SPEC §3.12), но нажимается — показываем подсказку (SEO_SPEC §8)
+    const syncConsent = () => {
+      submit.setAttribute('aria-disabled', String(!consent.checked));
+      if (consent.checked) consentError.hidden = true;
+    };
+    consent.addEventListener('change', syncConsent);
+    syncConsent();
+
+    const fields = [...form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[required]:not([type=checkbox])')];
+    fields.forEach((el) => el.addEventListener('input', () => el.closest('.field')?.classList.remove('is-invalid')));
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      submitError.hidden = true;
+
+      const invalid = fields.filter((el) => !el.value.trim() || (el.minLength > 0 && el.value.trim().length < el.minLength));
+      invalid.forEach((el) => el.closest('.field')?.classList.add('is-invalid'));
+      if (invalid.length) {
+        invalid[0].focus();
+        return;
+      }
+      if (!consent.checked) {
+        consentError.hidden = false;
+        consent.setAttribute('aria-describedby', 'consent-error');
+        consent.focus();
+        return;
+      }
+
+      submit.classList.add('is-loading');
+      submit.disabled = true;
+      const data = Object.fromEntries(new FormData(form));
+      const params = new URLSearchParams(location.search);
+      const utm = Object.fromEntries([...params].filter(([k]) => k.startsWith('utm_')));
+
+      try {
+        const res = await fetch('/api/leads', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ ...data, utm }),
+        });
+        // Локальная разработка без API: имитируем успех, чтобы проверить экран Success
+        const devMock = import.meta.env.DEV && res.status === 404;
+        if (!res.ok && !devMock) throw new Error(String(res.status));
+        showSuccess();
+      } catch {
+        submitError.textContent = 'Не получилось отправить. Попробуйте ещё раз или напишите в Telegram @julierez.';
+        submitError.hidden = false;
+      } finally {
+        submit.classList.remove('is-loading');
+        submit.disabled = false;
+      }
+    });
+
+    function showSuccess() {
+      root!.querySelector<HTMLElement>('[data-contact-default]')!.hidden = true;
+      const success = root!.querySelector<HTMLElement>('[data-contact-success]')!;
+      success.hidden = false;
+      success.querySelector<HTMLElement>('[data-success-title]')?.focus();
+      // цель Метрики — если счётчик подключён
+      (window as unknown as { ym?: (...a: unknown[]) => void }).ym?.(0, 'reachGoal', 'lead');
+    }
+  }
+</script>
