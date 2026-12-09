@@ -1,0 +1,409 @@
+{
+ "sources": [
+  "https://julierez.tilda.ws/page45908273.html",
+  "https://julierez.tilda.ws/page45696689.html"
+ ],
+ "projects": [
+  {
+   "slug": "makeup-portfolio",
+   "title": "Съемка для портфолио визажиста",
+   "category": "Съемки",
+   "tilda_page": "https://julierez.tilda.ws/page45929511.html",
+   "text": "",
+   "images": [
+    {
+     "file": "assets/shoots/makeup-portfolio/01.jpg",
+     "url": "https://static.tildacdn.pub/tild3136-3137-4431-a235-393531353936/IMG_4287_3.JPG",
+     "size": [
+      1680,
+      2986
+     ],
+     "figmaHash": "a000b51a75577eff64ab8e132cbac2ebdf003fd9"
+    },
+    {
+     "file": "assets/shoots/makeup-portfolio/02.jpg",
+     "url": "https://static.tildacdn.pub/tild6163-6437-4462-a632-343062383131/IMG_5837.JPG",
+     "size": [
+      1680,
+      2240
+     ],
+     "figmaHash": "038d873dab73a72eaac9a49ed60282d0ec6357ab"
+    },
+    {
+     "file": "assets/shoots/makeup-portfolio/03.jpg",
+     "url": "https://static.tildacdn.pub/tild6231-3161-4339-b862-643036663736/IMG_7603.JPG",
+     "size": [
+      1680,
+      2240
+     ],
+     "figmaHash": "160ad0fd5aea68216675c1c083fe1436929d3847"
+    },
+    {
+     "file": "assets/shoots/makeup-portfolio/04.jpg",
+     "url": "https://static.tildacdn.pub/tild3730-3465-4031-a661-383762646334/IMG_8658_4.JPG",
+     "size": [
+      1680,
+      2240
+     ],
+     "figmaHash": "640ee922d8d255087f12cc6b9442e759daa84e1a"
+    },
+    {
+     "file": "assets/shoots/makeup-portfolio/05.jpg",
+     "url": "https://static.tildacdn.pub/tild6339-3432-4936-b134-653261643666/IMG_7567.JPG",
+     "size": [
+      1680,
+      2240
+     ],
+     "figmaHash": "accfedf0576356c658c7c4023d9003134bf2ce5e"
+    },
+    {
+     "file": "assets/shoots/makeup-portfolio/06.jpg",
+     "url": "https://static.tildacdn.pub/tild3133-3264-4236-a632-366364316137/IMG_6426.JPG",
+     "size": [
+      1680,
+      2100
+     ],
+     "figmaHash": "deda03e4112b723c08e4aa964e44bd7f981ceaab"
+    }
+   ],
+   "cover_index": 0
+  },
+  {
+   "slug": "spring-blog",
+   "title": "Весенняя съемка для личного блога",
+   "category": "Съемки",
+   "tilda_page": "https://julierez.tilda.ws/page45908305.html",
+   "text": "",
+   "images": [
+    {
+     "file": "assets/shoots/spring-blog/01.jpg",
+     "url": "https://static.tildacdn.pub/tild3637-3064-4234-b133-623961663862/IMG_2648.JPG",
+     "size": [
+      1680,
+      2240
+     ],
+     "figmaHash": "dca63db0c974f25cf3137d5b030e06d5aa41f723"
+    },
+    {
+     "file": "assets/shoots/spring-blog/02.jpg",
+     "url": "https://static.tildacdn.pub/tild6164-6164-4832-a463-303036646465/IMG_2656.JPG",
+     "size": [
+      1680,
+      2240
+     ],
+     "figmaHash": "0caefa50d2c4867f2fc3392961b03eeae3776b91"
+    },
+    {
+     "file": "assets/shoots/spring-blog/03.jpg",
+     "url": "https://static.tildacdn.pub/tild3830-3363-4636-b266-653462303164/IMG_2658.JPG",
+     "size": [
+      1680,
+      2240
+     ],
+     "figmaHash": "a286e20e2e64e29c53285a10092d953ec1446314"
+    },
+    {
+     "file": "assets/shoots/spring-blog/04.jpg",
+     "url": "https://static.tildacdn.pub/tild6638-3432-4263-b131-653235343734/IMG_2651.JPG",
+     "size": [
+      1680,
+      2240
+     ],
+     "figmaHash": "cb90718c2768cca172ccfd1d2e4ca242ce888f83"
+    },
+    {
+     "file": "assets/shoots/spring-blog/05.jpg",
+     "url": "https://static.tildacdn.pub/tild6132-3339-4663-a235-366463663562/IMG_2649.JPG",
+     "size": [
+      1680,
+      2240
+     ],
+     "figmaHash": "cb931987aa3f96b4e6e42e4d8f85344e4a44a078"
+    },
+    {
+     "file": "assets/shoots/spring-blog/06.jpg",
+     "url": "https://static.tildacdn.pub/tild6162-3731-4562-b438-386265303666/IMG_2646.JPG",
+     "size": [
+      1680,
+      2240
+     ],
+     "figmaHash": "c9834aac93b60dc2645c1dec05f39d2a58490128"
+    },
+    {
+     "file": "assets/shoots/spring-blog/07.jpg",
+     "url": "https://static.tildacdn.pub/tild3632-3936-4733-b234-306136623833/IMG_2644.JPG",
+     "size": [
+      1680,
+      2240
+     ],
+     "figmaHash": "a44c843b3a76cb14c16098b59d5c33575c2a39a9"
+    },
+    {
+     "file": "assets/shoots/spring-blog/08.jpg",
+     "url": "https://static.tildacdn.pub/tild3437-3863-4738-b231-373465373564/IMG_2643.JPG",
+     "size": [
+      1680,
+      2240
+     ],
+     "figmaHash": "132e0a612c2cf7e686e109c2f6e08c1b5fba7473"
+    }
+   ],
+   "cover_index": 0
+  },
+  {
+   "slug": "product-glinka",
+   "title": "Гончарная мастерская Глин'Ка",
+   "category": "Предметные фото",
+   "tilda_page": "https://julierez.tilda.ws/page45699455.html",
+   "text": "",
+   "images": [
+    {
+     "file": "assets/shoots/product-glinka/01.jpg",
+     "url": "https://static.tildacdn.pub/tild6363-3163-4439-b230-336366653561/IMG_2330.JPG",
+     "size": [
+      1680,
+      2240
+     ],
+     "figmaHash": "6f3366999f755d3dce5d44baabbecbd81431d387"
+    },
+    {
+     "file": "assets/shoots/product-glinka/02.jpg",
+     "url": "https://static.tildacdn.pub/tild6664-6461-4330-b734-353566633663/IMG_2321_2.JPG",
+     "size": [
+      1680,
+      1680
+     ],
+     "figmaHash": "5ca3d3bdaea072d24fa7a4f726f4d2b00d4da794"
+    },
+    {
+     "file": "assets/shoots/product-glinka/03.png",
+     "url": "https://static.tildacdn.pub/tild3662-6165-4339-b339-323862353861/download.png",
+     "size": [
+      320,
+      426
+     ],
+     "figmaHash": "d3f7ece40f43103f4a4524fa6149bec9a1c56e73"
+    },
+    {
+     "file": "assets/shoots/product-glinka/04.jpg",
+     "url": "https://static.tildacdn.pub/tild3063-3530-4034-a133-623733323665/IMG_2340.JPG",
+     "size": [
+      1680,
+      2239
+     ],
+     "figmaHash": "449f50b01c405a13eed0c486a076b45b63c347c9"
+    },
+    {
+     "file": "assets/shoots/product-glinka/05.jpg",
+     "url": "https://static.tildacdn.pub/tild6135-6537-4133-a361-643632353363/IMG_2319.JPG",
+     "size": [
+      1680,
+      2240
+     ],
+     "figmaHash": "517d64341f6510e8130daef9211a810f070dc71c"
+    },
+    {
+     "file": "assets/shoots/product-glinka/07.jpg",
+     "url": "https://static.tildacdn.pub/tild3733-6462-4332-b133-313635653930/IMG_2331_2.JPG",
+     "size": [
+      1680,
+      1344
+     ],
+     "figmaHash": "bb99c3262256303bf60745e928784768eafc4f30"
+    },
+    {
+     "file": "assets/shoots/product-glinka/08.png",
+     "url": "https://static.tildacdn.pub/tild3835-3339-4632-a331-396162613662/download.png",
+     "size": [
+      320,
+      426
+     ],
+     "figmaHash": "e805637963acf3f0b4400c6bb88da6fc2b13d750"
+    },
+    {
+     "file": "assets/shoots/product-glinka/09.jpg",
+     "url": "https://static.tildacdn.pub/tild3738-3732-4435-b964-303439626134/IMG_2322.JPG",
+     "size": [
+      1680,
+      2240
+     ],
+     "figmaHash": "8e96c0c98c96b1c1241c433447d3c064a7651cef"
+    },
+    {
+     "file": "assets/shoots/product-glinka/10.jpg",
+     "url": "https://static.tildacdn.pub/tild6561-3762-4036-a431-313035386461/IMG_2334_2.JPG",
+     "size": [
+      1680,
+      1680
+     ],
+     "figmaHash": "c6eb37004a384e37a00125bf30fbd1981c6273d3"
+    },
+    {
+     "file": "assets/shoots/product-glinka/11.jpg",
+     "url": "https://static.tildacdn.pub/tild6336-3339-4964-b633-646661653366/IMG_2350.JPG",
+     "size": [
+      1680,
+      2239
+     ],
+     "figmaHash": "3682059c59ade82ad542d0f595ba9838dae2daf0"
+    },
+    {
+     "file": "assets/shoots/product-glinka/12.png",
+     "url": "https://static.tildacdn.pub/tild3630-3032-4363-b866-373237366164/image.png",
+     "size": [
+      960,
+      1280
+     ],
+     "figmaHash": "8e4c4e2201755ff2a2f4952ec5d3fe2224917fa9"
+    }
+   ],
+   "cover_index": 0
+  },
+  {
+   "slug": "product-sneakers",
+   "title": "Каталог для магазина кроссовок",
+   "category": "Предметные фото",
+   "tilda_page": "https://julierez.tilda.ws/page45699051.html",
+   "text": "",
+   "images": [
+    {
+     "file": "assets/shoots/product-sneakers/01.jpg",
+     "url": "https://static.tildacdn.pub/tild3537-3235-4230-a636-323663326434/Dunk_Off-White__1.jpg",
+     "size": [
+      1680,
+      2099
+     ],
+     "figmaHash": "193a6b2de0aa3595c640e41b91ae718d3f360ae2"
+    },
+    {
+     "file": "assets/shoots/product-sneakers/02.jpg",
+     "url": "https://static.tildacdn.pub/tild6361-3562-4238-a164-323133633261/Dunk_Off-White__2.jpg",
+     "size": [
+      1680,
+      2100
+     ],
+     "figmaHash": "54371225d7d2dce4fb77bbe1366f162d04ae2867"
+    },
+    {
+     "file": "assets/shoots/product-sneakers/03.jpg",
+     "url": "https://static.tildacdn.pub/tild6437-3433-4661-a164-306332626538/Dunk_Off-White__3.jpg",
+     "size": [
+      1680,
+      2100
+     ],
+     "figmaHash": "4dc054aa0786d751a8a4b640859a98b91c652c6b"
+    },
+    {
+     "file": "assets/shoots/product-sneakers/04.jpg",
+     "url": "https://static.tildacdn.pub/tild6564-3866-4161-b735-656564346535/Dunk_Off-White__4.jpg",
+     "size": [
+      1680,
+      2100
+     ],
+     "figmaHash": "a2b293b8de42e2c7f49492122cfa86bb8f53b0b7"
+    },
+    {
+     "file": "assets/shoots/product-sneakers/05.jpg",
+     "url": "https://static.tildacdn.pub/tild6532-3436-4563-a337-363263613232/Dunk_Off-White__5.jpg",
+     "size": [
+      1680,
+      2100
+     ],
+     "figmaHash": "881f5ab1df3a5c101f9f5e14c274b4bc1229a9ce"
+    }
+   ],
+   "cover_index": 0
+  },
+  {
+   "slug": "product-cosworker",
+   "title": "Cosworker увлажняющий крем",
+   "category": "Предметные фото",
+   "tilda_page": "https://julierez.tilda.ws/page45696623.html",
+   "text": "Cosworker hydrating cream\n\nОдной из особенностей этого продукта является охлаждающее действие, которое понижает температуру кожи на 2 градуса. Эффект достигается благодаря экстрактов с корейского острова. Две эти детали были отражены в съёмке через ассоциации со льдом и древисины.",
+   "images": [
+    {
+     "file": "assets/shoots/product-cosworker/01.jpg",
+     "url": "https://static.tildacdn.pub/tild6331-6566-4535-b662-393338366232/__Cosworker_9.JPG",
+     "size": [
+      1680,
+      2240
+     ],
+     "figmaHash": "6f3e8834406a7c1cecbdc7afca2472da68e5bb69"
+    },
+    {
+     "file": "assets/shoots/product-cosworker/02.jpg",
+     "url": "https://static.tildacdn.pub/tild6439-3361-4464-b665-373331393031/__Cosworker_6.JPG",
+     "size": [
+      1680,
+      2240
+     ],
+     "figmaHash": "d13b80eb6ca6e546aaf60a5ff8a17a2822b3b2cc"
+    },
+    {
+     "file": "assets/shoots/product-cosworker/03.jpg",
+     "url": "https://static.tildacdn.pub/tild6265-3763-4335-b861-363039643836/__Cosworker_1.JPG",
+     "size": [
+      1680,
+      2240
+     ],
+     "figmaHash": "25cf7326219f0e68d480bdf927afb6decb5fa6f9"
+    },
+    {
+     "file": "assets/shoots/product-cosworker/04.jpg",
+     "url": "https://static.tildacdn.pub/tild6337-3664-4462-a363-343934373439/__Cosworker_2.JPG",
+     "size": [
+      1680,
+      2100
+     ],
+     "figmaHash": "3c59f94cdc5a865d003ba62a81135841b482422f"
+    },
+    {
+     "file": "assets/shoots/product-cosworker/05.jpg",
+     "url": "https://static.tildacdn.pub/tild3730-6536-4333-b132-623066376138/__Cosworker_3.JPG",
+     "size": [
+      1680,
+      2240
+     ],
+     "figmaHash": "57230027e9ff9ed35dc935ad26dd2905b7f6e222"
+    },
+    {
+     "file": "assets/shoots/product-cosworker/06.jpg",
+     "url": "https://static.tildacdn.pub/tild3261-3963-4139-b638-336361316130/__Cosworker_4.JPG",
+     "size": [
+      1680,
+      2240
+     ],
+     "figmaHash": "0058bfd43e7ddae673e778b90db1fb4f71a23f9a"
+    },
+    {
+     "file": "assets/shoots/product-cosworker/07.jpg",
+     "url": "https://static.tildacdn.pub/tild3165-3238-4239-b734-323034613435/__Cosworker_5.JPG",
+     "size": [
+      1680,
+      2240
+     ],
+     "figmaHash": "c8d9998480ad2b10aa68de5cb515a3f01f84b765"
+    },
+    {
+     "file": "assets/shoots/product-cosworker/08.jpg",
+     "url": "https://static.tildacdn.pub/tild3261-3965-4139-a261-393763643965/__Cosworker_7.JPG",
+     "size": [
+      1680,
+      2240
+     ],
+     "figmaHash": "516dcf347fb89da0f8294050a2d60a9d5b62d2c3"
+    },
+    {
+     "file": "assets/shoots/product-cosworker/09.jpg",
+     "url": "https://static.tildacdn.pub/tild3939-6332-4465-b534-353334613863/__Cosworker_8.JPG",
+     "size": [
+      1680,
+      2240
+     ],
+     "figmaHash": "f46e1f40906f6fbebf29719ca3056cc981c48b72"
+    }
+   ],
+   "cover_index": 1
+  }
+ ]
+}

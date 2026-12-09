@@ -1,0 +1,37 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Node / сборки (site, admin)
+node_modules/
+dist/
+.astro/
+.angular/
+*.tsbuildinfo
+npm-debug.log*
+
+# Symfony (api)
+/api/vendor/
+/api/var/
+/api/public/bundles/
+/api/.phpunit.cache/
+/api/.php-cs-fixer.cache
+
+# Секреты: в git только .env.example
+.env
+.env.*
+!.env.example
+/api/.env.local
+/api/.env.*.local
+/api/config/secrets/prod/prod.decrypt.private.php
+
+# Логи и временные файлы
+*.log
+*.tmp
+.cache/
+coverage/
+
+# Дампы БД и бэкапы
+*.sql
+*.dump
+*.sql.gz
