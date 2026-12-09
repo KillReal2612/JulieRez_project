@@ -211,7 +211,7 @@ def main() -> None:
     if not args.dry_run:
         report = DST / "_report.csv"
         with report.open("w", newline="") as f:
-            w = csv.writer(f)
+            w = csv.writer(f, lineterminator="\n")
             w.writerow(["file", "format", "width", "height", "cap", "quality", "exif_orientation", "action", "src_bytes", "out_bytes"])
             w.writerows(rows)
         print(f"Отчёт: {report.relative_to(ROOT)}")
