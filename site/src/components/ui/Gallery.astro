@@ -1,0 +1,182 @@
+---
+// Слайдер внутри модалки кейса (UI_SPEC §3.4; Figma: Gallery / … — Caption + Viewport + Controls).
+// Один слайд в кадре; над фото серая плашка-подпись (bg/badge-neutral, r13) на ширину фото, одной высоты у всех слайдов;
+// фото целиком (contain), стрелки 48, клик по фото = вперёд, свайп, ←/→; точки до 5 слайдов, дальше «N / M». Без зацикливания.
+import Img from '@/components/ui/Img.astro';
+import IconButton from '@/components/ui/IconButton.astro';
+import Dots from '@/components/ui/Dots.astro';
+
+export interface Slide {
+  /** путь от assets/ (см. src/lib/images.ts) */
+  src: string;
+  alt: string;
+  /** подпись в серой плашке («ДО», «ПОСЛЕ», «Итог»…) */
+  caption?: string;
+}
+
+interface Props {
+  slides: Slide[];
+  /** Ширина колонки слайдера (desktop), по умолчанию 420 */
+  width?: number;
+  /** Высота области фото (desktop), по умолчанию 536 */
+  viewportHeight?: number;
+  /** Ширина фото и плашки внутри колонки (desktop), по умолчанию 288 */
+  mediaWidth?: number;
+  label?: string;
+  class?: string;
+}
+
+const { slides, width = 420, viewportHeight = 536, mediaWidth = 288, label = 'Галерея', class: cls } = Astro.props;
+const hasCaptions = slides.some((s) => s.caption);
+---
+
+<div
+  class:list={['gallery', cls]}
+  style={`--g-w:${width}px; --g-h:${viewportHeight}px; --g-media:${mediaWidth}px`}
+  role="region"
+  aria-roledescription="карусель"
+  aria-label={label}
+  data-gallery
+>
+  {
+    hasCaptions && (
+      <div class="gallery__captions" aria-hidden="true">
+        {slides.map((s, i) => (
+          <span class:list={['gallery__caption t-body-s-medium', { 'is-active': i === 0 }]} data-caption={i}>
+            {s.caption}
+          </span>
+        ))}
+      </div>
+    )
+  }
+  <div class="gallery__viewport" tabindex="0" data-gallery-viewport>
+    <ul class="gallery__track" role="list" data-gallery-track>
+      {
+        slides.map((s, i) => (
+          <li class="gallery__slide" aria-roledescription="слайд" aria-label={`${i + 1} из ${slides.length}`} data-slide={i}>
+            <Img src={s.src} alt={s.alt} sizes={`(min-width: 768px) ${mediaWidth}px, calc(100vw - 40px)`} class="gallery__img" />
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+  {
+    slides.length > 1 && (
+      <div class="gallery__controls">
+        <IconButton icon="prev" label="Предыдущий слайд" data-gallery-prev disabled />
+        {slides.length <= 5 ? (
+          <Dots count={slides.length} label="Слайды" />
+        ) : (
+          <span class="gallery__counter t-body-s-medium" aria-live="polite" data-gallery-counter>
+            1 / {slides.length}
+          </span>
+        )}
+        <IconButton icon="next" label="Следующий слайд" data-gallery-next />
+      </div>
+    )
+  }
+</div>
+
+<style>
+  .gallery {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    width: var(--g-w);
+    max-width: 100%;
+  }
+
+  /* все подписи в одной ячейке — высота по самой высокой */
+  .gallery__captions {
+    display: grid;
+    width: var(--g-media);
+    max-width: 100%;
+  }
+
+  .gallery__caption {
+    grid-area: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 60px;
+    padding: 8px 16px;
+    border-radius: var(--radius-button);
+    background: var(--bg-badge-neutral);
+    color: var(--text-body);
+    text-align: center;
+    opacity: 0;
+    transition: opacity var(--dur-slide) var(--ease-out);
+  }
+
+  .gallery__caption.is-active { opacity: 1; }
+
+  .gallery__viewport {
+    width: 100%;
+    height: var(--g-h);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    border-radius: var(--radius-button);
+    cursor: pointer;
+  }
+
+  .gallery__viewport::-webkit-scrollbar { display: none; }
+
+  .gallery__track {
+    display: flex;
+    height: 100%;
+    margin: 0;
+  }
+
+  .gallery__slide {
+    flex: 0 0 100%;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    height: 100%;
+    scroll-snap-align: center;
+  }
+
+  .gallery__slide :global(picture) {
+    display: flex;
+    justify-content: center;
+    height: 100%;
+  }
+
+  .gallery__slide :global(img) {
+    max-width: var(--g-media);
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: var(--radius-button);
+  }
+
+  .gallery__controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .gallery__controls :global(.dots) { min-width: 120px; }
+
+  .gallery__counter {
+    min-width: 120px;
+    text-align: center;
+    color: var(--text-secondary);
+  }
+
+  @media (max-width: 767px) {
+    .gallery {
+      --g-h: min(var(--g-h), 60dvh);
+      width: 100%;
+    }
+  }
+</style>
+
+<script>
+  import { initGalleries } from '@/scripts/gallery';
+  initGalleries();
+</script>

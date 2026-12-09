@@ -1,0 +1,14 @@
+---
+// ЗАГОТОВКА: бенто-сетка практик (UI_SPEC §3.15a, §3.16; сборка в Figma — tools/bento-lib.js).
+// 4 плитки (exclude не задан): «Как я работаю» → «03 / Практика», «Кейсы» → «02 / Контент».
+// 3 плитки (exclude = текущее направление): «Другие практики» на страницах направлений.
+// Компонент рисует только сетку плиток; заголовок блока — на странице.
+export type PracticeKey = 'visual' | 'shoots' | 'reels' | 'design';
+interface Props {
+  exclude?: PracticeKey;
+  class?: string;
+}
+const { exclude } = Astro.props;
+---
+
+<div class="bento-stub" data-exclude={exclude}>PracticeBento</div>

@@ -1,0 +1,37 @@
+---
+// Pagination / Dots: активная 24×8 accent/sage-strong, остальные 8×8 accent/sage, шаг 8. JS переключает .is-active.
+interface Props {
+  count: number;
+  active?: number;
+  class?: string;
+  label?: string;
+}
+const { count, active = 0, class: cls, label = 'Слайды' } = Astro.props;
+---
+
+<div class:list={['dots', cls]} role="group" aria-label={label} data-dots>
+  {Array.from({ length: count }, (_, i) => <span class:list={['dots__dot', { 'is-active': i === active }]} data-dot={i} />)}
+</div>
+
+<style>
+  .dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 24px;
+  }
+
+  .dots__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--accent-sage);
+    transition: width var(--dur-slide) var(--ease-out), background-color var(--dur-slide) var(--ease-out);
+  }
+
+  .dots__dot.is-active {
+    width: 24px;
+    background: var(--accent-sage-strong);
+  }
+</style>

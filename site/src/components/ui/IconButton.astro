@@ -1,0 +1,52 @@
+---
+// Button / Close (44, r22), Button / Arrow (48, r24): стекло bg/glass-header + обводка белый 72 % + Liquid Glass/Button.
+interface Props {
+  icon: 'close' | 'prev' | 'next';
+  label: string;
+  size?: 44 | 48;
+  class?: string;
+  disabled?: boolean;
+  [key: `data-${string}`]: string | boolean | undefined;
+}
+const { icon, label, size = icon === 'close' ? 44 : 48, class: cls, ...rest } = Astro.props;
+---
+
+<button type="button" class:list={['icon-btn glass-button', cls]} style={`--s:${size}px`} aria-label={label} {...rest}>
+  {
+    icon === 'close' ? (
+      <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+    ) : (
+      <svg viewBox="0 0 8 16" width="8" height="16" aria-hidden="true" style={icon === 'prev' ? 'transform: scaleX(-1)' : undefined}>
+        <path d="M1 1l6 7-6 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    )
+  }
+</button>
+
+<style>
+  .icon-btn {
+    --glass-fill: var(--bg-glass-header);
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: var(--s);
+    height: var(--s);
+    border: 1px solid var(--border-glass-soft);
+    border-radius: 50%;
+    color: var(--text-primary);
+    transition: opacity var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out), transform var(--dur-hover) var(--ease-out);
+  }
+
+  .icon-btn:hover:not(:disabled) {
+    --glass-fill: var(--bg-surface-glass);
+  }
+
+  .icon-btn:active:not(:disabled) {
+    transform: scale(.96);
+  }
+
+  .icon-btn:disabled {
+    opacity: .4;
+    cursor: default;
+  }
+</style>
