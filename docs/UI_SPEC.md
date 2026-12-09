@@ -112,12 +112,14 @@ Figma: компонент `Footer` `2029:1809` (Viewport=Desktop `2012:822` / Mo
 
 | Стиль Figma | CSS |
 |---|---|
-| `Liquid Glass/Header` (шапка, капсулы табов, дропдаун) | `background: var(--bg-glass-header); backdrop-filter: blur(22px) saturate(160%); box-shadow: 0 5px 20px rgb(0 0 0 / .06);` |
+| `Liquid Glass/Header` (шапка, капсулы табов, дропдаун) | `background: var(--bg-glass-header); backdrop-filter: blur(22px) saturate(160%); box-shadow: 0 5px 20px rgb(0 0 0 / .05);` (тень по Figma — 5 %) |
 | `Liquid Glass/Button` (hover-таблетки, индикаторы табов, «Наверх», плашки постов) | `background: var(--bg-surface-glass); backdrop-filter: blur(8px) saturate(150%); box-shadow: 0 5px 18px rgb(0 0 0 / .05);` |
 | `Liquid Glass/Card` / `Card Soft` (Мэтч, карточки) | `backdrop-filter: blur(20px) saturate(140%); box-shadow: 0 8px 26px rgb(0 0 0 / .08);` |
 | Блик по краю (табы, индикаторы, Star Glass, Post Tag) | градиентная обводка 1 px: `border: 1px solid transparent; background: <fill> padding-box, linear-gradient(180deg, #fff 0%, rgb(255 255 255/.08) 50%, rgb(255 255 255/.5) 100%) border-box;` |
 
-Fallback без `backdrop-filter` (`@supports not`) — непрозрачный `bg/surface` 92 %. Преломление (refraction) Figma не воспроизводить, достаточно blur + saturate + блик.
+**Заливка — как в макете (сверено с Figma 2026-12-09):** единого фона у стекла нет, у каждого элемента своя заливка-переменная: Header и стрелки — `bg/glass-header` (#EDEDED 50 %), hover-таблетки/теги/индикаторы — `bg/surface-glass` (белый 72 %), карточки — `bg/glass-neutral` (#BEBEBE 10 %), Мэтч — `accent/sage-tint-50`, `status/nope-tint-10`, `accent/sand-tint-20`, `accent/sage-tint-10`, Surface («+», Toggle, цифры) — белый 10 %. Обводки — `border/glass-soft` (белый 72 %), белый 100 % или градиентный блик. В CSS: классы `.glass-header|button|card|surface|rim`, заливка через `--glass-fill` (`site/src/styles/glass.css`).
+
+Fallback без `backdrop-filter`: заливка **не подменяется** — та же, что в Figma (отдельного фолбэка в макете нет; поддержка `backdrop-filter` ≈ все актуальные браузеры). `prefers-reduced-transparency: reduce` — непрозрачный `bg/surface`. Преломление (refraction) Figma не воспроизводить, достаточно blur + saturate + блик.
 
 ### 3.3. Модалки (общий компонент)
 Все модалки сайта (кейсы Визуал/Съемки/Продюсирование, посты, сторис) — один компонент `<dialog>`:
