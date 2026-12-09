@@ -100,7 +100,7 @@
 
 | # | Что | Кто |
 |---|---|---|
-| 1 | Домен (`{{DOMAIN}}` в `SEO_SPEC.md`, `PRIVACY_POLICY.md`) | автор |
+| 1 | ~~Домен~~ — ✅ `julierez.ru` (без `www`), подставлен в `SEO_SPEC.md`, `PRIVACY_POLICY.md` — 2026-12-09 | — |
 | 2 | Политика: где хранятся заявки, Яндекс Метрика да/нет, срок хранения (предложен 1 год), дата редакции; проверка юристом | автор |
 | 3 | Продюсирование, кейс 2: конец абзаца «Что сделала» (обрыв «…вплоть до о…») | автор |
 | 4 | Видео №52: описание в VK обрывается на «коман» (оставлено как в VK) | автор |
@@ -142,7 +142,7 @@
 | Админка | **Angular** (SPA, сборка локально), UI-кит — **Angular Material** (решено 2026-12-09) | вход автора, работа с заявками; позже — редактирование контента |
 | Сервер | **Selectel VPS**, Docker Compose: `nginx` + `php-fpm` (Symfony) + `postgres` | nginx отдаёт сайт и админку, проксирует `/api` в php-fpm |
 
-Адреса: сайт — `https://{{DOMAIN}}`, API — `https://{{DOMAIN}}/api/…` (тот же домен, без CORS), админка — `https://admin.{{DOMAIN}}` (закрыта от индексации: `noindex`, `robots.txt` Disallow, доступ только после входа).
+Адреса: сайт — `https://julierez.ru`, API — `https://julierez.ru/api/…` (тот же домен, без CORS), админка — `https://admin.julierez.ru` (закрыта от индексации: `noindex`, `robots.txt` Disallow, доступ только после входа).
 
 ### 11.2. Монорепо (git)
 
@@ -158,7 +158,7 @@
 Монорепо создано 2026-12-09 в корне `JulieRez_project/`.
 - Секреты (`.env`, ключи Telegram-бота, пароли БД, SMTP) в git не коммитятся: только `.env.example`; на сервере — `.env` вне репозитория.
 - Файлы агента/IDE (`CLAUDE.md`, `.claude/`, `.mcp.json` и т. п.) скрываются через `.git/info/exclude`, не через `.gitignore`.
-- Ветки: `main` — разработка, `release` — то, что лежит на сервере.
+- Ветки: `main` — разработка, `release` — то, что лежит на сервере. `release` — **orphan-ветка без общей истории с `main`** (решение автора 2026-12-09): в ней только собранные `site/dist`, `admin/dist`, исходники `api/` и `deploy/`, без `assets/`, `docs/`, `tools/`. Сервер клонирует `git clone --single-branch -b release` и не скачивает 335 МБ исходников.
 
 ### 11.3. Форма → БД → уведомления → админка
 
@@ -173,7 +173,7 @@
 
 Сборка сайта и админки — локально. **Выбран способ А — `git pull` (решение автора 2026-12-09).** Способ Б оставлен как запасной.
 
-**А. `git pull` (проще).** Локально: `npm run build` в `site/` и `admin/` → готовые `dist/` коммитятся только в ветку `release` (скрипт `deploy/release.sh`). На сервере: репозиторий склонирован, `git pull origin release` → nginx сразу отдаёт новые файлы; для API — `composer install --no-dev`, `php bin/console doctrine:migrations:migrate`, `cache:clear` (скрипт `deploy.sh` на сервере).
+**А. `git pull` (проще).** Локально: `npm run build` в `site/` и `admin/` → готовые `dist/` коммитятся только в orphan-ветку `release` (скрипт `deploy/release.sh`: через `git worktree` собирает снимок `site/dist` + `admin/dist` + `api/` + `deploy/` и коммитит его в `release` с сообщением «release: <hash main>»). На сервере: репозиторий склонирован, `git pull origin release` → nginx сразу отдаёт новые файлы; для API — `composer install --no-dev`, `php bin/console doctrine:migrations:migrate`, `cache:clear` (скрипт `deploy.sh` на сервере).
 
 **Б. Docker-образы.** Локально: `docker build` образов `site` (nginx + статика), `admin`, `api` → `docker push` в Selectel Container Registry. На сервере: `docker compose pull && docker compose up -d` + миграции. Откат — предыдущий тег образа.
 

@@ -80,7 +80,7 @@
 - либо закрыть от индексации: Тильда → Настройки сайта → SEO → «Запретить индексацию».
 
 ### 1.3. Canonical
-- На каждой индексируемой странице — абсолютный самоканонический URL: `<link rel="canonical" href="https://{{DOMAIN}}/cases/acecase-b2b">`.
+- На каждой индексируемой странице — абсолютный самоканонический URL: `<link rel="canonical" href="https://julierez.ru/cases/acecase-b2b">`.
 - Без GET-параметров (`utm_*`, `yclid`, `gclid`, `fbclid`), без `#` и без слэша в конце.
 - У `/about` canonical один на оба состояния. У `/practice/visual/{slug}` — собственный.
 - `og:url` совпадает с canonical.
@@ -91,8 +91,8 @@
 
 | Откуда | Куда |
 |---|---|
-| `http://{{DOMAIN}}/*`, `http://www.{{DOMAIN}}/*` | `https://{{DOMAIN}}/*` |
-| `https://www.{{DOMAIN}}/*` | `https://{{DOMAIN}}/*` |
+| `http://julierez.ru/*`, `http://www.julierez.ru/*` | `https://julierez.ru/*` |
+| `https://www.julierez.ru/*` | `https://julierez.ru/*` |
 | `/services/` (слэш в конце) | `/services` |
 | `/Services` (верхний регистр) | `/services` (на уровне приложения или edge-функции CDN) |
 | `/index.html`, `/services.html` | `/`, `/services` |
@@ -102,15 +102,15 @@
 
 ```nginx
 server {
-  listen 80;  server_name {{DOMAIN}} www.{{DOMAIN}};
-  return 301 https://{{DOMAIN}}$request_uri;
+  listen 80;  server_name julierez.ru www.julierez.ru;
+  return 301 https://julierez.ru$request_uri;
 }
 server {
-  listen 443 ssl; http2 on; server_name www.{{DOMAIN}};
-  return 301 https://{{DOMAIN}}$request_uri;
+  listen 443 ssl; http2 on; server_name www.julierez.ru;
+  return 301 https://julierez.ru$request_uri;
 }
 server {
-  listen 443 ssl; http2 on; server_name {{DOMAIN}};
+  listen 443 ssl; http2 on; server_name julierez.ru;
   add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
   rewrite ^/(.+)/$ /$1 permanent;          # слэш в конце
   rewrite ^/(.*)\.html$ /$1 permanent;     # расширение
@@ -121,7 +121,7 @@ server {
 }
 ```
 
-Для Astro: `trailingSlash: 'never'`, `build.format: 'file'`, `site: 'https://{{DOMAIN}}'`.
+Для Astro: `trailingSlash: 'never'`, `build.format: 'file'`, `site: 'https://julierez.ru'`.
 
 ### 1.5. Страница 404
 - Отдаёт настоящий **HTTP 404**: не 200 и не редирект на главную.
@@ -260,13 +260,13 @@ H2 «Я люблю пруфы, поэтому немного цифр:» (H3 «�
 
 ## 3. Микроразметка Schema.org (JSON-LD)
 
-Один `<script type="application/ld+json">` на страницу, внутри — `@graph`. Сущности связаны постоянными `@id`: `https://{{DOMAIN}}/#person`, `https://{{DOMAIN}}/#website`. Не заполненное к релизу поле удаляется, пустые значения не оставляем. Персональные данные клиентов (имя и аккаунт клиентки ЛБ) в разметку не выносим.
+Один `<script type="application/ld+json">` на страницу, внутри — `@graph`. Сущности связаны постоянными `@id`: `https://julierez.ru/#person`, `https://julierez.ru/#website`. Не заполненное к релизу поле удаляется, пустые значения не оставляем. Персональные данные клиентов (имя и аккаунт клиентки ЛБ) в разметку не выносим.
 
 ### 3.0. Места подстановки (TODO разработчика)
 
 | Плейсхолдер | Что подставить | Где встречается |
 |---|---|---|
-| `{{DOMAIN}}` | домен без `www`, без слэша | все `@id`, `url`, `item`, `image`, canonical, OG, sitemap, robots |
+| `{{DOMAIN}}` | **julierez.ru** (без `www`, без слэша; дано автором 2026-12-09) | все `@id`, `url`, `item`, `image`, canonical, OG, sitemap, robots |
 | `{{EMAIL}}` | **julierez12@gmail.com** (дано автором 2026-12-09) | `Person.email`, `/privacy` |
 | `{{INSTAGRAM_URL}}`, `{{TELEGRAM_URL}}`, `{{MESSENGER_URL}}` | **https://www.instagram.com/juliarez/**, **https://t.me/julierez**, **https://vk.com/julierez** (4-я иконка футера «Messenger» ведёт во ВКонтакте; дано автором 2026-12-09) | `Person.sameAs`, футер (`rel="me"`) |
 | `{{PORTRAIT_FILE}}` | портрет из героя | `Person.image`, `og:image` Главной |
@@ -283,18 +283,18 @@ H2 «Я люблю пруфы, поэтому немного цифр:» (H3 «�
   "@graph": [
     {
       "@type": "WebSite",
-      "@id": "https://{{DOMAIN}}/#website",
-      "url": "https://{{DOMAIN}}/",
+      "@id": "https://julierez.ru/#website",
+      "url": "https://julierez.ru/",
       "name": "Юлия Резниченко — маркетолог",
       "inLanguage": "ru-RU",
-      "publisher": { "@id": "https://{{DOMAIN}}/#person" }
+      "publisher": { "@id": "https://julierez.ru/#person" }
     },
     {
       "@type": "Person",
-      "@id": "https://{{DOMAIN}}/#person",
+      "@id": "https://julierez.ru/#person",
       "name": "Юлия Резниченко",
-      "url": "https://{{DOMAIN}}/",
-      "image": "https://{{DOMAIN}}/images/{{PORTRAIT_FILE}}.jpg",
+      "url": "https://julierez.ru/",
+      "image": "https://julierez.ru/images/{{PORTRAIT_FILE}}.jpg",
       "jobTitle": "Маркетолог",
       "description": "Помогаю бизнесу, экспертам и мастерам понять, что делать с этим вашим маркетингом.",
       "knowsAbout": [
@@ -322,20 +322,20 @@ H2 «Я люблю пруфы, поэтому немного цифр:» (H3 «�
   "@graph": [
     {
       "@type": "ProfilePage",
-      "@id": "https://{{DOMAIN}}/about#webpage",
-      "url": "https://{{DOMAIN}}/about",
+      "@id": "https://julierez.ru/about#webpage",
+      "url": "https://julierez.ru/about",
       "name": "Обо мне — Юлия Резниченко",
       "inLanguage": "ru-RU",
-      "isPartOf": { "@id": "https://{{DOMAIN}}/#website" },
+      "isPartOf": { "@id": "https://julierez.ru/#website" },
       "dateModified": "{{BUILD_DATE_ISO}}",
-      "mainEntity": { "@id": "https://{{DOMAIN}}/#person" }
+      "mainEntity": { "@id": "https://julierez.ru/#person" }
     },
     {
       "@type": "Person",
-      "@id": "https://{{DOMAIN}}/#person",
+      "@id": "https://julierez.ru/#person",
       "name": "Юлия Резниченко",
       "jobTitle": "Маркетолог",
-      "image": "https://{{DOMAIN}}/images/{{ABOUT_PHOTO_FILE}}.jpg",
+      "image": "https://julierez.ru/images/{{ABOUT_PHOTO_FILE}}.jpg",
       "award": "1-е место в «Премии визуала», 2024",
       "hasOccupation": {
         "@type": "Occupation",
@@ -354,8 +354,8 @@ H2 «Я люблю пруфы, поэтому немного цифр:» (H3 «�
     {
       "@type": "BreadcrumbList",
       "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Главная", "item": "https://{{DOMAIN}}/" },
-        { "@type": "ListItem", "position": 2, "name": "Обо мне", "item": "https://{{DOMAIN}}/about" }
+        { "@type": "ListItem", "position": 1, "name": "Главная", "item": "https://julierez.ru/" },
+        { "@type": "ListItem", "position": 2, "name": "Обо мне", "item": "https://julierez.ru/about" }
       ]
     }
   ]
@@ -372,13 +372,13 @@ H2 «Я люблю пруфы, поэтому немного цифр:» (H3 «�
   "@graph": [
     {
       "@type": "Service",
-      "@id": "https://{{DOMAIN}}/services#service",
+      "@id": "https://julierez.ru/services#service",
       "name": "Маркетинговая стратегия, SMM и контент",
       "serviceType": ["Исследовать", "Придумать", "Собрать в систему", "Помочь внедрить"],
-      "provider": { "@id": "https://{{DOMAIN}}/#person" },
-      "url": "https://{{DOMAIN}}/services",
+      "provider": { "@id": "https://julierez.ru/#person" },
+      "url": "https://julierez.ru/services",
       "areaServed": { "@type": "Country", "name": "Россия" },
-      "availableChannel": { "@type": "ServiceChannel", "serviceUrl": "https://{{DOMAIN}}/services#form" },
+      "availableChannel": { "@type": "ServiceChannel", "serviceUrl": "https://julierez.ru/services#form" },
       "hasOfferCatalog": {
         "@type": "OfferCatalog",
         "name": "Форматы работы",
@@ -394,8 +394,8 @@ H2 «Я люблю пруфы, поэтому немного цифр:» (H3 «�
     {
       "@type": "BreadcrumbList",
       "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Главная", "item": "https://{{DOMAIN}}/" },
-        { "@type": "ListItem", "position": 2, "name": "Чем могу помочь", "item": "https://{{DOMAIN}}/services" }
+        { "@type": "ListItem", "position": 1, "name": "Главная", "item": "https://julierez.ru/" },
+        { "@type": "ListItem", "position": 2, "name": "Чем могу помочь", "item": "https://julierez.ru/services" }
       ]
     }
   ]
@@ -410,13 +410,13 @@ H2 «Я люблю пруфы, поэтому немного цифр:» (H3 «�
   "@graph": [
     {
       "@type": "Article",
-      "@id": "https://{{DOMAIN}}/cases/acecase-b2b#article",
-      "mainEntityOfPage": "https://{{DOMAIN}}/cases/acecase-b2b",
+      "@id": "https://julierez.ru/cases/acecase-b2b#article",
+      "mainEntityOfPage": "https://julierez.ru/cases/acecase-b2b",
       "headline": "AceCase B2B: построение B2B-бренда с нуля",
       "description": "Как с нуля построить B2B-бренд аксессуаров: коммуникация с партнёрами, обучение, упаковка и процессы контент-отдела из пяти человек.",
-      "image": ["https://{{DOMAIN}}/images/cases/acecase-b2b/{{COVER_FILE}}.jpg"],
-      "author": { "@id": "https://{{DOMAIN}}/#person" },
-      "publisher": { "@id": "https://{{DOMAIN}}/#person" },
+      "image": ["https://julierez.ru/images/cases/acecase-b2b/{{COVER_FILE}}.jpg"],
+      "author": { "@id": "https://julierez.ru/#person" },
+      "publisher": { "@id": "https://julierez.ru/#person" },
       "datePublished": "{{DATE_PUBLISHED_ISO}}",
       "dateModified": "{{BUILD_DATE_ISO}}",
       "inLanguage": "ru-RU",
@@ -427,9 +427,9 @@ H2 «Я люблю пруфы, поэтому немного цифр:» (H3 «�
     {
       "@type": "BreadcrumbList",
       "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Главная", "item": "https://{{DOMAIN}}/" },
-        { "@type": "ListItem", "position": 2, "name": "Кейсы", "item": "https://{{DOMAIN}}/cases" },
-        { "@type": "ListItem", "position": 3, "name": "AceCase B2B", "item": "https://{{DOMAIN}}/cases/acecase-b2b" }
+        { "@type": "ListItem", "position": 1, "name": "Главная", "item": "https://julierez.ru/" },
+        { "@type": "ListItem", "position": 2, "name": "Кейсы", "item": "https://julierez.ru/cases" },
+        { "@type": "ListItem", "position": 3, "name": "AceCase B2B", "item": "https://julierez.ru/cases/acecase-b2b" }
       ]
     }
   ]
@@ -457,26 +457,26 @@ H2 «Я люблю пруфы, поэтому немного цифр:» (H3 «�
   "@graph": [
     {
       "@type": "CollectionPage",
-      "@id": "https://{{DOMAIN}}/practice/visual#webpage",
-      "url": "https://{{DOMAIN}}/practice/visual",
+      "@id": "https://julierez.ru/practice/visual#webpage",
+      "url": "https://julierez.ru/practice/visual",
       "name": "Визуал",
-      "isPartOf": { "@id": "https://{{DOMAIN}}/#website" },
-      "author": { "@id": "https://{{DOMAIN}}/#person" },
+      "isPartOf": { "@id": "https://julierez.ru/#website" },
+      "author": { "@id": "https://julierez.ru/#person" },
       "hasPart": [
-        { "@type": "CreativeWork", "name": "Бренд Le mondo d’Elif", "url": "https://{{DOMAIN}}/practice/visual/le-mondo-delif" },
-        { "@type": "CreativeWork", "name": "Веб-дизайнер", "url": "https://{{DOMAIN}}/practice/visual/web-designer" },
-        { "@type": "CreativeWork", "name": "Селлер, наставник WB", "url": "https://{{DOMAIN}}/practice/visual/seller-wb" },
-        { "@type": "CreativeWork", "name": "Digital-агентство", "url": "https://{{DOMAIN}}/practice/visual/digital-agency" },
-        { "@type": "CreativeWork", "name": "Магазин кроссовок", "url": "https://{{DOMAIN}}/practice/visual/sneakers" },
-        { "@type": "CreativeWork", "name": "Гончарная мастерская Глин'Ка", "url": "https://{{DOMAIN}}/practice/visual/glinka" }
+        { "@type": "CreativeWork", "name": "Бренд Le mondo d’Elif", "url": "https://julierez.ru/practice/visual/le-mondo-delif" },
+        { "@type": "CreativeWork", "name": "Веб-дизайнер", "url": "https://julierez.ru/practice/visual/web-designer" },
+        { "@type": "CreativeWork", "name": "Селлер, наставник WB", "url": "https://julierez.ru/practice/visual/seller-wb" },
+        { "@type": "CreativeWork", "name": "Digital-агентство", "url": "https://julierez.ru/practice/visual/digital-agency" },
+        { "@type": "CreativeWork", "name": "Магазин кроссовок", "url": "https://julierez.ru/practice/visual/sneakers" },
+        { "@type": "CreativeWork", "name": "Гончарная мастерская Глин'Ка", "url": "https://julierez.ru/practice/visual/glinka" }
       ]
     },
     {
       "@type": "BreadcrumbList",
       "itemListElement": [
-        { "@type": "ListItem", "position": 1, "name": "Главная", "item": "https://{{DOMAIN}}/" },
-        { "@type": "ListItem", "position": 2, "name": "Как я работаю", "item": "https://{{DOMAIN}}/approach" },
-        { "@type": "ListItem", "position": 3, "name": "Визуал", "item": "https://{{DOMAIN}}/practice/visual" }
+        { "@type": "ListItem", "position": 1, "name": "Главная", "item": "https://julierez.ru/" },
+        { "@type": "ListItem", "position": 2, "name": "Как я работаю", "item": "https://julierez.ru/approach" },
+        { "@type": "ListItem", "position": 3, "name": "Визуал", "item": "https://julierez.ru/practice/visual" }
       ]
     }
   ]
@@ -491,16 +491,16 @@ H2 «Я люблю пруфы, поэтому немного цифр:» (H3 «�
 {
   "@context": "https://schema.org",
   "@type": "CreativeWork",
-  "@id": "https://{{DOMAIN}}/practice/visual/le-mondo-delif#work",
+  "@id": "https://julierez.ru/practice/visual/le-mondo-delif#work",
   "name": "Бренд Le mondo d’Elif",
   "genre": "Визуал ленты в соцсетях",
-  "creator": { "@id": "https://{{DOMAIN}}/#person" },
+  "creator": { "@id": "https://julierez.ru/#person" },
   "description": "Собрать органичную стильную ленту для постов и будущих обложек для Reels в едином стиле из уже имеющихся материалов клиента, а также подобрать кадры из стока.",
   "image": [
-    "https://{{DOMAIN}}/images/visual/le-mondo-delif/01.jpg",
-    "https://{{DOMAIN}}/images/visual/le-mondo-delif/02.jpg"
+    "https://julierez.ru/images/visual/le-mondo-delif/01.jpg",
+    "https://julierez.ru/images/visual/le-mondo-delif/02.jpg"
   ],
-  "isPartOf": { "@id": "https://{{DOMAIN}}/practice/visual#webpage" }
+  "isPartOf": { "@id": "https://julierez.ru/practice/visual#webpage" }
 }
 ```
 
@@ -533,11 +533,11 @@ Reels (VK): `VideoObject` с `name` (заголовок карточки), `desc
 <meta property="og:type" content="website">          <!-- см. 4.2 -->
 <meta property="og:site_name" content="Юлия Резниченко">
 <meta property="og:locale" content="ru_RU">
-<meta property="og:url" content="https://{{DOMAIN}}/cases/acecase-b2b">
+<meta property="og:url" content="https://julierez.ru/cases/acecase-b2b">
 <meta property="og:title" content="Кейс AceCase B2B: построение B2B-бренда с нуля">
 <meta property="og:description" content="Как с нуля построить B2B-бренд аксессуаров: коммуникация с партнёрами, обучение, упаковка и процессы контент-отдела из пяти человек.">
-<meta property="og:image" content="https://{{DOMAIN}}/og/cases-acecase-b2b.jpg">
-<meta property="og:image:secure_url" content="https://{{DOMAIN}}/og/cases-acecase-b2b.jpg">
+<meta property="og:image" content="https://julierez.ru/og/cases-acecase-b2b.jpg">
+<meta property="og:image:secure_url" content="https://julierez.ru/og/cases-acecase-b2b.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -546,7 +546,7 @@ Reels (VK): `VideoObject` с `name` (заголовок карточки), `desc
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Кейс AceCase B2B: построение B2B-бренда с нуля">
 <meta name="twitter:description" content="…">
-<meta name="twitter:image" content="https://{{DOMAIN}}/og/cases-acecase-b2b.jpg">
+<meta name="twitter:image" content="https://julierez.ru/og/cases-acecase-b2b.jpg">
 <meta name="twitter:image:alt" content="…">
 ```
 
@@ -555,7 +555,7 @@ Reels (VK): `VideoObject` с `name` (заголовок карточки), `desc
   - Вес: до 300 КБ — для WhatsApp это критично, тяжёлые картинки он не показывает; Telegram принимает до 5 МБ.
   - Безопасная зона — центральный квадрат 630×630: WhatsApp и Telegram в узких превью режут до квадрата, лицо и главный объект должны оставаться внутри.
 - Для `/about` (`og:type=profile`): `profile:first_name` «Юлия», `profile:last_name` «Резниченко».
-- Для кейсов (`og:type=article`): `article:author` = `https://{{DOMAIN}}/about`, `article:published_time` = `{{DATE_PUBLISHED_ISO}}`.
+- Для кейсов (`og:type=article`): `article:author` = `https://julierez.ru/about`, `article:published_time` = `{{DATE_PUBLISHED_ISO}}`.
 
 ### 4.2. `og:type` и обложки по страницам
 
@@ -594,7 +594,7 @@ User-agent: Yandex
 Disallow: /api/
 Clean-param: utm_source&utm_medium&utm_campaign&utm_content&utm_term&yclid&gclid&fbclid&from
 
-Sitemap: https://{{DOMAIN}}/sitemap.xml
+Sitemap: https://julierez.ru/sitemap.xml
 ```
 
 CSS, JS, шрифты и изображения не закрываем. Тестовый стенд закрываем HTTP Basic Auth плюс `X-Robots-Tag: noindex, nofollow`: одного `robots.txt` недостаточно.
@@ -619,11 +619,11 @@ CSS, JS, шрифты и изображения не закрываем. Тес�
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
-    <loc>https://{{DOMAIN}}/cases/acecase-b2c</loc>
+    <loc>https://julierez.ru/cases/acecase-b2c</loc>
     <lastmod>{{BUILD_DATE_ISO}}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
-    <image:image><image:loc>https://{{DOMAIN}}/images/cases/acecase-b2c/{{COVER_FILE}}.jpg</image:loc></image:image>
+    <image:image><image:loc>https://julierez.ru/images/cases/acecase-b2c/{{COVER_FILE}}.jpg</image:loc></image:image>
   </url>
   <!-- … всего 20 URL -->
 </urlset>
@@ -759,7 +759,7 @@ CSS, JS, шрифты и изображения не закрываем. Тес�
 
 ### 7.1. Контент и разметка
 - [ ] CI-проверка смешанных алфавитов (2.4) проходит.
-- [ ] Ровно один `<h1>`: `curl -s https://{{DOMAIN}}/cases/acecase-b2b | grep -o '<h1' | wc -l` → `1`.
+- [ ] Ровно один `<h1>`: `curl -s https://julierez.ru/cases/acecase-b2b | grep -o '<h1' | wc -l` → `1`.
 - [ ] Title и Description совпадают с 2.2. Сборка падает на дублях и при длинах вне 50–65 / 130–160 (кроме 404).
 - [ ] С отключённым JS видны все тексты (Мэтч, «Форматы работы», «Проф путь»), меню, дропдаун «Кейсы», изображения.
 - [ ] У всех `<img>` есть `alt` (у декора — пустой), `width` и `height`.
@@ -768,8 +768,8 @@ CSS, JS, шрифты и изображения не закрываем. Тес�
 - [ ] Форма соответствует разделу 8. `/privacy` опубликована.
 
 ### 7.2. Сервер
-- [ ] `curl -sI http://{{DOMAIN}}/services` → `301` на `https://{{DOMAIN}}/services`. `https://www.{{DOMAIN}}/` → `301` на `https://{{DOMAIN}}/`. `/services/` → `301` на `/services`. Цепочек нет.
-- [ ] `curl -sI https://{{DOMAIN}}/no-such-page` → `404`, страница — вариант B, кадры с котятами сменяются (1.5).
+- [ ] `curl -sI http://julierez.ru/services` → `301` на `https://julierez.ru/services`. `https://www.julierez.ru/` → `301` на `https://julierez.ru/`. `/services/` → `301` на `/services`. Цепочек нет.
+- [ ] `curl -sI https://julierez.ru/no-such-page` → `404`, страница — вариант B, кадры с котятами сменяются (1.5).
 - [ ] `robots.txt` и `sitemap.xml` → 200. В sitemap только канонические URL, все отвечают 200.
 - [ ] На проде нет `noindex`; на стенде есть `noindex` и Basic Auth.
 - [ ] Тильда снята с публикации или закрыта от индексации.
@@ -780,7 +780,7 @@ CSS, JS, шрифты и изображения не закрываем. Тес�
 - [ ] **Валидатор микроразметки Яндекса** (webmaster.yandex.ru/tools/microtest/) — JSON-LD распознан.
 
 ### 7.4. Яндекс Вебмастер
-- [ ] Добавить `https://{{DOMAIN}}`, подтвердить права (мета-тег или DNS TXT).
+- [ ] Добавить `https://julierez.ru`, подтвердить права (мета-тег или DNS TXT).
 - [ ] Главное зеркало — HTTPS без `www`; проверить, что `www` и `http` склеены (Индексирование → Переезд сайта).
 - [ ] Индексирование → Файлы Sitemap: добавить `sitemap.xml`.
 - [ ] Инструменты → Проверка ответа сервера: главная, кейс, практика, несуществующий URL (404).
@@ -858,7 +858,7 @@ CSS, JS, шрифты и изображения не закрываем. Тес�
 
 | # | Что | Куда пойдёт | Статус |
 |---|---|---|---|
-| 1 | Домен | `{{DOMAIN}}` везде | без `www` ✔, имя домена — ждём |
+| 1 | Домен | `{{DOMAIN}}` везде | ✅ julierez.ru, без `www` — 2026-12-09 |
 | 2 | Ссылки соцсетей и e-mail | футер, `sameAs`, `/privacy` | на этапе разработки |
 | 3 | Портрет и обложки для OG | `og:image`, JSON-LD | согласовать кадры по 4.2 |
 | 4 | Favicon | 5.3 | аватар из шапки ✔ |
