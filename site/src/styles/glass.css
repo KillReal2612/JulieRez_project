@@ -1,0 +1,66 @@
+/* Liquid Glass — docs/UI_SPEC.md §3.2, docs/SEO_SPEC.md §6.5.
+   Преломление Figma не воспроизводим: blur + saturate + блик по краю.
+   backdrop-filter не анимируем. Размытие на mobile меньше (производительность). */
+:root {
+  --glass-blur-header: 22px;
+  --glass-blur-card: 20px;
+  --glass-blur-button: 8px;
+  --glass-shadow-header: 0 5px 20px rgb(0 0 0 / .06);
+  --glass-shadow-button: 0 5px 18px rgb(0 0 0 / .05);
+  --glass-shadow-card: 0 8px 26px rgb(0 0 0 / .08);
+  --glass-fallback: rgb(255 255 255 / .92); /* bg/surface 92 % */
+  --glass-rim: linear-gradient(180deg, #fff 0%, rgb(255 255 255 / .08) 50%, rgb(255 255 255 / .5) 100%);
+}
+
+@media (max-width: 767px) {
+  :root {
+    --glass-blur-header: 16px;
+    --glass-blur-card: 12px;
+  }
+}
+
+/* Liquid Glass/Header — шапка, капсулы табов, дропдаун */
+.glass-header {
+  background: var(--bg-glass-header);
+  backdrop-filter: blur(var(--glass-blur-header)) saturate(160%);
+  box-shadow: var(--glass-shadow-header);
+}
+
+/* Liquid Glass/Button — hover-таблетки, индикаторы табов, «Наверх», плашки постов */
+.glass-button {
+  background: var(--bg-surface-glass);
+  backdrop-filter: blur(var(--glass-blur-button)) saturate(150%);
+  box-shadow: var(--glass-shadow-button);
+}
+
+/* Liquid Glass/Card, Card Soft — Мэтч, карточки поверх фото. Заливку задаёт компонент через --glass-fill */
+.glass-card {
+  background: var(--glass-fill, var(--bg-surface-glass));
+  backdrop-filter: blur(var(--glass-blur-card)) saturate(140%);
+  box-shadow: var(--glass-shadow-card);
+}
+
+/* Блик по краю: градиентная обводка 1 px. Заливку задаёт компонент через --glass-fill */
+.glass-rim {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--glass-fill, var(--bg-surface-glass)), var(--glass-fill, var(--bg-surface-glass))) padding-box,
+    var(--glass-rim) border-box;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-header,
+  .glass-button,
+  .glass-card {
+    background: var(--glass-fallback);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-header,
+  .glass-button,
+  .glass-card {
+    background: var(--bg-surface);
+    backdrop-filter: none;
+  }
+}

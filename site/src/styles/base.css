@@ -1,0 +1,142 @@
+/* База: сброс, сетка, фокус, служебные классы.
+   Брейкпоинты (docs/HANDOFF.md §1, §5): mobile < 768 · tablet 768–1023 (мобильная шапка) · desktop ≥ 1024.
+   Макеты: mobile 390 (поля 16), desktop 1440 (контент 1340, поля 50), tablet — поля 32. */
+:root {
+  --container: 1340px;
+  --gutter: 16px;
+  --header-h: 0px; /* задаётся компонентом шапки; нужен для отступа под fixed-шапку и якорей */
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+}
+
+@media (min-width: 768px) {
+  :root { --gutter: 32px; }
+}
+
+@media (min-width: 1024px) {
+  :root { --gutter: 50px; }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: var(--header-h);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:focus-within {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  min-height: 100dvh;
+  background: var(--bg-page);
+  color: var(--text-body);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+img,
+picture,
+video,
+svg,
+iframe {
+  display: block;
+  max-width: 100%;
+}
+
+img {
+  height: auto;
+}
+
+input,
+button,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+ul[role='list'],
+ol[role='list'] {
+  list-style: none;
+  padding: 0;
+}
+
+h1, h2, h3, h4, h5, h6, p, li, figcaption, blockquote {
+  overflow-wrap: break-word;
+}
+
+/* Фокус — UI_SPEC §3.14: кольцо 2 px accent/sage-strong с отступом 2 px */
+:focus-visible {
+  outline: 2px solid var(--accent-sage-strong);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--accent-sage);
+  color: var(--text-primary);
+}
+
+/* Контейнер контента */
+.container {
+  width: 100%;
+  max-width: calc(var(--container) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* Только для скринридеров */
+.visually-hidden:not(:focus):not(:active) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 1000;
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus-visible {
+  transform: none;
+}

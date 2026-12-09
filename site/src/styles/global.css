@@ -1,0 +1,6 @@
+/* Порядок важен: токены → база → типографика → эффекты */
+@import './tokens.css';
+@import './motion.css';
+@import './base.css';
+@import './typography.css';
+@import './glass.css';

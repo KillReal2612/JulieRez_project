@@ -1,0 +1,186 @@
+/* Сгенерировано scripts/build-tokens.mjs из figma-tokens.json (2026-12-09). Текстовые стили: mobile 390 → desktop 1440, между ними — clamp(). Не править руками. */
+
+/* Heading/H1 + Mobile/Heading/H1 */
+.t-heading-h1 {
+  font-size: clamp(1.75rem, 1.5179rem + 0.9524vw, 2.375rem);
+  line-height: clamp(2.125rem, 1.6143rem + 2.0952vw, 3.5rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Heading/Subtitle + Mobile/Heading/Subtitle */
+.t-heading-subtitle {
+  font-size: clamp(1.1875rem, 1.0482rem + 0.5714vw, 1.5625rem);
+  line-height: clamp(1.625rem, 0.9286rem + 2.8571vw, 3.5rem);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+/* Heading/Footer Name + Mobile/Heading/Footer Name */
+.t-heading-footer-name {
+  font-size: clamp(1.5rem, 1.3607rem + 0.5714vw, 1.875rem);
+  line-height: clamp(1.375rem, 1.8893rem - 0.5714vw, 1.75rem);
+  font-weight: 700;
+}
+
+/* Body/L Regular + Mobile/Body/L Regular */
+.t-body-l-regular {
+  font-size: clamp(1rem, 0.9304rem + 0.2857vw, 1.1875rem);
+  line-height: clamp(1.5rem, 1.4304rem + 0.2857vw, 1.6875rem);
+  font-weight: 400;
+}
+
+/* Body/L Bold + Mobile/Body/L Bold */
+.t-body-l-bold {
+  font-size: clamp(1rem, 0.9304rem + 0.2857vw, 1.1875rem);
+  line-height: clamp(1.5rem, 1.4304rem + 0.2857vw, 1.6875rem);
+  font-weight: 700;
+}
+
+/* Body/L Italic + Mobile/Body/L Italic */
+.t-body-l-italic {
+  font-size: clamp(1rem, 0.9304rem + 0.2857vw, 1.1875rem);
+  line-height: clamp(1.5rem, 1.4304rem + 0.2857vw, 1.6875rem);
+  font-weight: 400;
+  font-style: italic;
+}
+
+/* Body/L Light Italic + Mobile/Body/L Light Italic */
+.t-body-l-light-italic {
+  font-size: clamp(1rem, 0.9304rem + 0.2857vw, 1.1875rem);
+  line-height: clamp(1.5rem, 1.4304rem + 0.2857vw, 1.6875rem);
+  font-weight: 300;
+  font-style: italic;
+}
+
+/* Body/L Semi Bold + Mobile/Body/L Semi Bold */
+.t-body-l-semi-bold {
+  font-size: clamp(1rem, 0.9304rem + 0.2857vw, 1.1875rem);
+  line-height: clamp(1.375rem, 1.3286rem + 0.1905vw, 1.5rem);
+  font-weight: 600;
+}
+
+/* Body/M Regular + Mobile/Body/M Regular */
+.t-body-m-regular {
+  font-size: clamp(1rem, 0.9536rem + 0.1905vw, 1.125rem);
+  line-height: clamp(1.4375rem, 1.3911rem + 0.1905vw, 1.5625rem);
+  font-weight: 400;
+}
+
+/* Body/S Regular + Mobile/Body/S Regular */
+.t-body-s-regular {
+  font-size: clamp(0.9375rem, 0.8911rem + 0.1905vw, 1.0625rem);
+  line-height: clamp(1.25rem, 1.2036rem + 0.1905vw, 1.375rem);
+  font-weight: 400;
+}
+
+/* Body/S Medium + Mobile/Body/S Medium */
+.t-body-s-medium {
+  font-size: clamp(0.9375rem, 0.8911rem + 0.1905vw, 1.0625rem);
+  line-height: clamp(1.25rem, 1.2036rem + 0.1905vw, 1.375rem);
+  font-weight: 500;
+}
+
+/* Body/S Bold + Mobile/Body/S Bold */
+.t-body-s-bold {
+  font-size: clamp(0.9375rem, 0.8911rem + 0.1905vw, 1.0625rem);
+  line-height: clamp(1.25rem, 1.2036rem + 0.1905vw, 1.375rem);
+  font-weight: 700;
+}
+
+/* Body/S Italic + Mobile/Body/S Italic */
+.t-body-s-italic {
+  font-size: clamp(0.9375rem, 0.8911rem + 0.1905vw, 1.0625rem);
+  line-height: clamp(1.25rem, 1.2036rem + 0.1905vw, 1.375rem);
+  font-weight: 400;
+  font-style: italic;
+}
+
+/* Body/S Bold Italic + Mobile/Body/S Bold Italic */
+.t-body-s-bold-italic {
+  font-size: clamp(0.9375rem, 0.8911rem + 0.1905vw, 1.0625rem);
+  line-height: clamp(1.25rem, 1.2036rem + 0.1905vw, 1.375rem);
+  font-weight: 700;
+  font-style: italic;
+}
+
+/* Nav/Item + Mobile/Nav/Item */
+.t-nav-item {
+  font-size: 1rem;
+  line-height: 1.375rem;
+  font-weight: 500;
+}
+
+/* Nav/CTA + Mobile/Nav/CTA */
+.t-nav-cta {
+  font-size: 1rem;
+  line-height: 1.375rem;
+  font-weight: 600;
+}
+
+/* Caption/Light Italic + Mobile/Caption/Light Italic */
+.t-caption-light-italic {
+  font-size: clamp(0.8125rem, 0.7661rem + 0.1905vw, 0.9375rem);
+  line-height: clamp(1.25rem, 1.0875rem + 0.6667vw, 1.6875rem);
+  font-weight: 300;
+  font-style: italic;
+}
+
+/* Form/Placeholder + Mobile/Form/Placeholder */
+.t-form-placeholder {
+  font-size: clamp(1.0625rem, 0.8652rem + 0.8095vw, 1.5938rem);
+  line-height: 1.375rem;
+  font-weight: 400;
+}
+
+/* Label/Section + Mobile/Label/Section */
+.t-label-section {
+  font-size: clamp(1.25rem, 1.1223rem + 0.5238vw, 1.5938rem);
+  line-height: clamp(1.375rem, 1.5464rem - 0.1905vw, 1.5rem);
+  font-weight: 700;
+}
+
+/* Glyph/Swipe Action + Mobile/Glyph/Swipe Action */
+.t-glyph-swipe-action {
+  font-size: 1.875rem;
+  line-height: 1.375rem;
+  font-weight: 100;
+}
+
+/* Glyph/Plus + Mobile/Glyph/Plus */
+.t-glyph-plus {
+  font-size: clamp(2rem, 1.8143rem + 0.7619vw, 2.5rem);
+  line-height: clamp(1.5rem, 1.4304rem + 0.2857vw, 1.6875rem);
+  font-weight: 400;
+}
+
+/* Display/Wordmark + Mobile/Display/Wordmark */
+.t-display-wordmark {
+  font-size: clamp(3.25rem, 0.9286rem + 9.5238vw, 9.5rem);
+  line-height: 0.9;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+}
+
+/* Display/Metric + Mobile/Display/Metric */
+.t-display-metric {
+  font-size: clamp(2rem, 1.7214rem + 1.1429vw, 2.75rem);
+  line-height: clamp(2.375rem, 2.0964rem + 1.1429vw, 3.125rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Footnote/Regular + Mobile/Footnote/Regular */
+.t-footnote-regular {
+  font-size: clamp(0.75rem, 0.7268rem + 0.0952vw, 0.8125rem);
+  line-height: clamp(1rem, 0.9536rem + 0.1905vw, 1.125rem);
+  font-weight: 400;
+}
+
+/* Mobile/Nav/Menu Item */
+.t-nav-menu-item {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
