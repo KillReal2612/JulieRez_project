@@ -768,3 +768,21 @@
 - 2026-12-09 (13): стек утверждён автором — сайт Astro (локальная сборка), бэкенд PHP/Symfony + PostgreSQL, админка Angular, git-монорепо (`site/`, `admin/`, `api/`, `deploy/`, `docs/`), деплой на Selectel VPS через `git pull` ветки `release` или Docker-образы. `HANDOFF.md` §11 (архитектура), `SEO_SPEC.md` §8 (форма → `/api/leads`, уведомления без ПДн), `PRIVACY_POLICY.md` (хранение заявок — PostgreSQL Selectel).
 - 2026-12-09 (14): деплой — способ А (git pull ветки release), UI-кит админки — Angular Material. Второй фактор входа — ждём выбор.
 - 2026-12-09 (15): вход в админку — только пароль (решение автора), компенсирующие меры в HANDOFF.md §11.3.
+
+---
+
+## Этап 5 — вёрстка сайта (2026-12-09)
+
+**Состояние:** монорепо (git, ветка main), `site/` — Astro 7.4 на системном Node 26.14. Dev-сервер: `cd site && npx astro dev --port 4321 --host 127.0.0.1`.
+
+**Сделано координатором:**
+- Токены из Figma → `site/src/styles/{tokens,typography}.css` (`npm run tokens`), motion, Liquid Glass по заливкам Figma (фолбэк — та же заливка), base, components.
+- Этап А сжатия картинок: `assets-optimized/` (`site/scripts/compress-assets.py`, исходники не меняются, SHA-256 сверены).
+- Фундамент: `BaseLayout` (мета, canonical, OG, иконки), `Header` (gooey, дропдаун «Кейсы», mobile-меню — сверено с Figma), `Footer`, `ContactForm` (+ Success, dev-мок API), `Img` (AVIF/WebP/JPEG), `Modal`, `Gallery`, `IconButton`, `Dots`, карусели (`scripts/gallery.ts`), `VkVideo`, иконки сайта (`scripts/build-icons.mjs`), заготовки всех маршрутов + редирект `/practice`.
+- Правила для вёрстки страниц — `docs/BUILD_GUIDE.md`; разбор узлов Figma — `tools/figma-dump.js`; карта картинок Figma → assets — `tools/figma-image-map.json`.
+
+**В работе (параллельно, по группам файлов):** Мэтч; Ключевые кейсы + бенто практик; Главная/Кейсы/Как я работаю; Услуги/Обо мне/404/Политика; кейсы B2B/B2C/ЛБ; Визуал (+вкладки, модалки, slug); Съемки + Reels; Дизайн (Stories, Посты).
+
+**Дальше:** приём результатов, сквозная проверка в Chrome DevTools MCP (1440/390/768), аудит ссылок и недоступных страниц, коммит.
+
+**Замечания для автора:** текст Success формы в desktop-варианте Figma оканчивается на «результат)», в mobile и SEO_SPEC — «результат.» (взято «.»).
