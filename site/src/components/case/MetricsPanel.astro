@@ -1,0 +1,212 @@
+---
+// Панель «Если разложить показатели на год» (AceCase B2B, UI_SPEC §3.17; Figma Panel 2263:7580 / mobile 2263:7601).
+// Шкалы декоративные (aria-hidden): 20 % / 48 % / 100 % — как в макете; заполняются слева направо при появлении в кадре
+// (600 ms, ease-out, шаг 120 ms); при prefers-reduced-motion — сразу заполнены.
+const metrics = [
+  { value: '1 172 000 ₽', caption: 'Выручка от одного клиента за год', fill: 0.2, total: false },
+  { value: '10 548 000 ₽', caption: 'Потенциальная выручка от месячной когорты новых клиентов за первые 12 месяцев', fill: 0.48, total: false },
+  { value: '126 576 000 ₽', caption: 'Совокупная выручка за первые 12 месяцев жизни каждой из 12 месячных когорт', fill: 1, total: true },
+];
+---
+
+<section class="mp" aria-labelledby="mp-title" data-metrics>
+  <div class="mp__intro cs-text t-body-l-regular">
+    <p>B2B-контент регулярно приводил <strong>квалифицированные обращения и продажи</strong>, а работа с действующими партнерами поддерживала <strong>повторные закупки</strong>.</p>
+    <p>
+      В среднем из Telegram-канала мы получали <strong>18 новых квалифицированных лидов в месяц</strong>, конверсия в продажу — <strong>до 50%</strong>. Средний чек первой покупки —
+      <strong>72&nbsp;000&nbsp;₽</strong>, со второго месяца — <strong>100&nbsp;000&nbsp;₽</strong> при частоте заказов один раз в месяц.
+    </p>
+  </div>
+  <hr class="mp__divider" />
+  <h2 class="mp__title t-label-section" id="mp-title">Если разложить показатели на год, то:</h2>
+  <ul class="mp__row" role="list">
+    {
+      metrics.map((m, i) => (
+        <li class="mp__m">
+          <p class:list={['mp__value t-display-metric', { 'is-total': m.total }]}>{m.value}</p>
+          <p class="mp__caption t-body-l-regular">{m.caption}</p>
+          <div class="mp__track" aria-hidden="true">
+            <span class:list={['mp__bar', { 'is-total': m.total }]} style={`--fill:${m.fill};--i:${i}`} />
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+  <p class="mp__note t-body-s-italic">Прогноз при конверсии 50%, стабильных показателях, ежемесячных заказах и полном удержании.</p>
+</section>
+
+<style>
+  .mp {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 28px 24px;
+    border-radius: var(--radius-card);
+    background: var(--accent-sage-tint-50);
+    color: var(--text-primary);
+  }
+
+  .mp__intro {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .mp__intro p {
+    margin: 0;
+  }
+
+  .mp__divider {
+    width: 100%;
+    height: 1px;
+    margin: 0;
+    border: 0;
+    background: var(--bg-surface);
+  }
+
+  .mp__title {
+    margin: 0;
+  }
+
+  .mp__row {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .mp__m {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .mp__value,
+  .mp__caption {
+    margin: 0;
+  }
+
+  .mp__value {
+    color: var(--text-primary);
+  }
+
+  .mp__value.is-total {
+    color: var(--accent-sage-strong);
+  }
+
+  .mp__caption {
+    color: var(--text-body);
+  }
+
+  .mp__track {
+    margin-top: auto;
+    height: 8px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-surface);
+    overflow: hidden;
+  }
+
+  .mp__bar {
+    display: block;
+    width: calc(var(--fill) * 100%);
+    height: 100%;
+    border-radius: var(--radius-pill);
+    background: var(--accent-sage-strong);
+    opacity: 0.55;
+    transform-origin: left center;
+  }
+
+  .mp__bar.is-total {
+    opacity: 1;
+  }
+
+  .mp__note {
+    margin: 0;
+    color: var(--text-secondary);
+  }
+
+  /* появление: полосы заполняются слева направо, по очереди (включается скриптом, без JS шкалы сразу заполнены) */
+  .mp--armed .mp__bar {
+    transform: scaleX(0);
+  }
+
+  .mp--armed.is-in .mp__bar {
+    transform: scaleX(1);
+    transition: transform 600ms var(--ease-out) calc(var(--i) * 120ms);
+  }
+
+  @media (min-width: 1024px) {
+    .mp {
+      gap: 28px;
+      padding: 44px;
+    }
+
+    .mp__intro {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 40px;
+      align-items: start;
+    }
+
+    .mp__row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: 40px;
+    }
+
+    .mp__m {
+      gap: 12px;
+    }
+
+    .mp__caption {
+      min-height: 3lh; /* три строки в макете у всех подписей: шкалы на одной линии */
+    }
+
+    .mp__track {
+      height: 10px;
+    }
+  }
+
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .mp {
+      padding: 36px;
+    }
+
+    .mp__row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: 24px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mp--armed .mp__bar {
+      transform: none;
+    }
+
+    .mp--armed.is-in .mp__bar {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  const panel = document.querySelector<HTMLElement>('[data-metrics]');
+  if (panel && !window.matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+    panel.classList.add('mp--armed');
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          // кадр на старте, чтобы transition сработал из scaleX(0)
+          requestAnimationFrame(() => panel.classList.add('is-in'));
+          io.disconnect();
+        }
+      },
+      { threshold: 0.35 },
+    );
+    io.observe(panel);
+  }
+</script>

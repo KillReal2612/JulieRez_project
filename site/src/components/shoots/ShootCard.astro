@@ -1,0 +1,115 @@
+---
+// Card / Case Cover (Figma 2050:3124; Съемки 2060:4124): обложка 317×530 сверху, ниже белая подложка —
+// название (Body/L Bold) и «Подробнее →» (Body/S Bold) прижато к низу. Вся карточка открывает модалку (stretched button).
+import Img from '@/components/ui/Img.astro';
+import type { Shoot } from './shoots-data';
+
+interface Props {
+  shoot: Shoot;
+  modalId: string;
+  /** первая карточка страницы — LCP, грузится сразу */
+  priority?: boolean;
+}
+const { shoot, modalId, priority = false } = Astro.props;
+---
+
+<li class="shoot-card" id={shoot.anchor}>
+  {shoot.anchor && <h2 class="visually-hidden">{shoot.category}</h2>}
+  <div class="shoot-card__cover">
+    <Img
+      src={shoot.cover.src}
+      alt={`${shoot.title}: обложка съёмки`}
+      sizes="(min-width: 768px) 317px, 260px"
+      class="shoot-card__img"
+      priority={priority}
+    />
+  </div>
+  <div class="shoot-card__body">
+    <h3 class="shoot-card__title t-body-l-bold" id={shoot.slug}>{shoot.title}</h3>
+    <button
+      type="button"
+      class="shoot-card__more link-arrow t-body-s-bold"
+      data-modal-open={modalId}
+      aria-haspopup="dialog"
+      aria-label={`Подробнее: ${shoot.title}`}
+    >
+      Подробнее <span class="arrow" aria-hidden="true">→</span>
+    </button>
+  </div>
+</li>
+
+<style>
+  .shoot-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 260px;
+    scroll-snap-align: start;
+    border: 1px solid var(--border-glass-soft);
+    border-radius: var(--radius-card);
+    background: var(--bg-surface);
+    box-shadow: 0 8px 26px rgb(0 0 0 / .06);
+    overflow: hidden;
+    transition: transform var(--dur-hover) var(--ease-out), box-shadow var(--dur-hover) var(--ease-out);
+  }
+
+  @media (min-width: 768px) {
+    .shoot-card { flex-basis: 317px; }
+  }
+
+  @media (hover: hover) {
+    .shoot-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 30px rgb(0 0 0 / .1);
+    }
+  }
+
+  .shoot-card__cover {
+    flex: none;
+    height: 530px;
+    background: var(--bg-section-muted);
+  }
+
+  .shoot-card__cover :global(picture),
+  .shoot-card__cover :global(.shoot-card__img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .shoot-card__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 20px 24px 24px;
+    min-height: 91px;
+  }
+
+  .shoot-card__title { color: var(--text-primary); }
+
+  .shoot-card__more {
+    align-self: flex-start;
+    color: var(--text-primary);
+    text-align: left;
+  }
+
+  /* вся карточка — зона клика */
+  .shoot-card__more::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  .shoot-card:hover .arrow { transform: translateX(3px); }
+
+  .shoot-card:has(.shoot-card__more:focus-visible) {
+    outline: 2px solid var(--accent-sage-strong);
+    outline-offset: 2px;
+  }
+
+  .shoot-card__more:focus-visible { outline: none; }
+</style>

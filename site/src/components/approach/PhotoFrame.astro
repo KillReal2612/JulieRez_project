@@ -1,0 +1,88 @@
+---
+// Рамка с фото «Как я работаю» (Photo Frame: белый 72 %, r13, обрезка). Кадрирование — как в макете:
+//  • без rect — object-fit: cover + object-position (pos);
+//  • с rect (проценты от рамки) — картинка позиционируется абсолютно (Figma: прямоугольник Photo с отрицательным смещением).
+import Img from '@/components/ui/Img.astro';
+
+interface Rect {
+  l: number;
+  t: number;
+  w: number;
+  h: number;
+}
+interface Props {
+  src: string;
+  alt: string;
+  sizes: string;
+  /** object-position для cover */
+  pos?: string;
+  /** Положение картинки внутри рамки, % (desktop/tablet) */
+  rect?: Rect;
+  /** То же для mobile (если отличается) */
+  rectM?: Rect;
+  /** Высота рамки на mobile, px */
+  hm: number;
+  /** Пропорция рамки на ≥ 768 (если рамка не тянется по высоте ряда), напр. '597 / 230' */
+  ar?: string;
+  widths?: number[];
+  class?: string;
+}
+const { src, alt, sizes, pos = '50% 50%', rect, rectM, hm, ar, widths = [640, 960, 1290], class: cls } = Astro.props;
+const v = (r: Rect | undefined, k: keyof Rect) => (r ? `${r[k]}%` : undefined);
+const style = [
+  `--hm:${hm}px`,
+  `--pos:${pos}`,
+  ar ? `--ar:${ar}` : '',
+  rect ? `--l:${v(rect, 'l')};--t:${v(rect, 't')};--w:${v(rect, 'w')};--h:${v(rect, 'h')}` : '',
+  rectM || rect ? `--lm:${v(rectM ?? rect, 'l')};--tm:${v(rectM ?? rect, 't')};--wm:${v(rectM ?? rect, 'w')};--hm2:${v(rectM ?? rect, 'h')}` : '',
+]
+  .filter(Boolean)
+  .join(';');
+---
+
+<div class:list={['pf', { 'pf--rect': !!rect, 'pf--ar': !!ar }, cls]} style={style}>
+  <Img src={src} alt={alt} sizes={sizes} widths={widths} />
+</div>
+
+<style>
+  .pf {
+    position: relative;
+    overflow: hidden;
+    height: var(--hm);
+    border-radius: var(--radius-button);
+    background: var(--bg-surface-glass);
+  }
+  .pf :global(img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    object-position: var(--pos);
+  }
+  .pf--rect :global(img) {
+    inset: auto;
+    left: var(--lm);
+    top: var(--tm);
+    width: var(--wm);
+    height: var(--hm2);
+  }
+  @media (min-width: 768px) {
+    .pf {
+      height: auto;
+      min-height: 100%;
+    }
+    .pf--ar {
+      aspect-ratio: var(--ar);
+      min-height: 0;
+      align-self: start;
+    }
+    .pf--rect :global(img) {
+      left: var(--l);
+      top: var(--t);
+      width: var(--w);
+      height: var(--h);
+    }
+  }
+</style>

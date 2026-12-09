@@ -1,0 +1,218 @@
+---
+// Card / Key Case (Figma 2263:9129, Size=Desktop 420×521 / Mobile 300×422): вся карточка — ссылка на кейс.
+// Фото вставлено с кадрированием из Figma (CROP): рамка .crop = область кадра с пропорцией макета,
+// внутри картинка смещена и растянута по долям; рамка «покрывает» медиа-блок (как object-fit: cover).
+import Img from '@/components/ui/Img.astro';
+import type { Crop, KeyCase } from './data';
+
+interface Props {
+  item: KeyCase;
+  /** Кадрирование для desktop/tablet (зависит от варианта секции) */
+  crop: Crop;
+  /** Префикс id для aria-labelledby (на странице может быть несколько секций) */
+  idPrefix: string;
+  /** Первый экран страницы — приоритетная загрузка */
+  priority?: boolean;
+}
+const { item, crop, idPrefix, priority = false } = Astro.props;
+const tagId = `${idPrefix}-${item.key}-tag`;
+const titleId = `${idPrefix}-${item.key}-title`;
+const mobile = item.cropMobile;
+const style = `--a:${mobile[0]};--d:${mobile[1]};--tx:${mobile[2]};--ty:${mobile[3]};--da:${crop[0]};--dd:${crop[1]};--dtx:${crop[2]};--dty:${crop[3]}`;
+---
+
+<a class="card link-arrow" href={item.href} style={style} aria-labelledby={`${tagId} ${titleId}`}>
+  <div class="media">
+    <div class="crop">
+      <Img
+        src={item.image}
+        alt={item.alt}
+        sizes="(min-width: 1024px) 560px, (min-width: 768px) 480px, 380px"
+        priority={priority}
+      />
+    </div>
+    <h3 id={tagId} class="tag glass-button t-body-s-bold" style="--glass-fill: var(--bg-surface-glass)">{item.tag}</h3>
+  </div>
+  <div class="body">
+    <p id={titleId} class="title t-body-l-bold">{item.title}</p>
+    <p class="text t-body-s-regular">
+      {item.text.map((p, i) => (i === 0 ? p : <><br />{p}</>))}
+    </p>
+    <p class="metrics t-body-s-bold">{item.metrics}</p>
+  </div>
+  <div class="footer">
+    <span class="more glass-button t-body-s-medium">
+      Подробнее <span class="arrow arrow--up" aria-hidden="true">↗</span>
+      <span class="visually-hidden"> о кейсе {item.tag}</span>
+    </span>
+  </div>
+</a>
+
+<style>
+  .card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 10px;
+    border: 1px solid var(--border-glass-soft);
+    border-radius: var(--radius-card);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    transition:
+      transform var(--dur-hover) var(--ease-out),
+      box-shadow var(--dur-hover) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px rgb(0 0 0 / 0.08);
+    }
+  }
+
+  /* Медиа-блок: 394×300 → 405×300 (desktop), 278×220 (mobile); r20 / r18 */
+  .media {
+    position: relative;
+    flex: none;
+    height: 220px;
+    container-type: size;
+    overflow: hidden;
+    border-radius: 18px;
+    background: var(--bg-page);
+    --r: 1.2636; /* 278 / 220 */
+  }
+
+  .crop {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100cqw, calc(100cqh * var(--r)));
+    aspect-ratio: var(--r);
+    transform: translate(-50%, -50%);
+    background: var(--bg-section-muted);
+  }
+
+  .crop :global(picture) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .crop :global(img) {
+    position: absolute;
+    max-width: none;
+    width: calc(100% / var(--a));
+    height: calc(100% / var(--d));
+    left: calc(var(--tx) / var(--a) * -100%);
+    top: calc(var(--ty) / var(--d) * -100%);
+    object-fit: fill;
+  }
+
+  /* Тег: Liquid Glass/Button, заливка bg/surface-glass, обводка белая 100 % */
+  .tag {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+    margin: 0;
+    padding: 6px 11px; /* 7/12 минус обводка 1 px */
+    border: 1px solid var(--border-glass);
+    border-radius: var(--radius-pill);
+    color: var(--text-primary);
+    white-space: nowrap;
+  }
+
+  .body {
+    flex: 1;
+    min-height: 312px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between; /* в Figma свободное место делится поровну между заголовком, текстом и метриками */
+    gap: 10px;
+    padding: 16px 8px 8px;
+  }
+
+  .title {
+    margin: 0;
+    color: var(--text-primary);
+  }
+
+  .text {
+    margin: 0;
+    color: var(--text-body);
+  }
+
+  .metrics {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--accent-sage-tint-50);
+    color: var(--text-primary);
+  }
+
+  .footer {
+    flex: none;
+    padding: 4px 8px 6px;
+  }
+
+  /* Button / Подробнее: 146×42 (mobile), 146×30 (desktop); sage + белый 10 %, обводка border/sage-soft */
+  .more {
+    --glass-fill: var(--accent-sage);
+    display: flex;
+    align-items: center;
+    width: 146px;
+    height: 42px;
+    padding: 0 14px;
+    border: 1px solid var(--border-sage-soft);
+    border-radius: var(--radius-pill);
+    background:
+      linear-gradient(var(--bg-glass-highlight), var(--bg-glass-highlight)),
+      var(--accent-sage);
+    color: var(--text-primary);
+    white-space: pre;
+    overflow: hidden;
+  }
+
+  @media (min-width: 768px) {
+    .card {
+      padding: 12px;
+    }
+
+    .media {
+      height: 300px;
+      border-radius: var(--radius-menu);
+      --r: 1.35; /* 405 / 300 */
+    }
+
+    .crop {
+      /* кадрирование desktop/tablet */
+      --a: var(--da);
+      --d: var(--dd);
+      --tx: var(--dtx);
+      --ty: var(--dty);
+    }
+
+    .tag {
+      left: 14px;
+      top: 14px;
+      padding: 7px 13px;
+    }
+
+    .body {
+      gap: 12px;
+      padding: 22px 12px 12px;
+    }
+
+    .metrics {
+      padding: 12px 16px;
+    }
+
+    .footer {
+      padding: 4px 12px 8px;
+    }
+
+    .more {
+      height: 30px;
+      padding: 0 12px;
+    }
+  }
+</style>

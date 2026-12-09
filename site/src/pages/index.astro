@@ -1,14 +1,70 @@
 ---
-// ЗАГОТОВКА: Главная. Экран Figma — docs/HANDOFF.md §2. Заполняется на этапе вёрстки страниц.
+// Главная `/` — Figma 2001:3 (desktop) / 2029:2084 (mobile). SEO_SPEC §2.2–2.3, §3.1.
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import Hero from '@/components/home/Hero.astro';
+import Stats from '@/components/home/Stats.astro';
+import Pains from '@/components/home/Pains.astro';
+import KeyCases from '@/components/sections/KeyCases.astro';
+import MatchSection from '@/components/sections/MatchSection.astro';
+import { SITE_URL, CONTACTS } from '@/data/site';
+
+const title = 'Юлия Резниченко — маркетолог: SMM, контент, стратегия, аналитика';
+const description =
+  'Маркетолог Юлия Резниченко: исследование аудитории, позиционирование, стратегия, контент-система и внедрение. 119+ млн просмотров в кейсах. Обсудим задачу?';
+
+// JSON-LD: WebSite + Person (SEO_SPEC §3.1). Портрет — обложка OG Главной (кадр героя, готовит координатор).
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#website`,
+      url: `${SITE_URL}/`,
+      name: 'Юлия Резниченко — маркетолог',
+      inLanguage: 'ru-RU',
+      publisher: { '@id': `${SITE_URL}/#person` },
+    },
+    {
+      '@type': 'Person',
+      '@id': `${SITE_URL}/#person`,
+      name: 'Юлия Резниченко',
+      url: `${SITE_URL}/`,
+      image: `${SITE_URL}/og/default.jpg`,
+      jobTitle: 'Маркетолог',
+      description: 'Помогаю бизнесу, экспертам и мастерам понять, что делать с этим вашим маркетингом.',
+      knowsAbout: [
+        'SMM',
+        'Контент-маркетинг',
+        'Стратегия продвижения',
+        'Маркетинговая аналитика',
+        'Позиционирование',
+        'Контент-стратегия',
+        'SMM-стратегия',
+        'Веб-аналитика',
+        'Юнит-экономика',
+        'Воронки продаж',
+        'Reels',
+        'Визуал для соцсетей',
+      ],
+      award: '1-е место в «Премии визуала», 2024',
+      homeLocation: {
+        '@type': 'Place',
+        address: { '@type': 'PostalAddress', addressLocality: 'Самара', addressCountry: 'RU' },
+      },
+      email: `mailto:${CONTACTS.email}`,
+      sameAs: [CONTACTS.instagram, CONTACTS.telegram, CONTACTS.vk],
+    },
+  ],
+};
 ---
 
-<BaseLayout title="Главная — Юлия Резниченко">
-  <section class="container stub">
-    <h1 class="t-heading-h1">Главная</h1>
-  </section>
+<BaseLayout title={title} description={description}>
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(jsonLd)} />
+  <Hero />
+  <Stats />
+  <Pains />
+  <div id="cases">
+    <KeyCases variant="home" />
+  </div>
+  <MatchSection />
 </BaseLayout>
-
-<style>
-  .stub { padding-block: 160px 80px; }
-</style>

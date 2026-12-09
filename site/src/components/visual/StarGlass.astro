@@ -1,0 +1,47 @@
+---
+// Icon / Star Glass (Figma 2105:16847): пятиконечная звезда со скруглёнными углами.
+// variant="badge" — жёлтая стеклянная звезда (#FFE299 67 %, блик по краю) в плашке награды;
+// variant="medal" — белая звезда с лёгким градиентом на зелёной «медали».
+interface Props {
+  size: number;
+  variant?: 'badge' | 'medal';
+  class?: string;
+}
+const { size, variant = 'badge', class: cls } = Astro.props;
+const uid = `sg-${variant}`;
+
+// пятиконечная звезда: внешний радиус R, внутренний 0.48·R (Figma innerRadius)
+const R = 14;
+const r = R * 0.48;
+const pts = Array.from({ length: 10 }, (_, k) => {
+  const a = -Math.PI / 2 + (k * Math.PI) / 5;
+  const rad = k % 2 === 0 ? R : r;
+  return `${(15 + rad * Math.cos(a)).toFixed(2)},${(15.5 + rad * Math.sin(a)).toFixed(2)}`;
+}).join(' ');
+---
+
+<svg class={cls} viewBox="0 0 30 30" width={size} height={size} aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id={`${uid}-rim`} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" />
+      <stop offset=".5" stop-color="#fff" stop-opacity=".08" />
+      <stop offset="1" stop-color="#fff" stop-opacity=".5" />
+    </linearGradient>
+    <linearGradient id={`${uid}-fill`} x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff" />
+      <stop offset="1" stop-color="#fff" stop-opacity=".78" />
+    </linearGradient>
+  </defs>
+  {
+    variant === 'badge' ? (
+      <>
+        <polygon points={pts} fill="#FFE299" fill-opacity=".67" stroke="#E3B94E" stroke-opacity=".35" stroke-width=".8" stroke-linejoin="round" />
+        <polygon points={pts} fill="none" stroke={`url(#${uid}-rim)`} stroke-width=".9" stroke-linejoin="round" />
+      </>
+    ) : (
+      <>
+        <polygon points={pts} fill={`url(#${uid}-fill)`} stroke={`url(#${uid}-rim)`} stroke-width="1" stroke-linejoin="round" />
+      </>
+    )
+  }
+</svg>

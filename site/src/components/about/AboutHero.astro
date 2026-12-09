@@ -1,0 +1,168 @@
+---
+// «Обо мне» — кадры 2001:6 / 2001:8 (desktop), 2029:2951 / 2029:3121 (mobile). Фото + карточка с текстом,
+// поверх карточки внизу справа — сажевая плашка «Подробнее ↗» (раскрывает блок #career).
+import Photo from './Photo.astro';
+---
+
+<section class="about" aria-labelledby="about-title">
+  <div class="about__photo">
+    <Photo
+      src="figma/image-9ed78b27d006.png"
+      alt="Юлия Резниченко, маркетолог"
+      ratio="423 / 485"
+      radius={28}
+      priority
+      sizes="(min-width: 1024px) 423px, (min-width: 768px) 45vw, calc(100vw - 32px)"
+      widths={[320, 640, 960, 1254]}
+    />
+  </div>
+
+  <div class="about__wrap">
+    <div class="about__card">
+      <h1 class="about__title t-label-section" id="about-title">Обо мне</h1>
+      <div class="about__text t-body-s-regular">
+        <p>Я сентябрьская Дева — и, кажется, этим можно было бы закончить описание моего подхода к работе.</p>
+        <p>Я обожаю структуру, порядок и когда всё разложено по полочкам. Я люблю таблицы, уважаю дедлайны, и у меня идеальный тайм-менеджмент и со мной всегда понятно «кто, что, зачем и когда делает».</p>
+        <p>Я не просто ответственная. <strong>Я и есть ответственность.</strong></p>
+        <p>Неважно, делаю я что-то сама руками или работаю с командой — я всегда вкладываю всю душу, насмотренность, гениальность и креатив, что у меня есть.</p>
+        <p>Больше всего люблю задачи, где нужно <strong>разобраться, найти сильное и креативное решение и превратить хаос в понятный план действий</strong>.</p>
+        <p>При этом я умру в атмосфере, где все слишком официальные и нельзя говорить мемами и шутить шутки, пусть и на серьёзные темы.</p>
+      </div>
+    </div>
+
+    <button class="about__more link-arrow" type="button" aria-expanded="false" aria-controls="career" data-career-toggle>
+      <span class="about__more-text t-body-l-regular">Для тех, кому это важно — мой профессиональный путь, обучения и немного гордости</span>
+      <span class="about__more-link t-body-s-medium">Подробнее <span class="arrow arrow--up" aria-hidden="true">↗</span></span>
+    </button>
+  </div>
+</section>
+
+<style>
+  /* mobile: фото 358×410, ниже карточка; плашка заходит на карточку снизу (−20), прижата вправо с отступом слева 24 */
+  .about {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 88px var(--gutter) 40px;
+  }
+
+  .about__photo :global(.photo) {
+    aspect-ratio: 358 / 410;
+  }
+
+  .about__wrap {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .about__card {
+    padding: 20px 16px 40px;
+    border-radius: var(--radius-card);
+    background: var(--bg-surface);
+    color: var(--text-strong);
+  }
+
+  .about__title {
+    margin-bottom: 20px; /* первая пустая строка текста в макете */
+  }
+
+  .about__text p + p {
+    margin-top: 1.33em;
+    margin-top: 1lh;
+  }
+
+  .about__text strong {
+    font-weight: 700;
+  }
+
+  .about__more {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    width: calc(100% - 24px);
+    margin: -20px 0 0 24px;
+    padding: 14px 16px;
+    border-radius: var(--radius-button);
+    background: var(--accent-sage);
+    color: var(--text-body);
+    text-align: left;
+    position: relative;
+    transition:
+      background-color var(--dur-hover) var(--ease-out),
+      box-shadow var(--dur-hover) var(--ease-out);
+  }
+
+  .about__more:hover {
+    background: color-mix(in srgb, var(--accent-sage), #000 4%);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.06);
+  }
+
+  .about__more-link {
+    align-self: flex-end;
+    color: var(--text-primary);
+  }
+
+  /* Tablet: фото 45 % слева, карточка справа */
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .about {
+      display: grid;
+      grid-template-columns: 45fr 55fr;
+      align-items: start;
+      gap: 24px;
+      padding-top: 136px;
+      padding-bottom: 48px;
+    }
+    .about__photo :global(.photo) {
+      aspect-ratio: 423 / 485;
+    }
+    .about__more {
+      width: calc(100% - 24px);
+    }
+  }
+
+  /* Desktop: кадр 1440 — поля 33 / 116, колонки 423 + 31 + 837, карточка на 3 px ниже фото */
+  @media (min-width: 1024px) {
+    .about {
+      display: grid;
+      grid-template-columns: 423fr 837fr;
+      column-gap: 31px;
+      align-items: start;
+      max-width: 1440px;
+      margin-inline: auto;
+      padding: 152px 116px 88px 33px;
+    }
+
+    .about__photo :global(.photo) {
+      aspect-ratio: 423 / 485;
+    }
+
+    .about__wrap {
+      position: relative;
+      padding: 3px 0 76px;
+    }
+
+    .about__card {
+      min-height: 485px;
+      padding: 20px 41px 58px 25px;
+    }
+
+    .about__title {
+      margin-bottom: 11px;
+    }
+
+    .about__more {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 63%;
+      margin: 0;
+      gap: 0;
+      padding: 23px 4px 3px 16px;
+    }
+
+    .about__more-link {
+      align-self: flex-end;
+    }
+  }
+</style>

@@ -1,0 +1,532 @@
+---
+// Просмотр сторис одной рубрики — «как в Instagram» (UI_SPEC §3.8, Figma «Modal / Stories / …», desktop 1440×900 / mobile 390×844).
+// Одна модалка <dialog> на рубрику (общий Modal); переход между рубриками клиента — jrModal.swap, URL ?story=<slug> (UI_SPEC §3.3).
+// Кадры лежат в DOM, видим один; картинки грузятся при открытии (закрытый <dialog> не рисуется — lazy не срабатывает).
+import Modal from '@/components/ui/Modal.astro';
+import IconButton from '@/components/ui/IconButton.astro';
+import Img from '@/components/ui/Img.astro';
+import telegram from '@/assets/icons/telegram.svg?raw';
+import instagram from '@/assets/icons/instagram.svg?raw';
+import { storyAvatar, type StoryClient } from './data';
+
+interface Props {
+  client: StoryClient;
+  index: number;
+}
+const { client, index } = Astro.props;
+const h = client.highlights[index];
+const id = `story-${h.slug}`;
+const frames = h.slides.length + (h.cta ? 1 : 0);
+// превью соседних рубрик: у магазинов по две с каждой стороны, у AceCase / HR-эксперта / риелтора — по одной (как в макете)
+const shop = ['ecofur', 'sneakers'].includes(client.key);
+const peeks = shop ? 2 : 1;
+const prevList = client.highlights.slice(Math.max(0, index - peeks), index).reverse();
+const nextList = client.highlights.slice(index + 1, index + 1 + peeks);
+const idOf = (x?: { slug: string }) => (x ? `story-${x.slug}` : '');
+const peekTitle = (x: { title: string; viewerTitle: string }) => (shop ? x.viewerTitle : x.title);
+const alt = (n: number) => `Сторис ${client.altName}, рубрика «${h.title}», ${n} из ${frames}`;
+// уникальные id внутри SVG на странице
+const icon = (svg: string, key: string) => svg.replace(/(id="|url\(#|href="#)([\w-]+)/g, `$1s-${id}-${key}-$2`);
+const ctaIcon = h.cta ? icon(h.cta.icon === 'telegram' ? telegram : instagram, h.cta.icon) : '';
+---
+
+<Modal id={id} labelledby={`${id}-title`} class="story-modal">
+  <div
+    class="sv"
+    data-story
+    data-count={frames}
+    data-prev-id={idOf(client.highlights[index - 1])}
+    data-next-id={idOf(client.highlights[index + 1])}
+    data-slug={h.slug}
+    style={`--fit: ${h.fit}`}
+  >
+    <div class="sv__backdrop" data-modal-close aria-hidden="true"></div>
+    <h2 class="visually-hidden" id={`${id}-title`}>Сторис {client.altName}, рубрика «{h.title}»</h2>
+
+    <!-- Кадры, превью и стрелки подставляются из template при первом наведении/открытии (stories.ts):
+         картинки закрытой модалки не грузятся, SEO_SPEC §6.4 -->
+    <template data-story-body>
+    <div class="sv__stage">
+      <IconButton
+        icon="prev"
+        label={index > 0 ? 'Предыдущий кадр или рубрика' : 'Предыдущий кадр'}
+        class="sv__arrow sv__arrow--prev"
+        data-story-prev
+      />
+
+      <div class="sv__story" data-story-frame>
+        <ol class="sv__slides" role="list">
+          {
+            h.slides.map((src, n) => (
+              <li class="sv__slide" hidden={n !== 0} data-slide>
+                <Img
+                  src={src}
+                  alt={alt(n + 1)}
+                  sizes="(min-width: 768px) 450px, min(100vw, 390px)"
+                  widths={[450, 900]}
+                  class="sv__img"
+                  priority={false}
+                />
+              </li>
+            ))
+          }
+          {
+            h.cta && (
+              <li class="sv__slide sv__slide--cta" hidden data-slide>
+                <Img
+                  src={h.cta.background}
+                  alt=""
+                  decorative
+                  sizes="(min-width: 768px) 450px, min(100vw, 390px)"
+                  widths={[450, 900]}
+                  class="sv__bg"
+                />
+                {h.cta.dim && <span class="sv__dim" aria-hidden="true" />}
+                <div class="cta" data-no-tap>
+                  <p class="cta__title t-body-l-bold">{h.cta.title}</p>
+                  <p class="cta__text t-body-s-regular">{h.cta.text}</p>
+                  <a class="cta__link" href={h.cta.href} target="_blank" rel="noopener">
+                    <span class="cta__icon" set:html={ctaIcon} />
+                    <span class="cta__divider" aria-hidden="true" />
+                    <span class="cta__label t-body-s-medium">{h.cta.label}</span>
+                  </a>
+                  <p class="cta__note t-body-s-regular">{h.cta.note}</p>
+                </div>
+              </li>
+            )
+          }
+        </ol>
+
+        <div class="sv__top">
+          <ol class="sv__progress" role="list" aria-hidden="true">
+            {Array.from({ length: frames }, () => <li class="seg"><i /></li>)}
+          </ol>
+          <div class="sv__header">
+            <Img
+              src={storyAvatar(client, h)}
+              alt=""
+              decorative
+              sizes="32px"
+              widths={[64, 96]}
+              class="sv__avatar"
+            />
+            <span class="sv__nick t-body-s-medium">{h.viewerTitle}</span>
+            {h.date && <span class="sv__date t-body-s-regular">{h.date}</span>}
+          </div>
+        </div>
+      </div>
+
+      <IconButton icon="next" label="Следующий кадр или рубрика" class="sv__arrow sv__arrow--next" data-story-next />
+
+      {
+        prevList.map((p, n) => (
+          <button
+            type="button"
+            class:list={['sv__peek', 'sv__peek--prev', `sv__peek--${n + 1}`]}
+            data-story-go={idOf(p)}
+            data-dir="prev"
+            aria-label={`Рубрика «${peekTitle(p)}»`}
+          >
+            <Img src={p.cover} alt="" decorative sizes="160px" widths={[240, 320]} class="sv__peek-bg" />
+            <span class="sv__peek-avatar">
+              <Img src={p.cover} alt="" decorative sizes="48px" widths={[96, 144]} />
+            </span>
+            <span class="sv__peek-title t-body-s-medium">{peekTitle(p)}</span>
+          </button>
+        ))
+      }
+      {
+        nextList.map((p, n) => (
+          <button
+            type="button"
+            class:list={['sv__peek', 'sv__peek--next', `sv__peek--${n + 1}`]}
+            data-story-go={idOf(p)}
+            data-dir="next"
+            aria-label={`Рубрика «${peekTitle(p)}»`}
+          >
+            <Img src={p.cover} alt="" decorative sizes="160px" widths={[240, 320]} class="sv__peek-bg" />
+            <span class="sv__peek-avatar">
+              <Img src={p.cover} alt="" decorative sizes="48px" widths={[96, 144]} />
+            </span>
+            <span class="sv__peek-title t-body-s-medium">{peekTitle(p)}</span>
+          </button>
+        ))
+      }
+    </div>
+    </template>
+  </div>
+</Modal>
+
+<style>
+  /* ---- окно модалки: тёмный viewer на весь экран (Figma: bg/viewer 1440×900) ---- */
+  :global(dialog.modal.story-modal .modal__window) {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+    background: var(--bg-viewer);
+    box-shadow: none;
+    overflow: hidden;
+  }
+
+  :global(dialog.modal.story-modal .modal__grip) { display: none; }
+
+  :global(dialog.modal.story-modal .modal__close) {
+    top: 24px;
+    right: 24px;
+  }
+
+  .sv {
+    --sh: min(800px, calc(100dvh - 100px));
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 100%;
+    color: var(--text-on-dark);
+  }
+
+  .sv__backdrop {
+    position: absolute;
+    inset: 0;
+    cursor: default;
+  }
+
+  .sv__stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    height: var(--sh);
+  }
+
+  .sv__story {
+    position: relative;
+    flex: none;
+    height: var(--sh);
+    aspect-ratio: 9 / 16;
+    border-radius: 12px;
+    background: var(--bg-viewer);
+    overflow: hidden;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .sv__slides {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .sv__slide {
+    position: absolute;
+    inset: 0;
+    background: var(--bg-viewer);
+  }
+
+  .sv__slide :global(picture),
+  .sv__slide :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .sv__slide :global(img.sv__img) {
+    object-fit: var(--fit, contain);
+    -webkit-user-drag: none;
+  }
+
+  /* CTA-кадр: размытый фон + карточка (Figma: Background blur 10, Dim 28 %, CTA 402×308) */
+  .sv__slide--cta :global(img.sv__bg) {
+    object-fit: cover;
+    filter: blur(10px);
+    transform: scale(1.06);
+  }
+
+  .sv__dim {
+    position: absolute;
+    inset: 0;
+    background: rgb(0 0 0 / .28);
+  }
+
+  .cta {
+    position: absolute;
+    top: 30.75%;
+    left: 24px;
+    right: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 28px;
+    border-radius: var(--radius-card);
+    background: var(--bg-surface);
+    box-shadow: 0 12px 32px rgb(0 0 0 / .18);
+    color: var(--text-primary);
+    cursor: default;
+    overflow: hidden;
+  }
+
+  .cta > * { position: relative; }
+
+  .cta__text { color: var(--text-secondary); }
+
+  .cta__link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 18px 8px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-page);
+    color: var(--text-primary);
+    transition: background-color var(--dur-hover) var(--ease-out);
+  }
+
+  .cta__link:hover { background: color-mix(in srgb, var(--bg-page), #000 5%); }
+
+  .cta__icon {
+    flex: none;
+    display: block;
+    width: 36px;
+    height: 36px;
+  }
+
+  .cta__icon :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .cta__divider {
+    flex: none;
+    width: 1px;
+    height: 22px;
+    background: var(--text-muted);
+    opacity: .5;
+  }
+
+  .cta__note {
+    padding: 2px 0 2px 12px;
+    border-left: 2px solid var(--accent-sage);
+    color: var(--text-muted);
+  }
+
+  /* ---- верх кадра: прогресс + шапка ---- */
+  .sv__top {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    background: linear-gradient(180deg, rgb(0 0 0 / .35), rgb(0 0 0 / 0));
+    pointer-events: none;
+  }
+
+  .sv__progress {
+    display: flex;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .seg {
+    flex: 1 1 0;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--bg-story-track);
+    overflow: hidden;
+  }
+
+  .seg i {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--text-on-dark);
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+
+  .seg.is-done i { transform: scaleX(1); }
+
+  /* автоплей: сегмент заполняется линейно за 5 s; пауза — удержание/hover/скрытая вкладка */
+  .seg.is-current i { animation: sv-fill 5s linear forwards; }
+  .sv.is-paused .seg.is-current i { animation-play-state: paused; }
+
+  @keyframes sv-fill {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .seg.is-current i {
+      animation: none;
+      transform: scaleX(1);
+    }
+  }
+
+  .sv__header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 32px;
+  }
+
+  .sv__header :global(picture) {
+    flex: none;
+    display: block;
+    width: 32px;
+    height: 32px;
+  }
+
+  .sv__header :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 1px solid var(--text-on-dark);
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .sv__date { opacity: .7; }
+
+  /* ---- стрелки по бокам (desktop/tablet) ---- */
+  .sv__stage :global(button.sv__arrow) { flex: none; }
+
+  /* ---- превью соседних рубрик (≥1100): 160×284, затемнены ---- */
+  .sv__peek {
+    position: absolute;
+    top: 50%;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 160px;
+    height: 284px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--bg-viewer);
+    color: var(--text-on-dark);
+    text-align: center;
+    opacity: .55;
+    overflow: hidden;
+    cursor: pointer;
+    transform: translateY(-50%);
+    transition: opacity var(--dur-hover) var(--ease-out);
+  }
+
+  .sv__peek:hover { opacity: .8; }
+
+  .sv__peek :global(.sv__peek-bg) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .sv__peek > :global(picture:first-child) {
+    position: absolute;
+    inset: 0;
+  }
+
+  .sv__peek-avatar {
+    position: relative;
+    flex: none;
+    display: block;
+    width: 48px;
+    height: 48px;
+  }
+
+  .sv__peek-avatar :global(picture),
+  .sv__peek-avatar :global(img) {
+    display: block;
+    width: 48px;
+    height: 48px;
+    border: 2px solid var(--text-on-dark);
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .sv__peek-title {
+    position: relative;
+    display: block;
+    width: 100%;
+  }
+
+  .sv__peek--prev { right: calc(100% + 39px); }
+  .sv__peek--prev.sv__peek--2 { right: calc(100% + 39px + 184px); }
+  .sv__peek--next { left: calc(100% + 39px); }
+  .sv__peek--next.sv__peek--2 { left: calc(100% + 39px + 184px); }
+
+  @media (min-width: 1100px) {
+    .sv__peek--1 { display: flex; }
+  }
+
+  @media (min-width: 1360px) {
+    .sv__peek--2 { display: flex; }
+  }
+
+  /* ---- mobile < 768: кадр во всю ширину, стрелок нет (тапы) ---- */
+  @media (max-width: 767px) {
+    .sv {
+      --sh: min(calc(100vw * 16 / 9), calc(100dvh - 96px));
+      place-items: start center;
+      padding-top: 48px;
+    }
+
+    .sv__stage { gap: 0; }
+    .sv__stage :global(button.sv__arrow) { display: none; }
+
+    .sv__top {
+      gap: 10px;
+      padding: 12px;
+    }
+
+    .sv__progress { gap: 3px; }
+
+    .sv__header { gap: 8px; min-height: 28px; }
+
+    .sv__header :global(picture) {
+      width: 28px;
+      height: 28px;
+    }
+
+    .cta {
+      left: 20px;
+      right: 20px;
+      gap: 14px;
+      padding: 22px;
+    }
+
+    .cta::before {
+      content: '';
+      position: absolute;
+      top: 166px;
+      left: 240px;
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      background: var(--accent-sage);
+      opacity: .5;
+    }
+
+    :global(dialog.modal.story-modal .modal__close) {
+      top: 96px;
+      right: 12px;
+    }
+  }
+</style>
+
+<script>
+  import { initStories } from './stories';
+  initStories();
+</script>

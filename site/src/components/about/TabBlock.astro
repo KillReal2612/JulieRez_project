@@ -1,0 +1,72 @@
+---
+// «Таб + карточка»: сажевый бейдж с заголовком поверх белой карточки (как в «Чем могу помочь»).
+interface Props {
+  id: string;
+  title: string;
+  /** Ширина бейджа на desktop, px (в макете подобрана вручную) */
+  badgeW: number;
+  /** На сколько px карточка заходит под бейдж на desktop */
+  overlap: number;
+  /** Отступы карточки на desktop (CSS padding) */
+  pad: string;
+  /** Мин. высота карточки на desktop, px */
+  minH?: number;
+  /** Сдвиг бейджа вправо (в макете у «Обучения» 2 px) */
+  shift?: number;
+  /** Текст карточки заканчивается пустой строкой (на mobile она входит в высоту) */
+  trailing?: boolean;
+  class?: string;
+}
+const { id, title, badgeW, overlap, pad, minH = 0, shift = 0, trailing = false, class: cls } = Astro.props;
+---
+
+<section class:list={['tab', cls]} aria-labelledby={id} style={`--badge-w:${badgeW}px;--overlap:${overlap}px;--pad:${pad};--min-h:${minH}px;--shift:${shift}px`}>
+  <h2 class="tab__badge t-body-l-bold" id={id}>{title}</h2>
+  <div class:list={['tab__card t-body-l-regular', { 'tab__card--trail': trailing }]}>
+    <slot />
+  </div>
+</section>
+
+<style>
+  .tab {
+    position: relative;
+  }
+
+  .tab__badge {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    padding: 12px 24px 12px 16px;
+    border-radius: var(--radius-button);
+    background: var(--accent-sage);
+    color: var(--text-body);
+    white-space: nowrap;
+  }
+
+  .tab__card {
+    margin-top: -24px;
+    padding: 40px 16px 20px;
+    border-radius: var(--radius-card);
+    background: var(--bg-surface);
+    color: var(--text-body);
+  }
+
+  .tab__card--trail {
+    padding-bottom: calc(20px + 1lh);
+  }
+
+  @media (min-width: 1024px) {
+    .tab__badge {
+      margin-left: var(--shift);
+      width: var(--badge-w);
+      padding: 12px 16px 12px 27px;
+    }
+    .tab__card {
+      margin-top: calc(-1 * var(--overlap));
+      min-height: var(--min-h);
+      padding: var(--pad);
+    }
+  }
+</style>

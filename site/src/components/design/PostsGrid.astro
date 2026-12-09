@@ -1,0 +1,186 @@
+---
+// Сетка постов клиента (Posts / Grid, Figma 2080:17012 / 2142:28977): 4 колонки (mobile 2), плитки 4:5, иконка карусели в углу.
+// Показаны первые 4; «Показать все» раскрывает остальные (высота анимируется --dur-base, затем кнопка скрывается,
+// фокус — на первую новую плитку). Клик по плитке — модалка поста (post-<id>), UI_SPEC §3.9.
+import Img from '@/components/ui/Img.astro';
+import type { PostClient } from './data';
+
+interface Props {
+  client: PostClient;
+}
+const { client } = Astro.props;
+const FIRST = 4;
+const head = client.posts.slice(0, FIRST);
+const rest = client.posts.slice(FIRST);
+const moreId = `posts-more-${client.key}`;
+const tileAlt = (p: PostClient['posts'][number]) => `${client.name}: пост от ${p.date}, слайдов: ${p.slides.length}`;
+---
+
+<div class="pg" data-posts-grid>
+  <ul class="pg__grid" role="list">
+    {
+      head.map((p, i) => (
+        <li>
+          <button type="button" class="tile" data-modal-open={`post-${p.id}`} aria-haspopup="dialog">
+            <Img
+              src={p.slides[0]}
+              alt={tileAlt(p)}
+              sizes="(min-width: 1024px) 313px, (min-width: 768px) 24vw, 45vw"
+              widths={[320, 640]}
+              class="tile__img"
+              priority={i === 0 && client.key === 'anastasia'}
+            />
+            {p.slides.length > 1 && (
+              <svg class="tile__icon" viewBox="-1 -1 18 18" width="18" height="18" aria-hidden="true">
+                <path d="M0 4H12V16H0Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+                <path d="M4 0H16V12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+              </svg>
+            )}
+          </button>
+        </li>
+      ))
+    }
+  </ul>
+  {
+    rest.length > 0 && (
+      <>
+        <div class="pg__more" id={moreId} data-posts-more>
+          <div class="pg__more-inner">
+            <ul class="pg__grid pg__grid--more" role="list">
+              {rest.map((p) => (
+                <li>
+                  <button type="button" class="tile" data-modal-open={`post-${p.id}`} aria-haspopup="dialog">
+                    <Img
+                      src={p.slides[0]}
+                      alt={tileAlt(p)}
+                      sizes="(min-width: 1024px) 313px, (min-width: 768px) 24vw, 45vw"
+                      widths={[320, 640]}
+                      class="tile__img"
+                    />
+                    {p.slides.length > 1 && (
+                      <svg class="tile__icon" viewBox="-1 -1 18 18" width="18" height="18" aria-hidden="true">
+                        <path d="M0 4H12V16H0Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+                        <path d="M4 0H16V12" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+                      </svg>
+                    )}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <button type="button" class="btn-accent pg__show" aria-expanded="false" aria-controls={moreId} data-posts-show>
+          Показать все
+        </button>
+      </>
+    )
+  }
+</div>
+
+<style>
+  .pg {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pg__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pg__more {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows var(--dur-base) var(--ease-out),
+      visibility 0s linear var(--dur-base);
+  }
+
+  .pg__more.is-open {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
+  .pg__more-inner {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .pg__grid--more { margin-top: 4px; }
+
+  .pg__show {
+    align-self: center;
+    margin-top: 16px;
+    font-size: 17px; /* в макете «Показать все» — Medium 17 и на mobile */
+    line-height: 22px;
+  }
+
+  .tile {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    padding: 0;
+    border: 0;
+    background: var(--bg-viewer);
+    color: var(--text-on-dark);
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .tile :global(picture),
+  .tile :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .tile :global(img) {
+    object-fit: cover;
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+
+  .tile:hover :global(img) { transform: scale(1.03); }
+
+  .tile__icon {
+    position: absolute;
+    top: 7px;
+    right: 11px;
+    filter: drop-shadow(0 1px 3px rgb(0 0 0 / .35));
+  }
+
+  @media (min-width: 768px) {
+    .pg__grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .pg__grid--more { margin-top: 8px; }
+    .pg__show { margin-top: 24px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tile:hover :global(img) { transform: none; }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-posts-grid]').forEach((root) => {
+    const more = root.querySelector<HTMLElement>('[data-posts-more]');
+    const btn = root.querySelector<HTMLButtonElement>('[data-posts-show]');
+    if (!more || !btn) return;
+    btn.addEventListener('click', () => {
+      more.classList.add('is-open');
+      btn.setAttribute('aria-expanded', 'true');
+      btn.hidden = true;
+      more.querySelector<HTMLElement>('button.tile')?.focus({ preventScroll: true });
+    });
+  });
+</script>

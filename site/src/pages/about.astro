@@ -1,14 +1,80 @@
 ---
-// ЗАГОТОВКА: Обо мне. Экран Figma — docs/HANDOFF.md §2. Заполняется на этапе вёрстки страниц.
+// Обо мне — /about (одна страница с раскрывающимся блоком #career). Figma: desktop 2001:6 + 2001:8, mobile 2029:2951 + 2029:3121.
+// Мета и разметка — SEO_SPEC §2.2, §3.2 (ProfilePage + Person), §3.6, §4.1 (profile).
+import { getImage } from 'astro:assets';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import AboutHero from '@/components/about/AboutHero.astro';
+import Career from '@/components/about/Career.astro';
+import MatchSection from '@/components/sections/MatchSection.astro';
+import { loadImage } from '@/lib/images';
+import { SITE_URL } from '@/data/site';
+
+const title = 'Обо мне: путь от SMM до руководителя маркетинга | Юлия Резниченко';
+const description =
+  'Путь от продаж и первых SMM-проектов до Head of Content и и. о. руководителя маркетинга AceCase. 1-е место в «Премии визуала» 2024. Узнать больше обо мне.';
+
+// Фото из «Обо мне» для разметки: JPEG 1200 px с абсолютным URL
+const aboutPhoto = await getImage({ src: await loadImage('figma/image-9ed78b27d006.png'), format: 'jpeg', width: 1200 });
+const aboutPhotoUrl = new URL(aboutPhoto.src, SITE_URL).href;
+
+const credential = (name: string, org: string) => ({
+  '@type': 'EducationalOccupationalCredential',
+  name,
+  recognizedBy: { '@type': 'Organization', name: org },
+});
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'ProfilePage',
+      '@id': `${SITE_URL}/about#webpage`,
+      url: `${SITE_URL}/about`,
+      name: 'Обо мне — Юлия Резниченко',
+      inLanguage: 'ru-RU',
+      isPartOf: { '@id': `${SITE_URL}/#website` },
+      dateModified: new Date().toISOString().slice(0, 10),
+      mainEntity: { '@id': `${SITE_URL}/#person` },
+    },
+    {
+      '@type': 'Person',
+      '@id': `${SITE_URL}/#person`,
+      name: 'Юлия Резниченко',
+      jobTitle: 'Маркетолог',
+      image: aboutPhotoUrl,
+      award: '1-е место в «Премии визуала», 2024',
+      hasOccupation: {
+        '@type': 'Occupation',
+        name: 'Маркетолог',
+        skills: 'Стратегия, контент-маркетинг, SMM, аналитика, управление командой и подрядчиками, работа с бюджетами и KPI',
+      },
+      hasCredential: [
+        credential('«Основы интернет-маркетинга»', 'Нетология'),
+        credential('«Личный бренд как бизнес-система»', 'IZNUTRI EDUCATION'),
+        credential('«SMM нового поколения»', 'IZNUTRI EDUCATION'),
+        credential('«Контент-креатор»', 'Академия визуала Карины Каспарянц'),
+        credential('Reels', 'Licasunny'),
+        credential('SMM', 'GordiSchool'),
+      ],
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Главная', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: 'Обо мне', item: `${SITE_URL}/about` },
+      ],
+    },
+  ],
+};
 ---
 
-<BaseLayout title="Обо мне — Юлия Резниченко">
-  <section class="container stub">
-    <h1 class="t-heading-h1">Обо мне</h1>
-  </section>
+<BaseLayout title={title} description={description} ogType="profile" ogImage="/og/about.jpg">
+  <Fragment slot="head">
+    <meta property="profile:first_name" content="Юлия" />
+    <meta property="profile:last_name" content="Резниченко" />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  </Fragment>
+  <AboutHero />
+  <Career />
+  <MatchSection />
 </BaseLayout>
-
-<style>
-  .stub { padding-block: 160px 80px; }
-</style>

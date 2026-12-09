@@ -1,0 +1,85 @@
+---
+// Card / Case Cover (Figma 2050:3124, UI_SPEC §3.5): обложка 317×530 сверху, ниже белая подложка —
+// название (Body/L Bold) и «Подробнее →» (Body/S Bold) прижато к низу; карточка 317×674, radius/card.
+// Вся карточка — ссылка на модалку кейса: у проектов с URL href = /practice/visual/{slug}, у остальных — #m-{slug}.
+// Клик открывает <dialog> (data-modal-open), без JS ссылка работает как обычная.
+import CropImage from './CropImage.astro';
+import { modalId, projectPath, type Project } from './data';
+
+interface Props {
+  project: Project;
+  priority?: boolean;
+}
+const { project, priority = false } = Astro.props;
+const href = project.url ? projectPath(project.slug) : `#${modalId(project.slug)}`;
+---
+
+<a class="card" href={href} data-modal-open={modalId(project.slug)} data-slug={project.slug}>
+  <div class="card__cover">
+    <CropImage
+      src={project.cover.file}
+      alt={`Обложка проекта «${project.cardTitle}»`}
+      crop={project.cover.crop}
+      cropMobile={project.cover.cropMobile}
+      priority={priority}
+      sizes="(min-width: 768px) 317px, 260px"
+      widths={[260, 320, 520, 640]}
+    />
+  </div>
+  <div class="card__body">
+    <h2 class="card__title t-body-l-bold">{project.cardTitle}</h2>
+    <span class="card__more t-body-s-bold link-arrow">Подробнее <span class="arrow" aria-hidden="true">→</span></span>
+  </div>
+</a>
+
+<style>
+  .card {
+    --shadow-card: 0 8px 26px rgb(0 0 0 / .06);
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    height: 100%;
+    border: 1px solid var(--border-glass-soft);
+    border-radius: var(--radius-card);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-card);
+    color: var(--text-primary);
+    overflow: hidden;
+    transition:
+      transform var(--dur-hover) var(--ease-out),
+      box-shadow var(--dur-hover) var(--ease-out);
+  }
+
+  .card__cover {
+    position: relative;
+    flex: none;
+    height: 530px;
+  }
+
+  .card__body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 142px;
+    padding: 20px 24px 24px;
+  }
+
+  .card__title { margin: 0; color: var(--text-primary); }
+
+  .card__more { color: var(--text-primary); }
+
+  /* ховер (desktop): подъём на 4 px + тень Shadow/Card; стрелка — сдвиг */
+  @media (hover: hover) {
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 14px 34px rgb(0 0 0 / .1);
+    }
+    .card:hover .arrow { transform: translateX(3px); }
+  }
+
+  @media (max-width: 767px) {
+    .card__body { min-height: 94px; }
+  }
+</style>

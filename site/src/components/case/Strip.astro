@@ -1,0 +1,44 @@
+---
+// Полоса «скриншоты»: макет задан в px для desktop (ширина W). ≥ 900 — масштабируется по ширине контейнера (≤ 1×),
+// ниже — фиксированный масштаб k (как в макете mobile, обычно 0.8) и горизонтальный скролл (HANDOFF §5).
+// Дети используют --u: width: calc(var(--w) * var(--u)).
+interface Props {
+  /** ширина полосы в макете desktop, px */
+  w: number;
+  /** масштаб на mobile/tablet */
+  k?: number;
+  label?: string;
+  class?: string;
+  /** выравнивание дочерних по вертикали */
+  align?: 'start' | 'end' | 'center';
+  /** отступ слева в макете mobile (design px): на узких экранах полоса начинается с него */
+  pl?: number;
+  /** ширина полосы в макете mobile, если отличается (design px) */
+  wm?: number;
+  /** зазор между дочерними (design px) */
+  gap?: number;
+  /** зазор на mobile, если отличается */
+  gapm?: number;
+  /** на сколько px полоса может выйти за контейнер при масштабировании (макет шире сетки) */
+  bleed?: number;
+  style?: string;
+}
+const { w, k = 0.8, label = 'Скриншоты, листайте по горизонтали', class: cls, align = 'start', pl = 0, gap = 0, bleed = 0, wm, gapm, style = '' } = Astro.props;
+---
+
+<div class:list={['strip', cls]} style={`--W:${w};--k:${k};--pl:${pl};--sg:${gap};--bleed:${bleed}px;${wm !== undefined ? `--Wm:${wm};` : ''}${gapm !== undefined ? `--sgm:${gapm};` : ''}${style}`} data-strip role="group" aria-label={label}>
+  <div class="strip__in" style={`align-items:flex-${align === 'center' ? 'center' : align}`}>
+    <slot />
+  </div>
+</div>
+
+<script>
+  // скролл-контейнер должен быть доступен с клавиатуры
+  const sync = () =>
+    document.querySelectorAll<HTMLElement>('[data-strip]').forEach((el) => {
+      if (el.scrollWidth > el.clientWidth + 1) el.tabIndex = 0;
+      else el.removeAttribute('tabindex');
+    });
+  sync();
+  window.addEventListener('resize', sync, { passive: true });
+</script>

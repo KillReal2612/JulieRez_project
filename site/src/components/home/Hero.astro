@@ -1,0 +1,264 @@
+---
+// Главная → Hero (Figma 1:3 desktop, 2029:2085 mobile). SEO_SPEC §2.3: H1 = плашка автора + слоган.
+// desktop ≥ 1360: сетка 537 / 649 / 154 (1340), медиа-блок 649×604 с пропорциональной раскладкой;
+// tablet 768–1359: 2 колонки (текст / фото 45 %); mobile: колонка, раскладка Hero / Mobile.
+import Img from '@/components/ui/Img.astro';
+import HomeButton from './HomeButton.astro';
+import { ROUTES } from '@/data/site';
+---
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="container">
+    <div class="hero__grid">
+      <div class="hero__content">
+        <h1 id="hero-title" class="hero__h1">
+          <span class="author-badge t-body-l-semi-bold">Юлия Резниченко, маркетолог</span>{' '}
+          <span class="hero-title t-heading-h1">
+            Помогаю бизнесу, экспертам{' '}<br class="br-d" />
+            и мастерам понять, что делать{' '}<br class="br-d" />
+            с этим вашим маркетингом.
+          </span>
+        </h1>
+        <p class="hero__disciplines t-body-s-italic">SMM · Контент · Стратегия · Аналитика</p>
+        <div class="hero__buttons">
+          <HomeButton href={ROUTES.form} kind="solid" size="s" block>Обсудить задачу ↗</HomeButton>
+          <HomeButton href="#cases" kind="glass" size="s" block>Посмотреть кейсы ↗</HomeButton>
+        </div>
+      </div>
+
+      <div class="hero__media">
+        <div class="hero__photo">
+          <Img
+            src="figma/image-e1ed4f2ee070.jpg"
+            alt="Юлия Резниченко, маркетолог"
+            sizes="(min-width: 1440px) 706px, (min-width: 1024px) 49vw, 125vw"
+            widths={[640, 960, 1290]}
+            priority
+          />
+        </div>
+        <div class="hero__cards">
+        <div class="hero__glass hero__glass--a glass-card t-body-l-regular">
+          <p>
+            Когда нужно запустить продвижение{' '}<br class="br-d" />
+            с нуля, пересобрать то, что уже есть, или наконец разобраться, почему оно не работает.
+          </p>
+        </div>
+        <div class="hero__glass hero__glass--b glass-card t-body-m-regular">
+          <p>
+            От исследования аудитории и{' '}<br class="br-d" />
+            позиционирования до стратегии,{' '}<br class="br-d" />
+            контент-системы, аналитики и{' '}<br class="br-d" />
+            внедрения<span class="period">.</span>
+          </p>
+        </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* ===== mobile (< 768): Hero / Mobile ===== */
+  .hero {
+    padding-top: 88px;
+    padding-bottom: 40px;
+  }
+  .hero__grid {
+    display: grid;
+    gap: 32px;
+  }
+  .hero__content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 15px;
+  }
+  /* h1 и подпись дисциплин лежат в одной ячейке — плашка автора 76 px (Author Badge) */
+  .hero__h1 {
+    display: contents;
+    font-weight: inherit;
+  }
+  .author-badge {
+    grid-row: 1;
+    grid-column: 1;
+    display: block;
+    height: 76px;
+    padding: 12px 7px 0;
+    border: 1px solid var(--border-glass-soft);
+    border-radius: var(--radius-button);
+    background: var(--accent-sage);
+    color: var(--text-emphasis);
+  }
+  .hero__disciplines {
+    grid-row: 1;
+    grid-column: 1;
+    align-self: end;
+    padding: 0 5px 12px;
+    color: var(--text-disciplines);
+    pointer-events: none;
+  }
+  .hero-title {
+    grid-row: 2;
+    grid-column: 1;
+    display: block;
+    color: var(--text-primary);
+  }
+  .hero__buttons {
+    grid-row: 3;
+    display: grid;
+    gap: 12px;
+    padding-top: 8px;
+  }
+  .br-d {
+    display: none;
+  }
+  .period {
+    display: none;
+  }
+
+  .hero__media {
+    position: relative;
+    aspect-ratio: 358 / 448;
+    width: 100%;
+  }
+  .hero__photo {
+    position: absolute;
+    left: 13.41%;
+    top: 0;
+    width: 86.59%;
+    height: 79.24%;
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    box-shadow: var(--glass-shadow-card);
+    background: var(--bg-glass-neutral);
+  }
+  .hero__photo :global(img) {
+    position: absolute;
+    max-width: none;
+    /* кадрирование из Figma (imageTransform): видимая часть x 10–77 %, y 31–89 % */
+    left: -15.16%;
+    top: -53.41%;
+    width: 148.88%;
+    height: 172.37%;
+    object-fit: cover;
+  }
+  /* mobile/tablet: карточки идут столбиком (gap 12, как в макете 176 → 332) и не наезжают друг на друга */
+  .hero__cards {
+    position: absolute;
+    left: 0;
+    top: 39.29%;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .hero__glass {
+    --glass-fill: var(--bg-glass-neutral);
+    color: var(--text-body);
+    width: 83.8%;
+    padding: 12px 16px;
+    border-radius: var(--radius-card);
+  }
+  .hero__glass--b {
+    --glass-fill: var(--bg-glass-light);
+    margin-left: 16.2%;
+    border-radius: 26px;
+  }
+
+  /* ===== tablet (768–1359): текст / фото 45 % ===== */
+  @media (min-width: 768px) {
+    .hero {
+      padding-bottom: 56px;
+    }
+    .hero__grid {
+      grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+      align-items: start;
+      gap: 24px;
+    }
+    .period {
+      display: inline;
+    }
+    .hero__buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 17px;
+    }
+  }
+
+  /* шапка desktop (≥ 1024) выше мобильной — первый блок ниже её */
+  @media (min-width: 1024px) {
+    .hero {
+      padding-top: 152px;
+    }
+  }
+
+  /* ===== desktop (≥ 1360): Hero 1440×900 ===== */
+  @media (min-width: 1360px) {
+    .hero {
+      padding-top: 152px;
+      padding-bottom: 0;
+      min-height: 900px;
+      box-sizing: border-box;
+    }
+    .hero__grid {
+      grid-template-columns: minmax(0, 537fr) minmax(0, 649fr) minmax(0, 154fr);
+      gap: 0;
+    }
+    .hero__content {
+      position: relative;
+      z-index: 2;
+      width: max(calc(590 / 537 * 100%), 590px);
+      gap: 54px 0;
+      pointer-events: none;
+    }
+    .hero__content > * {
+      pointer-events: auto;
+    }
+    .author-badge {
+      width: 510px;
+      max-width: 100%;
+      padding-left: 16px;
+    }
+    .hero__disciplines {
+      padding-left: 16px;
+      pointer-events: none;
+    }
+    .br-d {
+      display: inline;
+    }
+    .hero__buttons {
+      display: flex;
+      gap: 17px;
+      padding-top: 0;
+      margin-top: 241px; /* кнопки на y 593 макета */
+    }
+    .hero__media {
+      grid-column: 2;
+      aspect-ratio: 649 / 604;
+    }
+    .hero__photo {
+      left: 26.96%;
+      width: 73.04%;
+      height: 89.9%;
+    }
+    .hero__cards {
+      display: contents;
+    }
+    .hero__glass {
+      position: absolute;
+    }
+    .hero__glass--a {
+      top: 54.97%;
+      left: 0;
+      width: max(62.4%, 405px);
+      padding: 9px 32px 9px 23px;
+    }
+    .hero__glass--b {
+      top: 79.8%;
+      left: 40.53%;
+      margin-left: 0;
+      width: max(53.93%, 350px);
+      padding: 11px 23px 11px 22px;
+    }
+  }
+</style>

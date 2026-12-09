@@ -1,0 +1,13 @@
+---
+// Кнопка «Другие кейсы ↗» → /cases (прототип Figma: NAVIGATE на «Кейсы ключевые»).
+import { ROUTES } from '@/data/site';
+interface Props {
+  /** выравнивание на mobile (desktop — всегда справа): у B2B/B2C в макете слева, у ЛБ справа */
+  mobileAlign?: 'start' | 'end';
+}
+const { mobileAlign = 'start' } = Astro.props;
+---
+
+<div class:list={['cs-next', `cs-next--m-${mobileAlign}`]}>
+  <a class="btn-accent cs-next__btn link-arrow" href={ROUTES.cases}>Другие кейсы <span class="arrow arrow--up" aria-hidden="true">↗</span></a>
+</div>

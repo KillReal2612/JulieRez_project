@@ -1,0 +1,21 @@
+---
+// Заголовок шага: жирная строка карточки + визуально скрытый eyebrow (SEO_SPEC §2.3).
+interface Props {
+  id: string;
+  eyebrow: string;
+}
+const { id, eyebrow } = Astro.props;
+---
+
+<h2 id={`${id}-h`} class="step-title t-body-l-bold"><span class="visually-hidden">{eyebrow} — </span><slot /></h2>
+
+<style>
+  .step-title {
+    margin: 0 0 24px;
+  }
+  @media (min-width: 768px) {
+    .step-title {
+      margin-bottom: 27px;
+    }
+  }
+</style>

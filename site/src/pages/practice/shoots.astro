@@ -1,14 +1,121 @@
 ---
-// ЗАГОТОВКА: Съемки. Экран Figma — docs/HANDOFF.md §2. Заполняется на этапе вёрстки страниц.
+// «Съемки» /practice/shoots — Figma desktop 2060:4030, mobile 2060:5279 (модалки «Modal / Съемки / …» 2060:3890…4000, mobile 2060:5174…5256).
+// UI_SPEC §3.3–3.5, SEO_SPEC §1.2 (якоря #shoots, #product-photo), §2.2–2.3, §3.5, §3.6.
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import IconButton from '@/components/ui/IconButton.astro';
+import PracticeShell from '@/components/shoots/PracticeShell.astro';
+import AnchorChips from '@/components/shoots/AnchorChips.astro';
+import ShootCard from '@/components/shoots/ShootCard.astro';
+import ShootModal from '@/components/shoots/ShootModal.astro';
+import { shoots, SHOOTS_URL } from '@/components/shoots/shoots-data';
+import { ROUTES, SITE_URL } from '@/data/site';
+
+const TITLE = 'Съемки и предметные фото для брендов | Юлия Резниченко';
+const DESCRIPTION =
+  'Съемки для портфолио визажиста и личного блога, предметные фото для гончарной мастерской Глин\'Ка, магазина кроссовок и крема Cosworker. Смотреть работы.';
+
+const items = shoots.map((s) => ({ shoot: s, modalId: `shoot-${s.slug}` }));
+const chips = [
+  { label: 'Съемки', href: '#shoots' },
+  { label: 'Предметные фото', href: '#product-photo' },
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'CollectionPage',
+      '@id': `${SHOOTS_URL}#webpage`,
+      url: SHOOTS_URL,
+      name: 'Съемки',
+      description: DESCRIPTION,
+      isPartOf: { '@id': `${SITE_URL}/#website` },
+      author: { '@id': `${SITE_URL}/#person` },
+      hasPart: shoots.map((s) => ({
+        '@type': 'CreativeWork',
+        name: s.title,
+        url: `${SHOOTS_URL}#${s.slug}`,
+        genre: s.category,
+        creator: { '@id': `${SITE_URL}/#person` },
+        image: `${SITE_URL}/${s.cover.src}`,
+      })),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Главная', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: 'Как я работаю', item: `${SITE_URL}${ROUTES.approach}` },
+        { '@type': 'ListItem', position: 3, name: 'Съемки', item: SHOOTS_URL },
+      ],
+    },
+  ],
+};
 ---
 
-<BaseLayout title="Съемки — Юлия Резниченко">
-  <section class="container stub">
-    <h1 class="t-heading-h1">Съемки</h1>
-  </section>
+<BaseLayout title={TITLE} description={DESCRIPTION}>
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(jsonLd)} />
+
+  <PracticeShell title="Съемки" exclude="shoots">
+    <div class="content">
+      <AnchorChips label="Разделы страницы «Съемки»" items={chips} />
+
+      <div class="carousel" data-carousel>
+        <IconButton icon="prev" label="Предыдущие съёмки" class="carousel__arrow carousel__arrow--prev" data-carousel-prev disabled />
+        <ul class="carousel__track" role="list" data-carousel-track>
+          {items.map(({ shoot, modalId }, i) => <ShootCard shoot={shoot} modalId={modalId} priority={i < 2} />)}
+        </ul>
+        <IconButton icon="next" label="Следующие съёмки" class="carousel__arrow carousel__arrow--next" data-carousel-next />
+      </div>
+    </div>
+  </PracticeShell>
+
+  {items.map(({ shoot, modalId }) => <ShootModal shoot={shoot} id={modalId} />)}
 </BaseLayout>
 
 <style>
-  .stub { padding-block: 160px 80px; }
+  .content {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .carousel { position: relative; }
+
+  .carousel__track {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    margin: -8px 0 -32px;
+    padding: 8px 0 32px;
+    list-style: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .carousel__track::-webkit-scrollbar { display: none; }
+
+  .carousel :global(.carousel__arrow) { display: none; }
+
+  @media (min-width: 768px) {
+    .carousel__track { gap: 24px; }
+  }
+
+  @media (min-width: 1024px) {
+    .content { gap: 48px; }
+
+    /* стрелки — в полях страницы, на уровне центра обложки (Figma: x −49 / 1341, y 241) */
+    .carousel :global(.carousel__arrow) {
+      display: grid;
+      position: absolute !important;
+      top: 241px;
+      z-index: 2;
+    }
+
+    .carousel :global(.carousel__arrow--prev) { left: -49px; }
+    .carousel :global(.carousel__arrow--next) { right: -49px; }
+  }
 </style>

@@ -1,0 +1,309 @@
+---
+// Главная → «Цифры» (Figma 9:37 desktop, 2029:2103 mobile). SEO_SPEC §2.3: H2 → H3 «Коммерческий бренд», «Личный бренд»; цифры — <dl>.
+// desktop ≥ 1360: композиция 1194×829 — карточки, плашки и фото накладываются по координатам макета (масштаб --u = ширина/1440);
+// tablet: 2 карточки в ряд, фото под ними; mobile: блоки столбиком (Block / …, gap −40).
+import Img from '@/components/ui/Img.astro';
+import HomeButton from './HomeButton.astro';
+import { ROUTES } from '@/data/site';
+
+const commercial = [
+  { n: '119+ млн', d: ['просмотров коротких видео', 'за 7 месяцев'] },
+  { n: '98,2K+', d: ['суммарная аудитория соцсетей бренда'] },
+  { n: '×200+', d: ['рост брендовых запросов за период работы'] },
+  { n: '+30,4%', d: ['рост среднего чека'] },
+];
+const personal = [
+  { n: '10,7+ млн', d: ['просмотров за 198 Reels'] },
+  { n: '+365% рост аудитории', d: ['344 → ≈1 600 подписчиков'] },
+  { n: '+100+ заявок', d: ['на консультации и сопровождения, закрытые вакансии в компании'] },
+];
+---
+
+<section class="stats" id="proofs" aria-labelledby="stats-title">
+  <div class="container">
+    <h2 id="stats-title" class="stats__title t-heading-h1">Я люблю пруфы, поэтому немного цифр:</h2>
+
+    <div class="stats__overlay">
+      <div class="stats__photo">
+        <Img
+          src="figma/image-a75b9faae324.png"
+          alt="Девушка в красном берете на городской улице"
+          sizes="(min-width: 1440px) 589px, (min-width: 1024px) 41vw, (min-width: 768px) 92vw, calc(100vw - 32px)"
+          widths={[640, 960, 1290]}
+        />
+      </div>
+
+      <div class="block block--b">
+        <header class="head">
+          <h3 class="head__title t-body-l-bold">Коммерческий бренд</h3>
+          <p class="head__desc t-body-s-italic">Команда + агентство под моим управлением и стратегией</p>
+        </header>
+        <article class="card" aria-label="Коммерческий бренд: цифры">
+          <dl class="nums t-body-l-regular">
+            {
+              commercial.map((s) => (
+                <div class="num">
+                  <dt class="t-body-l-bold">{s.n}</dt>
+                  <dd>{s.d.map((line, i) => (<>{i > 0 && <br />}{line}</>))}</dd>
+                </div>
+              ))
+            }
+          </dl>
+          <HomeButton class="card__btn" href={ROUTES.b2c} kind="glass" size="s">Посмотреть кейсы ↗</HomeButton>
+        </article>
+      </div>
+
+      <div class="block block--p">
+        <header class="head">
+          <h3 class="head__title t-body-l-bold">Личный бренд</h3>
+          <p class="head__desc t-body-s-italic">Самостоятельно вела стратегию и контент-систему</p>
+        </header>
+        <article class="card" aria-label="Личный бренд: цифры">
+          <dl class="nums t-body-l-regular">
+            {
+              personal.map((s) => (
+                <div class="num">
+                  <dt class="t-body-l-bold">{s.n}</dt>
+                  <dd>{s.d.map((line, i) => (<>{i > 0 && <br />}{line}</>))}</dd>
+                </div>
+              ))
+            }
+          </dl>
+          <HomeButton class="card__btn" href={ROUTES.personalBrand} kind="glass" size="s">Посмотреть кейсы ↗</HomeButton>
+        </article>
+      </div>
+
+      <div class="stats__glass glass-card" aria-hidden="true"></div>
+      <p class="stats__caption t-body-l-bold">Работала и с коммерческими брендами,<br class="br-d" /> и с личными. И руками, и через команду.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .stats {
+    container-type: inline-size;
+    padding-bottom: 40px;
+  }
+  .stats__title {
+    color: var(--text-primary);
+  }
+
+  /* ===== mobile (< 768): Block / … столбиком ===== */
+  .stats__overlay {
+    display: grid;
+    gap: 24px;
+    margin-top: 0;
+    position: relative;
+  }
+  .block {
+    display: flex;
+    flex-direction: column;
+    /* Block / Коммерческий бренд: плашка 326 над карточкой 346, перехлёст 40 px */
+  }
+  .head {
+    position: relative;
+    z-index: 2;
+    width: calc(100% - 32px);
+    padding: 12px 14px 12px 16px;
+    border-radius: var(--radius-button);
+    background: var(--accent-sage);
+    display: grid;
+    gap: 3px;
+  }
+  .head__title {
+    color: var(--text-body);
+  }
+  .head__desc {
+    color: var(--text-disciplines);
+  }
+  .card {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    margin: -40px 0 0 12px;
+    padding: 56px 16px 16px;
+    border-radius: var(--radius-card);
+    background: var(--bg-surface);
+    color: var(--text-body);
+  }
+  .nums {
+    display: grid;
+    gap: 24px;
+    margin: 0 0 24px; /* пустая строка в конце текстового блока макета */
+  }
+  .num {
+    margin: 0;
+  }
+  .nums dt,
+  .nums dd {
+    margin: 0;
+  }
+  .stats__photo {
+    order: 3;
+    position: relative;
+    aspect-ratio: 358 / 380;
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    background: var(--bg-glass-neutral);
+  }
+  .stats__photo :global(picture) {
+    display: block;
+    height: 100%;
+  }
+  .stats__photo :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .stats__glass {
+    display: none;
+  }
+  .br-d {
+    display: none;
+  }
+  .stats__caption {
+    order: 4;
+    position: absolute;
+    left: 26px;
+    bottom: 22px;
+    width: calc(100% - 40px);
+    margin: 0;
+    color: var(--text-on-dark);
+    z-index: 2;
+  }
+  .stats__overlay::after {
+    content: '';
+    order: 3;
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    height: 100px;
+    border-radius: var(--radius-card);
+    background: var(--bg-glass-neutral);
+    -webkit-backdrop-filter: blur(var(--glass-blur-card)) saturate(140%);
+    backdrop-filter: blur(var(--glass-blur-card)) saturate(140%);
+    box-shadow: var(--glass-shadow-card);
+    z-index: 1;
+  }
+  .stats__title {
+    margin-bottom: 34px; /* Title 102 = две строки + пустая строка после «:» */
+  }
+
+  /* ===== tablet (768–1359): 2 карточки в ряд, фото под ними ===== */
+  @media (min-width: 768px) {
+    .stats__title {
+      margin-bottom: 24px;
+    }
+    .stats__overlay {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+    }
+    .stats__photo {
+      grid-column: 1 / -1;
+      aspect-ratio: 704 / 440;
+    }
+    .stats__overlay::after {
+      left: 16px;
+      right: auto;
+      width: min(434px, calc(100% - 32px));
+      bottom: 16px;
+    }
+    .stats__caption {
+      left: 34px;
+      bottom: 34px;
+      width: min(394px, calc(100% - 68px));
+    }
+  }
+
+  /* ===== desktop (≥ 1360): композиция 1194×829 ===== */
+  @media (min-width: 1360px) {
+    .stats .container {
+      --u: calc(min(100cqw, 1440px) / 1440);
+    }
+    .stats {
+      padding-bottom: 94px;
+    }
+    .stats__title {
+      margin-bottom: 56px; /* Title 112 = строка 56 + пустая строка */
+    }
+    .stats__overlay {
+      display: block;
+      width: calc(1194 * var(--u));
+      height: calc(829 * var(--u));
+      margin-top: 0;
+    }
+    .stats__overlay::after {
+      display: none;
+    }
+    .block {
+      display: contents;
+    }
+    .stats__photo {
+      position: absolute;
+      left: calc(548 * var(--u));
+      top: calc(387 * var(--u));
+      width: calc(589 * var(--u));
+      height: calc(442 * var(--u));
+      aspect-ratio: auto;
+      z-index: 0;
+    }
+    .head {
+      position: absolute;
+      top: calc(37 * var(--u));
+      width: max(calc(523 * var(--u)), 520px);
+      padding: 12px 6px 12px 16px;
+      z-index: 3;
+    }
+    .block--b .head { left: 0; }
+    .block--p .head { left: calc(614 * var(--u)); }
+    .card {
+      position: absolute;
+      top: 0;
+      width: calc(470 * var(--u));
+      margin: 0;
+      padding: calc(129 * var(--u)) 16px 7px calc(26 * var(--u));
+      display: block;
+      z-index: 1;
+    }
+    .block--b .card { left: calc(122 * var(--u)); min-height: calc(557 * var(--u)); }
+    .block--p .card { left: calc(724 * var(--u)); min-height: calc(425 * var(--u)); z-index: 2; }
+    .nums {
+      width: calc(352 * var(--u));
+      min-width: 0;
+      gap: 27px;
+      margin: 0;
+    }
+    .card :global(.card__btn) {
+      position: absolute;
+      bottom: 7px;
+    }
+    .block--b .card :global(.card__btn) { right: 16px; }
+    .block--p .card :global(.card__btn) { right: 13px; bottom: calc(11 * var(--u)); }
+    .br-d {
+      display: inline;
+    }
+    .stats__glass {
+      display: block;
+      position: absolute;
+      left: calc(750 * var(--u));
+      top: calc(756 * var(--u));
+      width: calc(434 * var(--u));
+      height: calc(87 * var(--u));
+      border-radius: var(--radius-card);
+      z-index: 4;
+    }
+    .stats__caption {
+      order: 0;
+      left: calc(765 * var(--u));
+      top: calc(775 * var(--u));
+      bottom: auto;
+      width: calc(393 * var(--u));
+      white-space: nowrap;
+      z-index: 5;
+    }
+  }
+</style>

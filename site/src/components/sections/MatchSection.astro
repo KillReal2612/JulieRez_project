@@ -1,8 +1,608 @@
 ---
-// ЗАГОТОВКА: «Случится ли у нас мэтч?» — Match / Section 2029:1859 (+ Match / Mobile), UI_SPEC §3.10.
-// Используется на /, /approach, /cases, /about. Только свайп-механика (RED: не заменять на опрос/слайдер).
+// «Случится ли у нас мэтч?» — Match / Section 2029:1859 (desktop 1440×775), Match / Mobile 2050:2015 (вариант A, «таблетки»),
+// Match Card 2012:910, Match / Pill 2045:6348. UI_SPEC §3.10, SEO_SPEC §1.1. Используется на /, /approach, /cases, /about.
+// ТОЛЬКО свайп-механика (RED: не заменять на опрос/слайдер).
+//
+// Раскладка:
+//  · desktop ≥ 1024 — композиция 1440×775 из Figma целиком, масштабируется transform: scale(--s) при ширине < 1440;
+//    ✕ / ♥ / «связь» — декор; карточки перелистываются свайпом/drag (initial: «решение принято», как в макете);
+//  · mobile < 768 и tablet 768–1023 — «?» + две стеклянные таблетки (390 px, «как на мобайле, карточки 1:1»);
+//    тап/drag таблетки раскрывает карточку, тап по «?» — сворачивает.
+// Тексты обеих карточек всегда в DOM (без JS на mobile все видны подряд, с JS скрыты через visibility).
+// Логика — @/components/match/match.ts. Состояние между страницами не сохраняется.
+import Img from '@/components/ui/Img.astro';
+import MatchCard from '@/components/match/MatchCard.astro';
 ---
 
-<section class="container" id="match" style="padding-block: 80px">
-  <h2 class="t-heading-h1">Случится ли у нас мэтч?</h2>
+<section class="match" id="match" aria-labelledby="match-title" data-match data-state="idle">
+  <script is:inline>
+    // Включает «JS-режим»: без него все тексты карточек видны подряд (SEO_SPEC §8)
+    document.currentScript.parentElement.setAttribute('data-js', '');
+  </script>
+
+  <div class="match__viewport">
+    <div class="match__frame" data-match-frame>
+      <h2 class="match__title t-heading-h1" id="match-title">Случится ли у нас мэтч?</h2>
+
+      <div class="match__stage">
+        <div class="match__q" aria-hidden="true">
+          <Img src="figma/image-5fb121890abc.png" alt="" decorative sizes="(min-width: 1024px) 436px, 320px" widths={[320, 436, 512]} />
+        </div>
+        <button type="button" class="match__qbtn" data-match-close aria-label="Свернуть карточки"></button>
+
+        <button
+          type="button"
+          class="match__pill match__pill--no glass-card"
+          data-match-open="nope"
+          aria-controls="match-card-no"
+          aria-expanded="false"
+        >
+          <svg class="match__hint match__hint--l" viewBox="0 0 72 32" width="72" height="32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path transform="translate(8 4)" d="M48 12 0 12M0 12 12 0M0 12 12 24"></path>
+          </svg>
+          <span class="match__pill-label">Скорее нет, если:</span>
+        </button>
+        <button
+          type="button"
+          class="match__pill match__pill--yes glass-card"
+          data-match-open="like"
+          aria-controls="match-card-yes"
+          aria-expanded="false"
+        >
+          <span class="match__pill-label">Скорее да, если:</span>
+          <svg class="match__hint match__hint--r" viewBox="0 0 72 32" width="72" height="32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path transform="translate(8 4)" d="M0 12 48 12M48 12 36 0M48 12 36 24"></path>
+          </svg>
+        </button>
+
+        <MatchCard variant="no" />
+        <MatchCard variant="yes" />
+      </div>
+
+      <div class="match__photo">
+        <Img
+          src="figma/image-d179a4c035d4.jpg"
+          alt="Руки держат телефон, на экране — портрет девушки: съёмка контента"
+          sizes="(min-width: 1024px) 397px, 1px"
+          widths={[400, 800]}
+        />
+      </div>
+    </div>
+  </div>
+
+  <p class="visually-hidden" role="status" aria-live="polite" data-match-status></p>
 </section>
+
+<script>
+  import { initMatch } from '@/components/match/match';
+  initMatch();
+</script>
+
+<style is:global>
+  /* ───────── База (mobile 390; tablet 768 — то же, карточки 1:1) ───────── */
+  .match {
+    --match-dim: linear-gradient(rgb(0 0 0 / 0.07), rgb(0 0 0 / 0.07)); /* затемнение стекла Figma у вложенных кнопок/плашек */
+    --k: 0.88; /* масштаб карточки: mobile = 0,88 от desktop (279×450 против 317×511) */
+    --s: 1;
+    position: relative;
+    padding-block: 40px 24px;
+    overflow-x: clip;
+    container-type: inline-size;
+  }
+
+  /* Стекло Figma (GLASS) заметно затемняет подложку (замер Idle/Nope: фон 245 → таблетка 231, карточка 222),
+     в «Liquid Glass/Card» из glass.css этого нет — добавляем brightness локально. Блюр таблеток — как на desktop (20) */
+  .match .match__pill,
+  .match .match-card__body {
+    --match-glass-blur: var(--glass-blur-card);
+    -webkit-backdrop-filter: blur(var(--match-glass-blur)) saturate(140%) brightness(0.93);
+    backdrop-filter: blur(var(--match-glass-blur)) saturate(140%) brightness(0.93);
+  }
+
+  .match .match__pill {
+    --match-glass-blur: 20px;
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .match .match__pill,
+    .match .match-card__body {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  .match__viewport {
+    position: relative;
+  }
+
+  .match__frame {
+    position: relative;
+  }
+
+  .match__title {
+    position: relative;
+    z-index: 3;
+    padding-inline: var(--gutter);
+    color: var(--text-primary);
+  }
+
+  .match__stage {
+    position: relative;
+    width: min(390px, 100%);
+    height: 440px;
+    margin: 24px auto 0;
+    overflow-x: clip; /* «?» выходит за правый край кадра 390 — как в Figma обрезается рамкой */
+  }
+
+  .match__photo {
+    display: none;
+  }
+
+  /* «?» */
+  .match__q {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 1;
+    width: 320px;
+    height: 320px;
+    transform: translate(60px, 10px);
+    transform-origin: 0 0;
+    pointer-events: none;
+    transition: transform var(--dur-scroll) var(--ease-in-out);
+  }
+
+  .match__q picture,
+  .match__q img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  /* кнопка «свернуть» — поверх «?» в раскрытых состояниях */
+  .match__qbtn {
+    display: none;
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 1;
+    width: 200px;
+    height: 200px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    transform: translate(232px, -36px);
+    cursor: pointer;
+  }
+
+  .match__qbtn:focus-visible {
+    z-index: 4;
+  }
+
+  /* Таблетки (Match / Pill) */
+  .match__pill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: calc(100% - 50px);
+    height: 76px;
+    padding: 0 24px;
+    border: 1px solid var(--border-glass-soft);
+    border-radius: 38px;
+    --glass-fill: var(--bg-glass-header);
+    color: var(--text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    touch-action: pan-y;
+    -webkit-tap-highlight-color: transparent;
+    transform: translate(12px, 70px);
+    transform-origin: 0 0;
+    transition:
+      transform var(--dur-scroll) var(--ease-in-out),
+      opacity var(--dur-scroll) var(--ease-in-out),
+      visibility 0s linear;
+  }
+
+  .match__pill--yes {
+    transform: translate(38px, 200px);
+  }
+
+  .match__pill-label {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 20px;
+    line-height: 24px;
+    font-weight: 700;
+  }
+
+  .match__pill--no .match__pill-label {
+    text-align: right;
+  }
+
+  .match__hint {
+    flex: none;
+    color: var(--text-secondary);
+    opacity: 0.45; /* Hint / Arrow Phase=Rest */
+  }
+
+  .match__hint--l {
+    animation: match-hint-l 1.6s var(--ease-in-out) infinite;
+  }
+
+  .match__hint--r {
+    animation: match-hint-r 1.6s var(--ease-in-out) infinite;
+  }
+
+  /* Rest → Push (±8 px, opacity .45 → 1) → Rest */
+  @keyframes match-hint-l {
+    50% { transform: translateX(-8px); opacity: 1; }
+  }
+
+  @keyframes match-hint-r {
+    50% { transform: translateX(8px); opacity: 1; }
+  }
+
+  /* Состояния таблеток */
+  .match[data-js][data-state='nope'] .match__pill--no,
+  .match[data-js][data-state='like'] .match__pill--yes {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition-delay: 0s, 0s, var(--dur-scroll);
+  }
+
+  .match[data-js][data-state='nope'] .match__pill--yes {
+    transform: translate(38px, 510px);
+  }
+
+  .match[data-js][data-state='like'] .match__pill--no {
+    transform: translate(12px, 20px);
+  }
+
+  /* ───────── Карточка ───────── */
+  .match-card {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 2;
+    width: calc(316.62px * var(--k));
+    height: calc(511.44px * var(--k));
+    border-radius: calc(28px * var(--k));
+    transform-origin: 0 0;
+    touch-action: pan-y;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      opacity var(--dur-scroll) var(--ease-in-out),
+      visibility 0s linear;
+  }
+
+  .match-card--no {
+    transform: matrix(0.9986, -0.0523, 0.0523, 0.9986, 46, 30);
+    --card-fill: var(--accent-sand-tint-20);
+  }
+
+  .match-card--yes {
+    height: calc(421.91px * var(--k));
+    transform: matrix(0.9986, 0.0523, -0.0523, 0.9986, 60, 120);
+    --card-fill: var(--accent-sage-tint-10);
+  }
+
+  .match-card.is-dragging {
+    z-index: 6;
+    cursor: grabbing;
+  }
+
+  .match-card__body {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    --glass-fill: var(--card-fill);
+    transform: translateX(var(--dx, 0px)) rotate(var(--r, 0deg)) scale(var(--sc, 1));
+    transform-origin: 50% 50%;
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+
+  .match-card.is-dragging .match-card__body {
+    transition: none;
+  }
+
+  .match-card.is-returning .match-card__body {
+    transition: transform var(--dur-spring-tabs) var(--spring-tabs);
+  }
+
+  .match-card__text {
+    position: absolute;
+    left: calc(22px * var(--k));
+    top: calc(28px * var(--k));
+    width: calc(260px * var(--k));
+    color: var(--text-strong);
+    font-size: calc(17px * var(--k));
+    line-height: calc(22px * var(--k));
+    letter-spacing: 0;
+  }
+
+  .match-card__title {
+    margin-bottom: calc(22px * var(--k)); /* пустая строка после заголовка (U+2028 в тексте Figma) */
+    font-size: inherit;
+    line-height: inherit;
+    font-weight: 700;
+  }
+
+  .match-card__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-weight: 400;
+  }
+
+  .match-card--yes .match-card__list {
+    font-weight: 500; /* в Figma у «Скорее да» основной текст Medium */
+  }
+
+  /* Декоративные действия (не кликабельны) */
+  .match-card__act {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: calc(58px * var(--k));
+    height: calc(54px * var(--k));
+    border-radius: calc(28px * var(--k));
+    background:
+      linear-gradient(var(--act-fill, var(--bg-glass-neutral)), var(--act-fill, var(--bg-glass-neutral))),
+      var(--match-dim);
+    box-shadow: var(--glass-shadow-card);
+    color: var(--text-on-dark);
+    pointer-events: none;
+    transition: background-color var(--dur-base) var(--ease-out);
+  }
+
+  .match-card__act--nope svg {
+    width: calc(23px * var(--k));
+    height: calc(23px * var(--k));
+  }
+
+  .match-card__act--like svg {
+    width: calc(25px * var(--k));
+    height: calc(22px * var(--k));
+  }
+
+  .match-card__act--match {
+    width: calc(71px * var(--k));
+    height: calc(71px * var(--k));
+    border-radius: 50%;
+  }
+
+  .match-card__act--match img {
+    display: block;
+    width: calc(53px * var(--k));
+    height: calc(53px * var(--k));
+  }
+
+  .match-card--no .match-card__act--nope { left: calc(28px * var(--k)); top: calc(443px * var(--k)); }
+  .match-card--no .match-card__act--like { left: calc(233px * var(--k)); top: calc(441px * var(--k)); }
+  .match-card--no .match-card__act--match { left: calc(123px * var(--k)); top: calc(414px * var(--k)); }
+  .match-card--yes .match-card__act--nope { left: calc(37px * var(--k)); top: calc(349px * var(--k)); }
+  .match-card--yes .match-card__act--like { left: calc(217px * var(--k)); top: calc(349px * var(--k)); }
+  .match-card--yes .match-card__act--match { left: calc(122px * var(--k)); top: calc(322px * var(--k)); }
+
+  /* Плашка «0 % / 98 %» */
+  .match-card__badge {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: grid;
+    place-items: center;
+    transform-origin: 0 0;
+    color: var(--text-on-dark);
+    font-size: calc(17px * var(--k));
+    line-height: calc(22px * var(--k));
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: var(--glass-shadow-card);
+    pointer-events: none;
+  }
+
+  .match-card--no .match-card__badge {
+    width: calc(55.17px * var(--k));
+    height: calc(29.23px * var(--k));
+    border-radius: calc(13px * var(--k));
+    background: linear-gradient(var(--status-nope-tint-10), var(--status-nope-tint-10)), var(--match-dim);
+    transform: matrix(0.9479, -0.3188, 0.3188, 0.9479, 127.36, 417.11);
+  }
+
+  .match-card--yes .match-card__badge {
+    width: 68.3px;
+    height: 29.23px;
+    border-radius: 13px;
+    background: linear-gradient(var(--accent-sage-tint-50), var(--accent-sage-tint-50)), var(--match-dim);
+    transform: matrix(0.9722, -0.234, 0.234, 0.9722, 110.79, 337.17);
+  }
+
+  /* «решение принято»: Nope — красные ✕ и «связь»; Like — зелёные ♥ и «связь».
+     Desktop стартует решённым (как в макете), mobile — нейтральным; свайп переключает (data-flip) */
+  @media (min-width: 1024px) {
+    .match-card--no:not([data-flip]) :is(.match-card__act--nope, .match-card__act--match) {
+      --act-fill: var(--status-nope-tint-10);
+    }
+    .match-card--yes:not([data-flip]) :is(.match-card__act--like, .match-card__act--match) {
+      --act-fill: var(--accent-sage-tint-50);
+    }
+  }
+
+  @media (max-width: 1023.98px) {
+    .match-card--no[data-flip] :is(.match-card__act--nope, .match-card__act--match) {
+      --act-fill: var(--status-nope-tint-10);
+    }
+    .match-card--yes[data-flip] :is(.match-card__act--like, .match-card__act--match) {
+      --act-fill: var(--accent-sage-tint-50);
+    }
+
+    /* раскрытые состояния: сцена выше, «?» уменьшается в угол и становится кнопкой «свернуть» */
+    .match[data-js]:not([data-state='idle']) .match__stage {
+      height: 600px;
+    }
+
+    .match[data-js]:not([data-state='idle']) .match__q {
+      transform: translate(232px, -36px) scale(0.625);
+    }
+
+    .match[data-js]:not([data-state='idle']) .match__qbtn {
+      display: block;
+    }
+
+    /* JS-режим: карточки спрятаны до раскрытия таблетки. Тексты остаются в DOM (visibility) */
+    .match[data-js] .match-card {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition-delay: 0s, var(--dur-scroll);
+    }
+
+    .match[data-js] .match-card__body {
+      --sc: 0.94;
+    }
+
+    .match[data-js][data-state='nope'] .match-card--no,
+    .match[data-js][data-state='like'] .match-card--yes {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition-delay: 0s, 0s;
+    }
+
+    .match[data-js][data-state='nope'] .match-card--no .match-card__body,
+    .match[data-js][data-state='like'] .match-card--yes .match-card__body {
+      --sc: 1;
+    }
+
+    /* Без JS: «?», таблетки не нужны — обе карточки подряд, все тексты видны */
+    .match:not([data-js]) .match__stage {
+      display: grid;
+      justify-items: center;
+      gap: 24px;
+      height: auto;
+      width: auto;
+      overflow: visible;
+    }
+
+    .match:not([data-js]) :is(.match__pill, .match__q, .match__qbtn) {
+      display: none;
+    }
+
+    .match:not([data-js]) .match-card {
+      position: relative;
+      transform: none;
+    }
+  }
+
+  /* ───────── Desktop ≥ 1024: композиция 1440×775 из Figma ───────── */
+  @media (min-width: 1024px) {
+    .match {
+      --k: 1;
+      /* безразмерный коэффициент: ширина секции / 1440, не больше 1 */
+      --s: min(1, tan(atan2(100cqw, 1440px)));
+      padding: 0;
+      background: var(--bg-section-muted);
+    }
+
+    .match__viewport {
+      width: min(100%, 1440px);
+      height: calc(775px * var(--s));
+      margin-inline: auto;
+    }
+
+    .match__frame {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1440px;
+      height: 775px;
+      transform: scale(var(--s));
+      transform-origin: 0 0;
+    }
+
+    .match__title {
+      position: absolute;
+      left: 0;
+      top: 20px;
+      width: 826px;
+      padding-inline: 0;
+      margin-left: 50px;
+      font-size: 38px;
+      line-height: 56px;
+    }
+
+    .match__stage {
+      position: absolute;
+      inset: 0;
+      width: 1440px;
+      height: 775px;
+      margin: 0;
+      overflow: visible;
+    }
+
+    .match__pill,
+    .match__qbtn {
+      display: none;
+    }
+
+    .match__q {
+      width: 436px;
+      height: 436px;
+      transform: translate(225px, 54px);
+    }
+
+    .match__photo {
+      display: block;
+      position: absolute;
+      left: 846px;
+      top: 92px;
+      width: 397px;
+      height: 605px;
+      border-radius: var(--radius-card);
+      overflow: hidden;
+    }
+
+    .match__photo picture,
+    .match__photo img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .match-card--no {
+      transform: matrix(0.9744, -0.2247, 0.2247, 0.9744, 50, 181.1553);
+    }
+
+    .match-card--yes {
+      transform: matrix(0.9944, 0.1056, -0.1056, 0.9944, 474.1872, 263.2432);
+    }
+
+    .match-card--no .match-card__badge {
+      transform: matrix(0.9583, -0.2857, 0.2857, 0.9583, 147.31, 474.97);
+    }
+
+    .match-card--yes .match-card__badge {
+      width: calc(68.3px * var(--k));
+      transform: matrix(0.9583, -0.2856, 0.2856, 0.9583, 137.12, 383.91);
+    }
+  }
+
+  /* hover-подсветка таблеток не нужна (Figma: только нажатие); курсор — pointer */
+  @media (prefers-reduced-motion: reduce) {
+    .match__hint {
+      animation: none;
+    }
+  }
+</style>

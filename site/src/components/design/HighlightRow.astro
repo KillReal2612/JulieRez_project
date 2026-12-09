@@ -1,0 +1,204 @@
+---
+// Хайлайты клиента — одна строка-слайдер как в Instagram (UI_SPEC §3.8, Figma Slider / Highlights).
+// Горизонтальный scroll-snap без скроллбара; справа затухание 96 px и стеклянная стрелка (desktop/tablet),
+// слева — зеркально после первой прокрутки. Если кружки помещаются — стрелок и затухания нет. Mobile — только свайп.
+// Клик по кружку открывает просмотр (модалка story-<slug>).
+import Img from '@/components/ui/Img.astro';
+import IconButton from '@/components/ui/IconButton.astro';
+import type { StoryClient } from './data';
+
+interface Props {
+  client: StoryClient;
+}
+const { client } = Astro.props;
+---
+
+<div class="hl" data-hl>
+  <ul class="hl__row" role="list" data-hl-track>
+    {
+      client.highlights.map((h, i) => (
+        <li class="hl__item">
+          <h3 class="hl__heading">
+            <button type="button" class="hl__btn" data-modal-open={`story-${h.slug}`} aria-haspopup="dialog">
+              <span class="hl__ring">
+                <Img
+                  src={h.cover}
+                  alt=""
+                  decorative
+                  sizes="(min-width: 768px) 92px, 70px"
+                  widths={[140, 210]}
+                  class="hl__cover"
+                  priority={i < 3 && client.key === 'acecase'}
+                />
+              </span>
+              <span class="hl__title t-body-s-medium">{h.title}</span>
+            </button>
+          </h3>
+        </li>
+      ))
+    }
+  </ul>
+  <div class="hl__fade hl__fade--start" aria-hidden="true" hidden data-hl-fade-start></div>
+  <div class="hl__fade hl__fade--end" aria-hidden="true" hidden data-hl-fade-end></div>
+  <IconButton icon="prev" label="Назад по рубрикам" class="hl__arrow hl__arrow--prev" data-hl-prev />
+  <IconButton icon="next" label="Дальше по рубрикам" class="hl__arrow hl__arrow--next" data-hl-next />
+</div>
+
+<style>
+  .hl {
+    position: relative;
+    min-width: 0;
+  }
+
+  .hl__row {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    margin: -4px 0;
+    padding: 4px 16px;
+    list-style: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 16px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .hl__row::-webkit-scrollbar { display: none; }
+
+  .hl__item {
+    flex: 0 0 120px;
+    scroll-snap-align: start;
+  }
+
+  .hl__heading { font: inherit; }
+
+  .hl__btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-primary);
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .hl__ring {
+    flex: none;
+    display: block;
+    width: 80px;
+    height: 80px;
+    padding: 3px;
+    border: 2px solid var(--bg-badge-neutral);
+    border-radius: 50%;
+    background: var(--bg-surface);
+    transition: transform var(--dur-hover) var(--ease-out);
+  }
+
+  .hl__btn:hover .hl__ring { transform: scale(1.04); }
+  .hl__btn:active .hl__ring { transform: scale(.97); }
+
+  .hl__ring :global(picture),
+  .hl__ring :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .hl__title {
+    display: block;
+    width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .hl__fade { display: none; }
+
+  .hl :global(button.hl__arrow) {
+    display: none;
+    position: absolute;
+    top: 28px;
+    z-index: 2;
+  }
+
+  .hl :global(button.hl__arrow--next) { right: 4px; }
+  .hl :global(button.hl__arrow--prev) { left: 4px; }
+
+  @media (min-width: 768px) {
+    .hl__row {
+      gap: 16px;
+      padding: 4px 0;
+      scroll-padding-inline: 0;
+    }
+
+    .hl__item { flex-basis: 160px; }
+
+    .hl__ring {
+      width: 104px;
+      height: 104px;
+      padding: 4px;
+    }
+
+    .hl__fade {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 96px;
+      pointer-events: none;
+    }
+
+    .hl__fade--end {
+      right: 0;
+      background: linear-gradient(90deg, rgb(255 255 255 / 0), var(--bg-surface));
+    }
+
+    .hl__fade--start {
+      left: 0;
+      background: linear-gradient(270deg, rgb(255 255 255 / 0), var(--bg-surface));
+    }
+
+    .hl__fade:not([hidden]) { display: block; }
+    .hl :global(button.hl__arrow.is-on) { display: grid; }
+  }
+</style>
+
+<script>
+  // Стрелки и затухание слайдера хайлайтов: прокрутка на ширину видимой области (--dur-scroll)
+  function init(root: HTMLElement) {
+    const track = root.querySelector<HTMLElement>('[data-hl-track]')!;
+    const prev = root.querySelector<HTMLElement>('[data-hl-prev]')!;
+    const next = root.querySelector<HTMLElement>('[data-hl-next]')!;
+    const fadeStart = root.querySelector<HTMLElement>('[data-hl-fade-start]')!;
+    const fadeEnd = root.querySelector<HTMLElement>('[data-hl-fade-end]')!;
+    const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const update = () => {
+      const max = track.scrollWidth - track.clientWidth;
+      const overflow = max > 2;
+      const atStart = track.scrollLeft <= 2;
+      const atEnd = track.scrollLeft >= max - 2;
+      const showPrev = overflow && !atStart;
+      const showNext = overflow && !atEnd;
+      prev.classList.toggle('is-on', showPrev);
+      next.classList.toggle('is-on', showNext);
+      fadeStart.hidden = !showPrev;
+      fadeEnd.hidden = !showNext;
+    };
+    const scroll = (dir: number) =>
+      track.scrollBy({ left: dir * track.clientWidth, behavior: reduced() ? 'auto' : 'smooth' });
+
+    prev.addEventListener('click', () => scroll(-1));
+    next.addEventListener('click', () => scroll(1));
+    track.addEventListener('scroll', update, { passive: true });
+    new ResizeObserver(update).observe(track);
+    update();
+  }
+  document.querySelectorAll<HTMLElement>('[data-hl]').forEach(init);
+</script>

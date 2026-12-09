@@ -1,0 +1,191 @@
+---
+// Модалка съёмки (Figma «Modal / Съемки / …», desktop 2060:3890…4000, mobile 2060:5174…5256).
+// Desktop — окно 1240, отступы 48/48/40/48, gap 24: плашки (название sage + категория серая), текст (только Cosworker),
+// лента кадров (высота 520, у Cosworker 440; ширина кадра = высота × пропорция, gap 16) + стрелки prev/next 48.
+// Mobile — bottom sheet, отступы 56/16/32/16, gap 20, лента 420.
+// Лента — карусель [data-carousel] (initCarousels): стрелки листают на ширину видимой области, на краях disabled.
+import Modal from '@/components/ui/Modal.astro';
+import IconButton from '@/components/ui/IconButton.astro';
+import Img from '@/components/ui/Img.astro';
+import type { Shoot } from './shoots-data';
+
+interface Props {
+  shoot: Shoot;
+  id: string;
+}
+const { shoot, id } = Astro.props;
+const titleId = `${id}-title`;
+const hasText = shoot.text.trim().length > 0;
+const n = shoot.images.length;
+---
+
+<Modal id={id} labelledby={titleId} class="shoots-modal">
+  <div class:list={['shoot-modal', { 'shoot-modal--text': hasText }]}>
+    <header class="shoot-modal__head">
+      <div class="shoot-modal__badge shoot-modal__badge--accent">
+        <h2 class="t-body-l-bold" id={titleId}>{shoot.title}</h2>
+      </div>
+      <p class="shoot-modal__badge t-body-l-bold">{shoot.category}</p>
+    </header>
+    {hasText && <p class="shoot-modal__text t-body-l-regular">{shoot.text}</p>}
+    <div class="strip" data-carousel role="region" aria-roledescription="карусель" aria-label={`${shoot.title}: фото`}>
+      <ul class="strip__track" role="list" tabindex="0" data-carousel-track>
+        {
+          shoot.images.map((im, i) => (
+            <li class="strip__item" style={`--r:${im.ratio.toFixed(4)}`} aria-label={`${i + 1} из ${n}`}>
+              <Img
+                src={im.src}
+                alt={`${shoot.title}: фото ${i + 1} из ${n}`}
+                sizes={`(min-width: 768px) ${Math.round((hasText ? 440 : 520) * im.ratio)}px, ${Math.round(420 * im.ratio)}px`}
+                class="strip__img"
+              />
+            </li>
+          ))
+        }
+      </ul>
+      <div class="strip__controls">
+        <IconButton icon="prev" label="Предыдущие фото" data-carousel-prev disabled />
+        <IconButton icon="next" label="Следующие фото" data-carousel-next />
+      </div>
+    </div>
+  </div>
+</Modal>
+
+<style>
+  .shoot-modal {
+    --strip-h: 520px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 48px 48px 40px;
+  }
+
+  .shoot-modal--text { --strip-h: 440px; }
+
+  .shoot-modal__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    /* справа — место под ✕ (44 + отступ) */
+    padding-right: 60px;
+  }
+
+  .shoot-modal__badge {
+    margin: 0;
+    padding: 12px 27px;
+    border-radius: var(--radius-button);
+    box-shadow: inset 0 0 0 1px var(--border-glass-soft); /* обводка внутри, как stroke inside в Figma */
+    background: var(--bg-badge-neutral);
+    color: var(--text-body);
+  }
+
+  .shoot-modal__badge--accent { background: var(--accent-sage); }
+  .shoot-modal__badge h2 { margin: 0; }
+
+  .shoot-modal__text {
+    margin: 0;
+    color: var(--text-body);
+    white-space: pre-line;
+  }
+
+  .strip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .strip__track {
+    display: flex;
+    gap: 16px;
+    width: 100%;
+    height: var(--strip-h);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .strip__track::-webkit-scrollbar { display: none; }
+
+  .strip__item {
+    flex: none;
+    height: 100%;
+    aspect-ratio: var(--r);
+    scroll-snap-align: start;
+    border-radius: var(--radius-button);
+    overflow: hidden;
+    background: var(--bg-section-muted);
+  }
+
+  .strip__item :global(picture),
+  .strip__item :global(.strip__img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .strip__controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  /* Окно шире и выше общего Modal (1160 × 780): в макете 1240 × 747…826 */
+  :global(dialog.shoots-modal .modal__window) {
+    width: min(1240px, calc(100vw - 48px));
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  @media (max-width: 767px) {
+    .shoot-modal {
+      --strip-h: 420px;
+      gap: 20px;
+      padding: 56px 16px 32px;
+    }
+
+    .shoot-modal--text { --strip-h: 420px; }
+
+    .shoot-modal__head {
+      gap: 8px;
+      padding-right: 0;
+    }
+
+    .shoot-modal__badge { padding: 10px 16px; }
+
+    .strip__track { gap: 12px; }
+
+    :global(dialog.shoots-modal .modal__window) {
+      width: 100%;
+      max-height: calc(100dvh - 64px);
+    }
+
+    :global(dialog.shoots-modal .modal__close) {
+      top: 8px;
+      right: 16px;
+    }
+  }
+</style>
+
+<script>
+  import { initCarousels } from '@/scripts/gallery';
+
+  initCarousels();
+
+  // лента внутри закрытой модалки не имеет размеров — при открытии пересчитываем стрелки и возвращаем к первому кадру
+  document.querySelectorAll<HTMLDialogElement>('dialog.shoots-modal').forEach((dlg) => {
+    dlg.addEventListener('modal:open', () => {
+      dlg.querySelector<HTMLElement>('[data-carousel-track]')?.scrollTo({ left: 0, behavior: 'instant' as ScrollBehavior });
+      window.dispatchEvent(new Event('resize'));
+    });
+  });
+</script>

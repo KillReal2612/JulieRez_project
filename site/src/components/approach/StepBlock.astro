@@ -1,0 +1,84 @@
+---
+// Блок шага «Как я работаю»: серая плашка-эйброу поверх белой карточки (Figma: Block / Step / …, gap −19 desktop / −24 mobile,
+// плашка выше карточки — itemReverseZIndex). SEO_SPEC §2.3: <h2><span class="eyebrow">01 / Разобраться</span> заголовок</h2>.
+// Плашка — декор (aria-hidden), её текст дублируется в h2 визуально скрытым eyebrow.
+interface Props {
+  /** Подпись плашки как в макете: «01 / РАЗОБРАТЬСЯ» */
+  badge: string;
+  /** id секции; h2 внутри слота должен иметь id `${id}-h` (см. StepTitle) */
+  id: string;
+  /** Desktop: левый отступ подписи плашки, px */
+  badgePl?: number;
+  /** Desktop: min-height карточки, px */
+  minH?: number;
+  /** Desktop: padding карточки */
+  pad?: string;
+  /** Desktop: верхний отступ блока (у «Практики» 21 px, у «Внедрения» 1 px) */
+  top?: number;
+  /** Desktop: перехлёст плашки и карточки, px (19 / 25 / 19 / 33 по блокам макета) */
+  overlap?: number;
+  /** Mobile: добавочный отступ снизу, px — пустая строка в конце текста макета */
+  trail?: number;
+  class?: string;
+}
+const { badge, id, badgePl = 24, minH, pad = '35px 25px 22px 26px', top = 0, overlap = 19, trail = 0, class: cls } = Astro.props;
+const style = [`--badge-pl:${badgePl}px`, minH ? `--card-min:${minH}px` : '', `--card-pad:${pad}`, `--blk-top:${top}px`, `--ov:${overlap}px`, `--trail:${trail}px`].filter(Boolean).join(';');
+---
+
+<section class:list={['step', cls]} id={id} style={style} aria-labelledby={`${id}-h`}>
+  <p class="step__badge t-body-l-bold" aria-hidden="true">{badge}</p>
+  <div class="step__card">
+    <slot />
+  </div>
+</section>
+
+<style>
+  .step {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .step__badge {
+    position: relative;
+    z-index: 2;
+    align-self: flex-start;
+    margin: 0 0 -24px;
+    padding: 12px 24px 12px 16px;
+    border-radius: var(--radius-button);
+    background: var(--bg-badge-neutral);
+    color: var(--text-body);
+  }
+  .step__card {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    padding: 40px 16px calc(20px + var(--trail, 0px));
+    border-radius: var(--radius-card);
+    background: var(--bg-surface);
+    color: var(--text-body);
+  }
+  .step__card :global(p) {
+    margin: 0;
+  }
+
+  @media (min-width: 768px) {
+    .step {
+      padding-top: var(--blk-top);
+    }
+    .step__badge {
+      align-self: stretch;
+      margin-bottom: calc(-1 * var(--ov));
+      padding: 12px 24px 12px var(--badge-pl);
+    }
+    .step__card {
+      flex: none;
+      padding: var(--card-pad);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .step__card {
+      min-height: var(--card-min, 0);
+    }
+  }
+</style>

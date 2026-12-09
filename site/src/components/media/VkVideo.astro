@@ -125,7 +125,6 @@ const src = embed + (embed.includes('?') ? '&' : '?') + 'autoplay=1';
     iframe.src = el.dataset.src!;
     iframe.title = el.dataset.title!;
     iframe.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture; screen-wake-lock';
-    iframe.allowFullscreen = true;
     iframe.loading = 'lazy';
     let loaded = false;
     iframe.addEventListener('load', () => (loaded = true));

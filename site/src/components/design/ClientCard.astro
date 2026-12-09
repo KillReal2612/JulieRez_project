@@ -1,0 +1,69 @@
+---
+// Карточка клиента (Card / Client / …): белая r28, внутри — заголовок «[Клиент] Название» и содержимое слотом.
+// SEO_SPEC §2.3: H2 по клиенту, плашка «Клиент» — <span> внутри заголовка.
+interface Props {
+  name: string;
+  id?: string;
+  class?: string;
+}
+const { name, id, class: cls } = Astro.props;
+const titleId = id ? `${id}-title` : undefined;
+---
+
+<section class:list={['client', cls]} id={id} aria-labelledby={titleId}>
+  <h2 class="client__head t-body-l-bold" id={titleId}>
+    <span class="client__badge">Клиент</span>
+    <span class="client__name">{name}</span>
+  </h2>
+  <slot />
+</section>
+
+<style>
+  .client {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 19px 0; /* 20 − 1 px обводки: в Figma обводка внутри размера */
+    border: 1px solid var(--border-glass-soft);
+    border-radius: var(--radius-card);
+    background: var(--bg-surface);
+    overflow: hidden;
+  }
+
+  .client__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding-inline: 16px; /* 17 от внешнего края − 1 px обводки */
+    color: var(--text-primary);
+  }
+
+  .client__badge {
+    padding: 10px 16px;
+    box-shadow: inset 0 0 0 1px var(--border-glass-soft);
+    border-radius: var(--radius-button);
+    background: var(--bg-badge-neutral);
+    color: var(--text-body);
+  }
+
+  .client__name {
+    flex: 1 1 150px;
+    min-width: 0;
+  }
+
+  @media (min-width: 768px) {
+    .client {
+      gap: 28px;
+      padding: 31px;
+    }
+
+    .client__head {
+      gap: 12px;
+      padding-inline: 0;
+    }
+
+    .client__badge { padding: 12px 27px; }
+    .client__name { flex: 0 1 auto; }
+  }
+</style>

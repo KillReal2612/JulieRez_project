@@ -1,0 +1,197 @@
+---
+// 404, вариант B «Фото + навигация» — Figma 2092:5282 (desktop), 2092:5354 (mobile). SEO_SPEC §1.5.
+import Kittens from './Kittens.astro';
+import { ROUTES } from '@/data/site';
+
+const links = [
+  { label: 'Чем могу помочь', href: ROUTES.services },
+  { label: 'Как я работаю', href: ROUTES.approach },
+  { label: 'Ключевые кейсы', href: ROUTES.cases },
+  { label: 'Обо мне', href: ROUTES.about },
+];
+---
+
+<section class="nf container">
+  <div class="nf__media">
+    <Kittens />
+    <p class="nf__badge glass-card glass-rim t-label-section" aria-hidden="true">404</p>
+  </div>
+
+  <div class="nf__card">
+    <div class="nf__heading">
+      <h1 class="nf__title t-heading-h1">Такой страницы нет</h1>
+      <p class="nf__text t-body-l-regular">Похоже, ссылка устарела или в адресе опечатка. Но если вы здесь за кейсами, услугами или разговором о задаче — всё это на месте.</p>
+    </div>
+
+    <nav class="nf__links" aria-label="Куда перейти">
+      <ul role="list">
+        {
+          links.map((l) => (
+            <li>
+              <a class="nf__link link-arrow t-body-l-regular" href={l.href}>
+                <span>{l.label}</span>
+                <span class="nf__arrow arrow arrow--up" aria-hidden="true">↗</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="nf__actions">
+      <a class="nf__btn btn-accent link-arrow" href={`${ROUTES.home}${ROUTES.form}`}>Обсудить задачу <span class="arrow arrow--up" aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* mobile 390: Main pad 88/16/64, фото 358×280, зазор 16, карточка pad 24/20 */
+  .nf {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-top: 88px;
+    padding-bottom: 64px;
+  }
+
+  .nf__media {
+    position: relative;
+    aspect-ratio: 358 / 280;
+    flex: none;
+  }
+
+  .nf__badge {
+    --glass-fill: var(--bg-surface-glass);
+    position: absolute;
+    left: 16px;
+    bottom: 16px;
+    z-index: 2;
+    margin: 0;
+    padding: 9px 19px; /* + обводка 1 px = 81×44 */
+    border-radius: var(--radius-pill);
+    color: var(--text-primary);
+    -webkit-backdrop-filter: blur(var(--glass-blur-card)) saturate(140%);
+  }
+
+  .nf__card {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 24px 20px;
+    border-radius: var(--radius-card);
+    background: var(--bg-surface);
+    box-shadow: 0 8px 26px rgb(0 0 0 / 0.06);
+  }
+
+  .nf__heading {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .nf__title {
+    color: var(--text-primary);
+  }
+
+  .nf__text {
+    color: var(--text-secondary);
+  }
+
+  .nf__links ul {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nf__link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 52px;
+    padding: 14px 16px;
+    border-radius: var(--radius-field);
+    background: var(--bg-page);
+    color: var(--text-primary);
+    transition: background-color var(--dur-hover) var(--ease-out);
+  }
+
+  .nf__link:hover {
+    background: color-mix(in srgb, var(--bg-page), #000 4%);
+  }
+
+  .nf__arrow {
+    color: var(--text-secondary);
+  }
+
+  .nf__btn {
+    width: 100%;
+    font-size: 1.0625rem;
+    line-height: 1.375rem;
+  }
+
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .nf {
+      padding-top: 136px;
+      padding-bottom: 80px;
+    }
+    .nf__media {
+      aspect-ratio: 704 / 420;
+    }
+    .nf__btn {
+      width: auto;
+      align-self: flex-end;
+    }
+  }
+
+  /* Desktop: контент 1340×609 — фото 680 + зазор 24 + карточка 636, pad 44, шаг 28 */
+  @media (min-width: 1024px) {
+    .nf {
+      display: grid;
+      grid-template-columns: 680fr 636fr;
+      column-gap: 24px;
+      align-items: stretch;
+      padding-top: 152px;
+      padding-bottom: 120px;
+    }
+
+    .nf__media {
+      aspect-ratio: 680 / 609;
+    }
+
+    .nf__badge {
+      left: 32px;
+      bottom: 32px;
+      padding: 13px 27px; /* + обводка 1 px = 109×50 */
+    }
+
+    .nf__card {
+      gap: 28px;
+      padding: 44px;
+    }
+
+    .nf__heading {
+      gap: 8px;
+    }
+
+    .nf__links ul {
+      gap: 12px;
+    }
+
+    .nf__link {
+      min-height: 59px;
+      padding: 16px 20px;
+    }
+
+    .nf__actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: auto;
+    }
+
+    .nf__btn {
+      width: auto;
+    }
+  }
+</style>

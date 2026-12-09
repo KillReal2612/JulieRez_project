@@ -1,0 +1,297 @@
+---
+// /privacy — два отдельных документа на одной странице (docs/PRIVACY_POLICY.md): A — Политика обработки ПДн,
+// B — Согласие на обработку ПДн (#consent). Раздел 7 «Cookies и аналитика» — #cookies (ссылка из футера).
+// Вёрстки в Figma нет: типографика сайта (.t-*), колонка для чтения, оглавление по разделам.
+// Тексты — 1 в 1 из PRIVACY_POLICY.md; служебные пометки черновика (курсив в скобках) на страницу не выносятся.
+import { CONTACTS, SITE_URL } from '@/data/site';
+
+/** Срок хранения заявок: в черновике {{1 года}}; решение автора по сроку — HANDOFF §8, вопрос 2 */
+const RETENTION = '1 года';
+/** Дата редакции: в черновике {{ДД.ММ.ГГГГ}}; подтвердить у автора после проверки юристом (HANDOFF §8, вопрос 2) */
+const EDITION_DATE = '09.12.2026';
+
+const toc = [
+  { id: 'policy-1', label: '1. Общие положения' },
+  { id: 'policy-2', label: '2. Какие данные обрабатываются' },
+  { id: 'policy-3', label: '3. Цели обработки' },
+  { id: 'policy-4', label: '4. Правовые основания' },
+  { id: 'policy-5', label: '5. Порядок и условия обработки' },
+  { id: 'policy-6', label: '6. Сроки обработки' },
+  { id: 'cookies', label: '7. Cookies и аналитика' },
+  { id: 'policy-8', label: '8. Права пользователя' },
+  { id: 'policy-9', label: '9. Отзыв согласия' },
+  { id: 'policy-10', label: '10. Заключительные положения' },
+  { id: 'consent', label: 'Согласие на обработку персональных данных' },
+];
+const mail = `mailto:${CONTACTS.email}`;
+---
+
+<div class="privacy container">
+  <nav class="toc" aria-labelledby="toc-title">
+    <p class="toc__title t-body-l-bold" id="toc-title">Содержание</p>
+    <ol class="toc__list t-body-s-regular" role="list">
+      {
+        toc.map((t) => (
+          <li>
+            <a href={`#${t.id}`}>{t.label}</a>
+          </li>
+        ))
+      }
+    </ol>
+  </nav>
+
+  <div class="doc">
+    <article class="doc__part" aria-labelledby="policy-title">
+      <h1 class="doc__h1 t-heading-h1" id="policy-title">Политика обработки персональных данных</h1>
+
+      <section class="sec" id="policy-1" aria-labelledby="h-1">
+        <h2 class="sec__h t-label-section" id="h-1">1. Общие положения</h2>
+        <p>1.1. Политика определяет порядок обработки и защиты персональных данных пользователей сайта <a href={SITE_URL}>{SITE_URL}</a> (далее — Сайт).</p>
+        <p>1.2. Оператор персональных данных — Резниченко Юлия Юрьевна, самозанятая (НПД), ИНН 362403277862 (далее — Оператор).</p>
+        <p>1.3. Политика разработана в соответствии с Федеральным законом от 27.07.2006 № 152-ФЗ «О персональных данных».</p>
+        <p>1.4. Политика опубликована на Сайте и доступна неограниченному кругу лиц.</p>
+      </section>
+
+      <section class="sec" id="policy-2" aria-labelledby="h-2">
+        <h2 class="sec__h t-label-section" id="h-2">2. Какие данные обрабатываются</h2>
+        <p>2.1. Данные, которые пользователь сам указывает в форме обратной связи:</p>
+        <ul>
+          <li>имя;</li>
+          <li>способ связи — номер телефона, имя пользователя (ник) или ссылка на профиль в мессенджере либо соцсети;</li>
+          <li>текст сообщения о проекте и задаче.</li>
+        </ul>
+        <p>2.2. Технические данные, которые передаются автоматически при посещении Сайта: IP-адрес, данные cookies, сведения о браузере и устройстве, адреса посещённых страниц, дата и время посещения.</p>
+        <p>2.3. Оператор не обрабатывает специальные категории персональных данных и биометрические персональные данные.</p>
+        <p>2.4. Пользователь не должен указывать в форме данные третьих лиц без их согласия.</p>
+      </section>
+
+      <section class="sec" id="policy-3" aria-labelledby="h-3">
+        <h2 class="sec__h t-label-section" id="h-3">3. Цели обработки</h2>
+        <ul>
+          <li>ответить на обращение пользователя и обсудить его задачу;</li>
+          <li>подготовить и заключить договор на оказание услуг по запросу пользователя;</li>
+          <li>анализировать посещаемость Сайта и улучшать его работу.</li>
+        </ul>
+      </section>
+
+      <section class="sec" id="policy-4" aria-labelledby="h-4">
+        <h2 class="sec__h t-label-section" id="h-4">4. Правовые основания</h2>
+        <p>4.1. Согласие пользователя на обработку персональных данных (п. 1 ч. 1 ст. 6 152-ФЗ), которое он даёт, отмечая чекбокс в форме обратной связи.</p>
+        <p>4.2. Заключение и исполнение договора, стороной которого является пользователь (п. 5 ч. 1 ст. 6 152-ФЗ), — если стороны переходят к сотрудничеству.</p>
+      </section>
+
+      <section class="sec" id="policy-5" aria-labelledby="h-5">
+        <h2 class="sec__h t-label-section" id="h-5">5. Порядок и условия обработки</h2>
+        <p>5.1. Действия с данными: сбор, запись, систематизация, хранение, уточнение, использование, удаление и уничтожение. Обработка ведётся с использованием средств автоматизации и без них.</p>
+        <p>5.2. Запись, систематизация, накопление, хранение, уточнение и извлечение персональных данных граждан РФ ведутся с использованием баз данных, находящихся на территории Российской Федерации (ч. 5 ст. 18 152-ФЗ).</p>
+        <p>5.3. Оператор не передаёт персональные данные третьим лицам, кроме:</p>
+        <ul>
+          <li>лиц, обеспечивающих работу Сайта и хранение заявок, — хостинг-провайдер Selectel (точное юридическое наименование — по договору хостинга); передача идёт по поручению Оператора и в объёме, необходимом для этих целей;</li>
+          <li>случаев, предусмотренных законодательством РФ.</li>
+        </ul>
+        <p>5.4. Трансграничная передача персональных данных не осуществляется.</p>
+        <p>5.5. Оператор принимает правовые, организационные и технические меры для защиты данных от неправомерного доступа, изменения, распространения и уничтожения: HTTPS-соединение, ограниченный доступ к заявкам, хранение на защищённых серверах.</p>
+      </section>
+
+      <section class="sec" id="policy-6" aria-labelledby="h-6">
+        <h2 class="sec__h t-label-section" id="h-6">6. Сроки обработки</h2>
+        <p>6.1. Данные обрабатываются до достижения целей обработки, но не дольше {RETENTION} с момента последнего обращения, либо до отзыва согласия.</p>
+        <p>6.2. После этого данные удаляются в течение 30 дней, если иное не требуется по закону.</p>
+      </section>
+
+      <section class="sec" id="cookies" aria-labelledby="h-7">
+        <h2 class="sec__h t-label-section" id="h-7">7. Cookies и аналитика</h2>
+        <p>7.1. Сайт использует сервис Яндекс Метрика (ООО «ЯНДЕКС») для сбора обезличенной статистики посещений.</p>
+        <p>7.2. Пользователь может отключить cookies в настройках браузера. Сайт при этом продолжит работать.</p>
+      </section>
+
+      <section class="sec" id="policy-8" aria-labelledby="h-8">
+        <h2 class="sec__h t-label-section" id="h-8">8. Права пользователя</h2>
+        <p>Пользователь имеет право:</p>
+        <ul>
+          <li>получить сведения об обработке своих персональных данных;</li>
+          <li>потребовать уточнения, блокирования или удаления данных, если они неполные, устаревшие, неточные или обрабатываются незаконно;</li>
+          <li>отозвать согласие на обработку персональных данных;</li>
+          <li>обжаловать действия Оператора в Роскомнадзоре или в суде.</li>
+        </ul>
+        <p>Запросы направляются на <a href={mail}>{CONTACTS.email}</a>. Оператор отвечает в течение 10 рабочих дней (ст. 14 152-ФЗ).</p>
+      </section>
+
+      <section class="sec" id="policy-9" aria-labelledby="h-9">
+        <h2 class="sec__h t-label-section" id="h-9">9. Отзыв согласия</h2>
+        <p>Чтобы отозвать согласие, нужно отправить письмо на <a href={mail}>{CONTACTS.email}</a> с темой «Отзыв согласия на обработку персональных данных» и указать данные, которые были оставлены в форме. Оператор прекращает обработку и удаляет данные в течение 10 рабочих дней с момента получения отзыва.</p>
+      </section>
+
+      <section class="sec" id="policy-10" aria-labelledby="h-10">
+        <h2 class="sec__h t-label-section" id="h-10">10. Заключительные положения</h2>
+        <p>10.1. Оператор может изменять Политику. Новая редакция вступает в силу с момента публикации на Сайте.</p>
+        <p>10.2. Редакция от {EDITION_DATE}.</p>
+      </section>
+    </article>
+
+    <article class="doc__part doc__part--consent" id="consent" aria-labelledby="consent-title">
+      <h2 class="doc__h2 t-heading-h1" id="consent-title">Согласие на обработку персональных данных</h2>
+      <p>Отмечая чекбокс «Даю согласие на обработку данных» в форме на сайте <a href={SITE_URL}>{SITE_URL}</a> и отправляя форму, я свободно, своей волей и в своём интересе даю согласие Резниченко Юлии Юрьевны (самозанятая (НПД), ИНН 362403277862) на обработку моих персональных данных на следующих условиях.</p>
+      <ol class="consent__list">
+        <li><strong>Перечень данных:</strong> имя; способ связи (номер телефона, ник или ссылка на профиль в мессенджере или соцсети); текст сообщения.</li>
+        <li><strong>Цель:</strong> ответ на моё обращение, обсуждение задачи, подготовка и заключение договора на оказание услуг.</li>
+        <li><strong>Действия с данными:</strong> сбор, запись, систематизация, хранение, уточнение, использование, удаление, уничтожение — с использованием средств автоматизации и без них.</li>
+        <li><strong>Срок действия:</strong> до достижения цели обработки, но не дольше {RETENTION} с даты отправки формы, либо до отзыва согласия.</li>
+        <li><strong>Отзыв:</strong> я могу отозвать согласие письмом на <a href={mail}>{CONTACTS.email}</a>.</li>
+        <li>С Политикой обработки персональных данных (раздел A на этой странице) я ознакомлен(а).</li>
+      </ol>
+    </article>
+  </div>
+</div>
+
+<style>
+  /* mobile: оглавление карточкой сверху, документ — белая карточка */
+  .privacy {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-top: 88px;
+    padding-bottom: 64px;
+  }
+
+  .toc {
+    padding: 20px;
+    border-radius: var(--radius-card);
+    background: var(--bg-surface-glass);
+    border: 1px solid var(--border-glass-soft);
+  }
+
+  .toc__title {
+    margin-bottom: 8px;
+    color: var(--text-primary);
+  }
+
+  .toc__list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .toc__list a {
+    display: block;
+    padding: 8px 12px;
+    margin-inline: -12px;
+    border-radius: var(--radius-step);
+    color: var(--text-secondary);
+    transition:
+      background-color var(--dur-hover) var(--ease-out),
+      color var(--dur-hover) var(--ease-out);
+  }
+
+  .toc__list a:hover {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+  }
+
+  .doc {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .doc__part {
+    padding: 24px 20px 28px;
+    border-radius: var(--radius-card);
+    background: var(--bg-surface);
+    color: var(--text-body);
+    font-size: clamp(1rem, 0.9304rem + 0.2857vw, 1.1875rem);
+    line-height: clamp(1.5rem, 1.4304rem + 0.2857vw, 1.6875rem);
+  }
+
+  .doc__h1,
+  .doc__h2 {
+    margin-bottom: 24px;
+    color: var(--text-primary);
+    line-height: 1.2;
+  }
+
+  .sec + .sec {
+    margin-top: 32px;
+  }
+
+  .sec__h {
+    margin-bottom: 12px;
+    color: var(--text-primary);
+  }
+
+  .doc p + p,
+  .doc p + ul,
+  .doc ul + p,
+  .doc p + ol {
+    margin-top: 12px;
+  }
+
+  .doc ul,
+  .doc ol {
+    padding-left: 24px;
+    margin-top: 12px;
+  }
+
+  .doc li + li {
+    margin-top: 6px;
+  }
+
+  .doc a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    overflow-wrap: anywhere;
+  }
+
+  .doc a:hover {
+    color: var(--accent-sage-strong);
+  }
+
+  .doc strong {
+    font-weight: 700;
+  }
+
+  .doc__part--consent {
+    scroll-margin-top: 120px;
+  }
+
+  @media (min-width: 768px) {
+    .privacy {
+      padding-top: 136px;
+      padding-bottom: 80px;
+    }
+    .doc__part {
+      padding: 36px 36px 40px;
+    }
+    .toc__list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 24px;
+    }
+  }
+
+  /* Desktop: оглавление слева (sticky под шапкой), колонка для чтения до 820 px */
+  @media (min-width: 1024px) {
+    .privacy {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 820px);
+      column-gap: 24px;
+      align-items: start;
+      padding-top: 152px;
+      padding-bottom: 120px;
+    }
+    .toc {
+      position: sticky;
+      top: 120px;
+    }
+    .toc__list {
+      display: flex;
+    }
+    .doc__part {
+      padding: 44px 44px 48px;
+    }
+  }
+</style>

@@ -1,0 +1,353 @@
+/* Страницы кейсов (B2B, B2C, ЛБ): общие блоки. Макет: Figma 1440 / 390, tablet 768 по HANDOFF §5.
+   Брейкпоинты: mobile < 768, tablet 768–1023, desktop ≥ 1024; полосы со скриншотами (.strip) — масштаб с 900. */
+
+.case {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-top: 88px; /* mobile: шапка 16 + 56, как в макете */
+  padding-bottom: 40px;
+}
+
+@media (min-width: 1024px) {
+  .case {
+    gap: 32px;
+    padding-top: 152px; /* desktop: 45 + 107 в макете (шапка 38–100) */
+    padding-bottom: 57px;
+  }
+}
+
+.case > * {
+  min-width: 0;
+}
+
+/* ───────── Шапка: название + лид + период ───────── */
+.cs-head {
+  display: grid;
+  gap: 12px;
+}
+
+.cs-head__h1 {
+  display: contents;
+  font: inherit;
+}
+
+.cs-head__title {
+  order: 1;
+  color: var(--text-primary);
+}
+
+.cs-head__period {
+  order: 2;
+  color: var(--text-muted);
+}
+
+.cs-head__lead {
+  order: 3;
+  display: block;
+  padding: 12px;
+  border-radius: var(--radius-button);
+  background: var(--accent-sage);
+  color: var(--text-body);
+}
+
+@media (min-width: 1024px) {
+  .cs-head {
+    display: block;
+    position: relative;
+  }
+
+  .cs-head__h1 {
+    display: block;
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    margin-top: 3px;
+    padding: 12px var(--rp, 23px) 12px 281px;
+    border-radius: var(--radius-button);
+    background: var(--accent-sage);
+  }
+
+  .cs-head__lead {
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    white-space: nowrap;
+  }
+
+  .cs-head__title {
+    position: absolute;
+    top: -3px;
+    left: 19px;
+    white-space: nowrap;
+  }
+
+  .cs-head__period {
+    margin-top: 2px;
+    padding-left: 19px;
+  }
+}
+
+/* ───────── Блок: плашка + белая карточка ───────── */
+.cs-block {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cs-badge {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  max-width: 100%;
+  margin: 0;
+  padding: 12px 24px 12px 16px;
+  border-radius: var(--radius-button);
+  background: var(--accent-sage);
+  color: var(--text-body);
+}
+
+.cs-badge--gray {
+  background: var(--bg-badge-neutral);
+}
+
+.cs-card {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin-top: -24px;
+  padding: 40px 16px 20px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  color: var(--text-body);
+}
+
+.cs-card--plain {
+  background: none;
+}
+
+@media (min-width: 1024px) {
+  .cs-badge {
+    min-width: min(var(--bw, 0px), 100%);
+    padding: 12px 27px;
+  }
+
+  .cs-card {
+    margin-top: -28px;
+    padding: 46px 23px 23px;
+  }
+}
+
+/* абзацы в карточках: «⏎» в Figma = перенос строки, пустая строка — .g (на desktop/mobile бывает по-разному — .gd) */
+.cs-card p,
+.cs-text p {
+  margin: 0;
+}
+
+.cs-card p.g,
+.cs-text p.g {
+  margin-top: 1lh;
+}
+
+@media (min-width: 768px) {
+  .cs-card p.gd,
+  .cs-text p.gd {
+    margin-top: 1lh;
+  }
+}
+
+.cs-card strong,
+.cs-text strong {
+  font-weight: 700;
+}
+
+/* пары блоков в ряд (tablet и desktop) */
+.cs-pair {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .cs-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--pgap, 24px);
+  }
+}
+
+/* две колонки текста внутри одной карточки */
+.cs-cols {
+  display: grid;
+  gap: 1lh;
+}
+
+@media (min-width: 768px) {
+  .cs-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 40px;
+    row-gap: 0;
+  }
+}
+
+/* ───────── Картинки (CropImg) ───────── */
+.cimg {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: var(--ar);
+  border-radius: calc(var(--r, 13) * var(--u, 1px));
+  --pos: 50% 50%;
+}
+
+.cimg--s {
+  flex: none;
+  width: calc(var(--ww, var(--w)) * var(--u));
+  height: calc(var(--hh, var(--h)) * var(--u));
+  aspect-ratio: auto;
+}
+
+@media (min-width: 900px) {
+  .cimg--s {
+    width: calc(var(--w) * var(--u));
+    height: calc(var(--h) * var(--u));
+  }
+}
+
+@media (max-width: 1023px) {
+  .cimg:not(.cimg--s) {
+    aspect-ratio: var(--arm, var(--ar));
+  }
+}
+
+.cimg picture {
+  display: contents;
+}
+
+.cimg__img {
+  position: absolute;
+  max-width: none;
+}
+
+.cimg--fill .cimg__img {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--pos);
+}
+
+.cimg--crop .cimg__img {
+  width: var(--cw);
+  height: var(--ch);
+  left: var(--cl);
+  top: var(--ct);
+  /* пропорции контейнера = пропорциям макета → точная область; иначе cover вместо растяжения */
+  object-fit: cover;
+}
+
+@media (max-width: 1023px) {
+  .cimg--m-fill .cimg__img {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    left: auto;
+    top: auto;
+    object-fit: cover;
+    object-position: var(--pos);
+  }
+
+  .cimg--m-crop .cimg__img {
+    width: var(--mw);
+    height: var(--mh);
+    left: var(--ml);
+    top: var(--mt);
+    object-fit: cover;
+  }
+}
+
+/* ───────── Полосы со скриншотами ───────── */
+.strip {
+  container-type: inline-size;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.strip::-webkit-scrollbar {
+  display: none;
+}
+
+.strip__in {
+  --u: calc(var(--k, 0.8) * 1px);
+  box-sizing: border-box;
+  display: flex;
+  width: calc((var(--Wm, var(--W)) + var(--pl, 0)) * var(--u));
+  padding-left: calc(var(--pl, 0) * var(--u));
+  gap: calc(var(--sgm, var(--sg, 0)) * var(--u));
+}
+
+@media (min-width: 900px) {
+  .strip {
+    overflow: visible;
+  }
+
+  .strip__in {
+    --u: min(1px, calc((100cqw + var(--bleed, 0px)) / var(--W)));
+    width: calc(var(--W) * var(--u));
+    padding-left: 0;
+    gap: calc(var(--sg, 0) * var(--u));
+  }
+}
+
+.strip :focus-visible,
+.strip:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ───────── Кнопка «Другие кейсы ↗» ───────── */
+.cs-next {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.cs-next--m-end {
+  justify-content: flex-end;
+}
+
+.cs-next__btn {
+  justify-content: flex-start;
+  width: 192px;
+  min-height: 44px;
+  padding: 12px 25px 12px 11px;
+}
+
+@media (min-width: 1024px) {
+  .cs-next {
+    justify-content: flex-end;
+  }
+
+  .cs-next__btn {
+    min-height: 48px;
+    padding: 13px 41px 13px 14px;
+  }
+}
+
+/* «хвостовые» пустые строки текстов в макете (¶¶ в конце) дают лишний отступ снизу у карточек на mobile/tablet */
+.tb1 {
+  --tb: 1;
+}
+
+.tb2 {
+  --tb: 2;
+}
+
+.tb3 {
+  --tb: 3;
+}
+
+@media (max-width: 1023px) {
+  .cs-card[class*='tb'] {
+    padding-bottom: calc(20px + var(--tb, 0) * 24px);
+  }
+}

@@ -1,14 +1,120 @@
 ---
-// ЗАГОТОВКА: Reels. Экран Figma — docs/HANDOFF.md §2. Заполняется на этапе вёрстки страниц.
+// «Reels» /practice/reels — видеопортфолио, 52 ролика VK. Figma desktop 2060:4166, mobile 2060:5395, Card / Video 2273:16990.
+// UI_SPEC §3.13, §3.18; SEO_SPEC §1.1 (фасад, в HTML у каждой карточки ссылка на ролик VK), §1.2 (якоря), §2.2–2.3, §3.5.
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import PracticeShell from '@/components/shoots/PracticeShell.astro';
+import AnchorChips from '@/components/shoots/AnchorChips.astro';
+import ReelsSection from '@/components/reels/ReelsSection.astro';
+import { categories, REELS_URL } from '@/components/reels/reels-data';
+import { ROUTES, SITE_URL } from '@/data/site';
+
+const TITLE = 'Reels для бизнеса и экспертов: примеры | Юлия Резниченко';
+const DESCRIPTION =
+  'Видеопортфолио: 52 ролика — мероприятия, экспертные видео, бьюти, товарные видео, атмосферные Reels, сценарии и продюсирование. Смотреть.';
+
+const chips = categories.map((c) => ({ label: c.short, href: `#${c.id}` }));
+
+// VideoObject не добавляем: uploadDate (у роликов только год) ждёт подтверждения автора — SEO_SPEC §3.5
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'CollectionPage',
+      '@id': `${REELS_URL}#webpage`,
+      url: REELS_URL,
+      name: 'Reels',
+      description: DESCRIPTION,
+      isPartOf: { '@id': `${SITE_URL}/#website` },
+      author: { '@id': `${SITE_URL}/#person` },
+      hasPart: categories.map((c) => ({
+        '@type': 'CreativeWork',
+        name: c.short,
+        url: `${REELS_URL}#${c.id}`,
+        genre: 'Видео, Reels',
+        creator: { '@id': `${SITE_URL}/#person` },
+      })),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Главная', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: 'Как я работаю', item: `${SITE_URL}${ROUTES.approach}` },
+        { '@type': 'ListItem', position: 3, name: 'Reels', item: REELS_URL },
+      ],
+    },
+  ],
+};
 ---
 
-<BaseLayout title="Reels — Юлия Резниченко">
-  <section class="container stub">
-    <h1 class="t-heading-h1">Reels</h1>
-  </section>
+<BaseLayout title={TITLE} description={DESCRIPTION}>
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(jsonLd)} />
+
+  <PracticeShell title="Reels" exclude="reels">
+    <div class="content">
+      <AnchorChips label="Категории видео" items={chips} />
+      <div class="sections">
+        {categories.map((c) => <ReelsSection category={c} />)}
+      </div>
+    </div>
+  </PracticeShell>
 </BaseLayout>
 
 <style>
-  .stub { padding-block: 160px 80px; }
+  .content {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .sections {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  @media (min-width: 768px) {
+    .content,
+    .sections { gap: 48px; }
+  }
 </style>
+
+<script>
+  // 1. Клик по кадру (не только по Play) запускает ролик — как кнопка Play.
+  document.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+    const overlay = target.closest<HTMLElement>('.reel [data-vk-overlay]');
+    if (!overlay || target.closest('a, button')) return;
+    overlay.closest('[data-vk]')?.querySelector<HTMLElement>('[data-vk-play]')?.click();
+  });
+
+  // 2. «Читать полностью»: кнопка видна только если описание обрезано; раскрытие на месте (max-height → none, --dur-base).
+  const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  document.querySelectorAll<HTMLElement>('[data-desc]').forEach((wrap) => {
+    const text = wrap.querySelector<HTMLElement>('.reel__desc')!;
+    const btn = wrap.querySelector<HTMLButtonElement>('[data-more]')!;
+
+    const sync = () => {
+      if (text.classList.contains('is-open')) return;
+      btn.hidden = text.scrollHeight <= text.clientHeight + 1;
+    };
+
+    btn.addEventListener('click', () => {
+      const from = text.clientHeight;
+      text.style.maxHeight = `${from}px`;
+      text.classList.add('is-open');
+      btn.setAttribute('aria-expanded', 'true');
+      btn.hidden = true;
+      if (reduce()) {
+        text.style.maxHeight = 'none';
+        return;
+      }
+      void text.offsetHeight;
+      text.style.maxHeight = `${text.scrollHeight}px`;
+      text.addEventListener('transitionend', () => (text.style.maxHeight = 'none'), { once: true });
+    });
+
+    sync();
+    new ResizeObserver(sync).observe(text);
+  });
+</script>

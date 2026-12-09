@@ -53,7 +53,7 @@ function parseFace(face) {
   return { weight, italic };
 }
 
-const rem = (px) => `${+(px / 16).toFixed(4)}rem`;
+const rem = (px) => `${+(px / 16).toFixed(6)}rem`;
 
 // Значение, линейно растущее от mobile (VW_MIN) к desktop (VW_MAX).
 function fluid(mobilePx, desktopPx) {
@@ -62,7 +62,7 @@ function fluid(mobilePx, desktopPx) {
   const intercept = mobilePx - slope * VW_MIN;
   const lo = Math.min(mobilePx, desktopPx);
   const hi = Math.max(mobilePx, desktopPx);
-  const vw = +(slope * 100).toFixed(4);
+  const vw = +(slope * 100).toFixed(6);
   const sign = vw < 0 ? '-' : '+';
   return `clamp(${rem(lo)}, ${rem(intercept)} ${sign} ${Math.abs(vw)}vw, ${rem(hi)})`;
 }

@@ -1,14 +1,48 @@
 ---
-// ЗАГОТОВКА: Чем могу помочь. Экран Figma — docs/HANDOFF.md §2. Заполняется на этапе вёрстки страниц.
+// Чем могу помочь — /services. Figma: desktop 2001:4, mobile 2029:2338. Мета и разметка — SEO_SPEC §2.2, §3.3, §3.6.
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import Hero from '@/components/services/Hero.astro';
+import Formats from '@/components/services/Formats.astro';
+import { SITE_URL } from '@/data/site';
+
+const title = 'Аудит, SMM- и контент-стратегия, сопровождение | Юлия Резниченко';
+const description =
+  'Консультация, аудит проекта, разработка стратегии, стратегия с сопровождением и управление проектом. Состав работ — после погружения в задачу. Обсудить проект.';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Service',
+      '@id': `${SITE_URL}/services#service`,
+      name: 'Маркетинговая стратегия, SMM и контент',
+      serviceType: ['Исследовать', 'Придумать', 'Собрать в систему', 'Помочь внедрить'],
+      provider: { '@id': `${SITE_URL}/#person` },
+      url: `${SITE_URL}/services`,
+      areaServed: { '@type': 'Country', name: 'Россия' },
+      availableChannel: { '@type': 'ServiceChannel', serviceUrl: `${SITE_URL}/services#form` },
+      hasOfferCatalog: {
+        '@type': 'OfferCatalog',
+        name: 'Форматы работы',
+        itemListElement: ['Консультация', 'Аудит проекта', 'Разработка стратегии', 'Стратегия + сопровождение', 'Управление проектом'].map((name) => ({
+          '@type': 'Offer',
+          itemOffered: { '@type': 'Service', name },
+        })),
+      },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Главная', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: 'Чем могу помочь', item: `${SITE_URL}/services` },
+      ],
+    },
+  ],
+};
 ---
 
-<BaseLayout title="Чем могу помочь — Юлия Резниченко">
-  <section class="container stub">
-    <h1 class="t-heading-h1">Чем могу помочь</h1>
-  </section>
+<BaseLayout title={title} description={description}>
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(jsonLd)} />
+  <Hero />
+  <Formats />
 </BaseLayout>
-
-<style>
-  .stub { padding-block: 160px 80px; }
-</style>

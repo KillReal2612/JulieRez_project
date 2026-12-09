@@ -1,0 +1,375 @@
+---
+// Блок «Проф путь» (id="career") — кадр 60:150 (desktop), 2029:3133 (mobile): «Профессиональный путь», «Обучение»,
+// «Немного гордостей». Одна страница /about: блок лежит в HTML сразу (hidden="until-found"), раскрывается
+// кнопкой «Подробнее ↗» (aria-expanded, --dur-base, UI_SPEC §3.11) или переходом на /about#career.
+import Photo from './Photo.astro';
+import TabBlock from './TabBlock.astro';
+---
+
+<div class="career" data-career-reveal>
+  <div class="career__panel" id="career" hidden="until-found" data-career-panel>
+    <div class="career__inner">
+      <!-- Ряд 1: Профессиональный путь + фото -->
+      <div class="row row--path">
+        <TabBlock id="career-path-title" title="Профессиональный путь" badgeW={356} overlap={28} pad="46px 23px 27px" minH={532} trailing>
+          <div class="rt">
+            <p>В маркетинг я пришла не сразу — и, кажется, именно поэтому умею смотреть на него шире одной функции.</p>
+            <p>Начинала с продаж, клиентского сервиса, работы с людьми и операционного управления. Потом были первые SMM-проекты, контент, съёмки, тексты, стратегии и самостоятельная работа с клиентами.</p>
+            <p>Со временем я прошла путь от специалиста, который делает всё руками, до руководителя: строила процессы, управляла командой и подрядчиками, работала с бюджетами, аналитикой, KPI и развитием бренда. В AceCase выросла от Head of Content до и. о. руководителя всего маркетинга.</p>
+            <p>Сейчас больше всего ценю именно этот путь: я понимаю и производство, и стратегию, и то, что происходит между красивой идеей в презентации и её реальным внедрением.</p>
+          </div>
+        </TabBlock>
+        <div class="path-photo">
+          <Photo
+            src="figma/image-6bb1b20a472a.jpg"
+            alt="Юлия Резниченко в белой рубашке и чёрных брюках у серой стены"
+            ratio="537 / 532"
+            radius={14}
+            crop={[116.9, -0.54, -31.76]}
+            sizes="(min-width: 1024px) 537px, calc(100vw - 32px)"
+            widths={[360, 720, 1080]}
+          />
+        </div>
+      </div>
+
+      <!-- Ряд 2: Обучение + фото/сертификаты -->
+      <div class="row row--study">
+        <TabBlock id="career-study-title" title="Обучение" badgeW={356} overlap={30} pad="46px 27px 18px 23px" minH={685} shift={2}>
+          <div class="rt">
+            <p>Учиться я тоже люблю системно 😁<br />За последние годы прошла обучение по SMM, контенту, личному бренду и интернет-маркетингу:</p>
+            <ul class="rt__list">
+              <li>Нетология — «Основы интернет-маркетинга», 2026</li>
+              <li>IZNUTRI EDUCATION — «Личный бренд как бизнес-система», 2024</li>
+              <li>IZNUTRI EDUCATION — «SMM нового поколения», 2023</li>
+              <li>Академия визуала Карины Каспарянц — «Контент-креатор», 2023</li>
+              <li>Licasunny — Reels, 2023</li>
+              <li>GordiSchool — SMM, 2020–2021</li>
+            </ul>
+            <p>И продолжаю учиться постоянно. Не потому, что мне нужен ещё один сертификат, а потому что мне нравится разбирать маркетинг глубже и находить новые инструменты для работы.</p>
+            <p>Сейчас прохожу ещё одно обучение по SMM, а на апрель запланировано обучение по SEO-оптимизации <strong>(Нетология, 2026–2027)</strong>.</p>
+            <p><strong>Ещё у меня есть своя библиотека прикладных книг по маркетингу, бизнесу и не только. И я её регулярно читаю :)</strong></p>
+          </div>
+        </TabBlock>
+        <div class="study-stack">
+          <Photo
+            src="figma/image-8531ce2bd9c4.png"
+            alt="Мем «Галина Сергеевна»: девушка в школьной форме с рукой у лица за столом, заваленным книгами"
+            ratio="528 / 290"
+            crop={[100, 0, -8.57]}
+            sizes="(min-width: 1024px) 528px, calc(100vw - 32px)"
+            widths={[360, 720, 1080]}
+          />
+          <div class="study-certs">
+            <Photo
+              src="figma/image-1834061c3d91.jpg"
+              alt="Сертификат GordiSchool об окончании курса SMM, 2020–2021"
+              ratio="259 / 367"
+              sizes="(min-width: 1024px) 259px, calc(50vw - 20px)"
+              widths={[320, 640]}
+            />
+            <Photo
+              src="figma/image-f91e979e88c5.png"
+              alt="Сертификат об окончании обучения, выданный Юлии Резниченко"
+              ratio="260 / 367"
+              sizes="(min-width: 1024px) 260px, calc(50vw - 20px)"
+              widths={[320, 640]}
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- «Немного гордостей»: плашка во всю ширину, текст + три фото + мем -->
+      <section class="prides" aria-labelledby="career-prides-title">
+        <h2 class="prides__badge t-body-l-bold" id="career-prides-title">Немного гордостей</h2>
+        <div class="prides__row prides__row--top">
+          <div class="prides__card t-body-l-regular">
+            <div class="rt">
+              <p>В 2024 году я заняла <strong>1-е место в «Премии визуала»</strong>.</p>
+              <p>Это было ещё в тот период, когда я много работала руками с визуалом и контентом.</p>
+              <p>Поэтому сейчас эта награда для меня — хороший символ начала пути: сначала я училась делать сильную коммуникацию сама, а потом — строить вокруг неё уже целые системы и команды.</p>
+            </div>
+          </div>
+          <div class="prides__photos">
+            <Photo
+              src="figma/image-697067252add.jpg"
+              alt="Церемония награждения: на экране за сценой имя Юлии Резниченко"
+              ratio="347 / 434"
+              sizes="(min-width: 1024px) 347px, calc(50vw - 20px)"
+              widths={[320, 640]}
+            />
+            <Photo
+              src="figma/image-5f20cb57e34e.jpg"
+              alt="Юлия Резниченко после награждения"
+              ratio="351 / 434"
+              sizes="(min-width: 1024px) 351px, calc(50vw - 20px)"
+              widths={[320, 640]}
+            />
+          </div>
+        </div>
+        <div class="prides__row prides__row--bottom">
+          <Photo
+            src="figma/image-d11672382605.jpg"
+            alt="Награда победителя премии «Академии визуала Карины Каспарянц» среди контент-креаторов"
+            ratio="476 / 484"
+            crop={[142.79, -19.74, -86.44]}
+            sizes="(min-width: 1024px) 476px, calc(100vw - 32px)"
+            widths={[360, 720, 1080]}
+          />
+          <Photo
+            src="figma/image-84f4bbd51184.png"
+            alt="Мем «сияю»: девушка в розовом халате и с полотенцем на голове говорит по телефону, подпись «да, сегодня опять блистаю»"
+            ratio="712 / 484"
+            sizes="(min-width: 1024px) 712px, calc(100vw - 32px)"
+            widths={[360, 720, 1080, 1440]}
+          />
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<style>
+  /* Раскрытие высотой: grid 0fr → 1fr (--dur-base) */
+  .career {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--dur-base) var(--ease-out);
+  }
+  .career[data-open='true'] {
+    grid-template-rows: 1fr;
+  }
+  .career__panel {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* mobile 390: поля 16, шаг между рядами 24 */
+  .career__inner {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 24px var(--gutter) 40px;
+  }
+
+  .row {
+    display: flex;
+    flex-direction: column;
+    gap: 19px;
+  }
+  .row--study {
+    gap: 20px;
+  }
+
+  .study-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .study-certs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .prides {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  .prides__badge {
+    width: fit-content;
+    padding: 12px 24px 12px 16px;
+    border-radius: var(--radius-button);
+    background: var(--accent-sage);
+    color: var(--text-body);
+  }
+  .prides__row {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .prides__row--bottom {
+    gap: 14px;
+  }
+  .prides__card {
+    padding: 40px 16px 20px;
+    border-radius: var(--radius-card);
+    background: var(--bg-surface);
+    color: var(--text-body);
+  }
+  .prides__photos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    align-items: start;
+  }
+
+  /* Абзацы: между ними пустая строка (как в макете), жирное — strong, список с маркерами */
+  .rt p + p,
+  .rt p + ul,
+  .rt ul + p {
+    margin-top: 1.4em;
+    margin-top: 1lh;
+  }
+  .rt strong {
+    font-weight: 700;
+  }
+  .rt__list {
+    list-style: disc;
+    padding-left: 24px;
+  }
+
+  /* Текст в макете заканчивается пустой строкой (на mobile она входит в высоту карточки) */
+  .prides__card {
+    padding-bottom: calc(20px + 1lh);
+  }
+
+  /* Tablet: столбец как на mobile, но фото в паре с текстом по ширине */
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .career__inner {
+      gap: 32px;
+      padding-top: 32px;
+    }
+    .row--path,
+    .row--study {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+      align-items: start;
+    }
+    .prides__row--top {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+      align-items: start;
+    }
+    .prides__row--bottom {
+      display: grid;
+      grid-template-columns: 1fr 1.5fr;
+      gap: 24px;
+      align-items: start;
+    }
+  }
+
+  /* Desktop: кадр 1440 — поля 26 / 201, ряды с шагом 15 */
+  @media (min-width: 1024px) {
+    .career__inner {
+      max-width: 1440px;
+      margin-inline: auto;
+      gap: 15px;
+      padding: 48px clamp(40px, 13.96vw, 201px) 79px 26px;
+    }
+
+    .row--path {
+      display: grid;
+      grid-template-columns: 644fr 537fr;
+      column-gap: 32px;
+      align-items: start;
+    }
+    .path-photo {
+      padding-top: 23px;
+    }
+
+    .row--study {
+      display: grid;
+      grid-template-columns: 648fr 528fr;
+      column-gap: 33px;
+      align-items: start;
+      max-width: 1209px;
+      padding-top: 44px;
+    }
+    .study-stack {
+      gap: 26px;
+      padding-top: 21px;
+    }
+    .study-certs {
+      gap: 9px;
+    }
+
+    .prides {
+      gap: 15px;
+      max-width: 1209px;
+      padding-top: 77px;
+    }
+    .prides__badge {
+      width: 100%;
+      margin-left: 2px;
+      width: calc(100% - 2px);
+      padding: 12px 16px 12px 27px;
+    }
+    .prides__row {
+      padding-left: 2px;
+    }
+    .prides__row--top {
+      display: grid;
+      grid-template-columns: 473fr 355fr 351fr;
+      column-gap: 14px;
+      align-items: start;
+      padding-top: 21px;
+    }
+    .rt__list {
+      padding-left: 27px;
+    }
+    .prides__card {
+      padding: 40px 23px 13px 18px;
+      min-height: 434px;
+    }
+    .prides__photos {
+      display: contents;
+    }
+    .prides__photos > :global(.photo:first-child) {
+      margin-left: 8px;
+    }
+    .prides__row--bottom {
+      display: grid;
+      grid-template-columns: 476fr 712fr;
+      column-gap: 19px;
+      align-items: start;
+    }
+  }
+</style>
+
+<script>
+  // Раскрытие блока «Профессиональный путь» (id="career"): кнопка «Подробнее ↗», переход /about#career,
+  // поиск по странице (beforematch). aria-expanded, --dur-base; без JS блок остаётся в DOM (hidden="until-found").
+  const wrap = document.querySelector<HTMLElement>('[data-career-reveal]');
+  const panel = document.querySelector<HTMLElement>('[data-career-panel]');
+  const toggle = document.querySelector<HTMLButtonElement>('[data-career-toggle]');
+  if (wrap && panel && toggle) {
+    let closeTimer = 0;
+    const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const scrollToPanel = () => panel.scrollIntoView({ behavior: reduce() ? 'auto' : 'smooth', block: 'start' });
+
+    const open = (scroll: boolean) => {
+      window.clearTimeout(closeTimer);
+      panel.removeAttribute('hidden');
+      void wrap.offsetHeight;
+      wrap.dataset.open = 'true';
+      toggle.setAttribute('aria-expanded', 'true');
+      if (scroll) scrollToPanel();
+    };
+    const close = () => {
+      wrap.dataset.open = 'false';
+      toggle.setAttribute('aria-expanded', 'false');
+      const d = parseFloat(getComputedStyle(wrap).transitionDuration) * 1000 || 0;
+      closeTimer = window.setTimeout(() => {
+        if (wrap.dataset.open === 'false') panel.setAttribute('hidden', 'until-found');
+      }, d + 50);
+    };
+
+    toggle.addEventListener('click', () => (toggle.getAttribute('aria-expanded') === 'true' ? close() : open(true)));
+
+    // Браузер сам раскрыл hidden="until-found" (find-in-page или #career) — синхронизируем состояние
+    panel.addEventListener('beforematch', () => {
+      window.clearTimeout(closeTimer);
+      wrap.dataset.open = 'true';
+      toggle.setAttribute('aria-expanded', 'true');
+    });
+
+    const fromHash = () => {
+      if (location.hash === '#career') open(true);
+    };
+    fromHash();
+    window.addEventListener('hashchange', fromHash);
+  }
+</script>

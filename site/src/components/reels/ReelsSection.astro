@@ -1,0 +1,98 @@
+---
+// Секция категории Reels (Figma «Section / 0N. …»): плашка-название sage + подзаголовок + сетка карточек.
+// Desktop: 5 колонок по 252, шаг 20 / 36 (блок 06 — карточки-кейсы 660×459, 2 в ряд). Tablet 768: 3 колонки, кейсы — по одной.
+// Mobile: горизонтальная карусель на категорию (scroll-snap, карточка 260, шаг 12).
+import ReelCard from './ReelCard.astro';
+import type { ReelCategory } from './reels-data';
+
+interface Props {
+  category: ReelCategory;
+}
+const { category } = Astro.props;
+const text = category.style === 'case';
+---
+
+<section class="rsec" id={category.id} aria-labelledby={`${category.id}-title`}>
+  <header class="rsec__head">
+    <h2 class="rsec__badge t-body-l-bold" id={`${category.id}-title`}>{category.name}</h2>
+    <p class="rsec__subtitle t-body-s-regular">{category.subtitle}</p>
+  </header>
+  <ul class:list={['rsec__list', { 'rsec__list--text': text }]} role="list">
+    {category.reels.map((reel) => <ReelCard reel={reel} variant={text ? 'text' : 'compact'} />)}
+  </ul>
+</section>
+
+<style>
+  .rsec {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .rsec__head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .rsec__badge {
+    max-width: 100%;
+    margin: 0;
+    padding: 10px 16px;
+    border-radius: var(--radius-button);
+    box-shadow: inset 0 0 0 1px var(--border-glass-soft);
+    background: var(--accent-sage);
+    color: var(--text-body);
+  }
+
+  .rsec__subtitle {
+    margin: 0;
+    color: var(--text-secondary);
+  }
+
+  .rsec__list {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .rsec__list::-webkit-scrollbar { display: none; }
+
+  @media (min-width: 768px) {
+    .rsec { gap: 20px; }
+    .rsec__head { gap: 10px; }
+    .rsec__badge { padding: 12px 27px; }
+
+    .rsec__list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 36px 20px;
+      overflow: visible;
+      scroll-snap-type: none;
+    }
+
+    .rsec__list--text {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .rsec__list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .rsec__list--text { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  @media (min-width: 1280px) {
+    .rsec__list { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .rsec__list--text { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>

@@ -1,0 +1,80 @@
+---
+// Каркас страницы практики (Съемки 2060:4031, Reels 2060:4167; mobile 2060:5280, 2060:5396): плашка «03 / ПРАКТИКА» + H1,
+// контент (слот), блок «Другие практики» с бенто (PracticeBento exclude=текущая практика).
+// Отступы по макету: desktop — сверху 152 (под шапкой fixed), gap 48, снизу 57; mobile — 88 / gap 24 / 40.
+import PracticeBento from '@/components/sections/PracticeBento.astro';
+
+interface Props {
+  title: string;
+  exclude: 'visual' | 'shoots' | 'reels' | 'design';
+}
+const { title, exclude } = Astro.props;
+---
+
+<div class="shell container">
+  <header class="shell__head">
+    <p class="badge t-body-l-bold">03 / ПРАКТИКА</p>
+    <h1 class="t-heading-h1">{title}</h1>
+  </header>
+
+  <div class="shell__content">
+    <slot />
+  </div>
+
+  <section class="shell__others" aria-labelledby="other-practices">
+    <h2 class="badge t-body-l-bold" id="other-practices">Другие практики</h2>
+    <PracticeBento exclude={exclude} />
+  </section>
+</div>
+
+<style>
+  .shell {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding-top: 88px;
+    padding-bottom: 40px;
+  }
+
+  .shell__head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .shell__head h1 { color: var(--text-primary); }
+
+  .shell__others {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  /* Badge (bg/badge-neutral, r13, обводка glass-soft) */
+  .badge {
+    align-self: flex-start;
+    margin: 0;
+    padding: 12px 16px;
+    border-radius: var(--radius-button);
+    box-shadow: inset 0 0 0 1px var(--border-glass-soft); /* обводка внутри, как stroke inside в Figma */
+    background: var(--bg-badge-neutral);
+    color: var(--text-body);
+  }
+
+  @media (min-width: 768px) {
+    .shell {
+      gap: 48px;
+      padding-bottom: 57px;
+    }
+
+    .shell__head { gap: 16px; }
+    .shell__others { gap: 16px; }
+    .badge { padding-inline: 27px; }
+  }
+
+  @media (min-width: 1024px) {
+    .shell { padding-top: 152px; }
+  }
+</style>

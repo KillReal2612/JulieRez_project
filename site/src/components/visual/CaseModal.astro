@@ -1,0 +1,318 @@
+---
+// Модалка кейса Визуала / Продюсирования (Figma: «Modal / Визуал / …», «Modal / Продюсирование / …», UI_SPEC §3.3).
+// Desktop: окно 1160×≤780 (поля 56/64/48/48), колонка текста 580 (свой скролл) + слайдер 420, gap 48.
+// Mobile < 768: bottom sheet (общий Modal), поля 56/16/32/16, gap 24, всё в один столбец.
+// Кейс «Магазин кроссовок» — ниже слайдера и текста блок «Награда» (скролл окна).
+// Заголовки (SEO_SPEC §2.3): на странице проекта название — H1, поля — H2; на странице «Визуал» — <p> и H3.
+import Modal from '@/components/ui/Modal.astro';
+import Img from '@/components/ui/Img.astro';
+import CaseGallery from './CaseGallery.astro';
+import StarGlass from './StarGlass.astro';
+import { modalId, projectPath, projectTitle, type Project } from './data';
+
+interface Props {
+  project: Project;
+  /** модалка открыта на странице проекта (/practice/visual/{slug}): H1 + H2 */
+  active?: boolean;
+}
+const { project, active = false } = Astro.props;
+const id = modalId(project.slug);
+const titleId = `t-${project.slug}`;
+const TitleTag = active ? 'h1' : 'p';
+const FieldTag = active ? 'h2' : 'h3';
+const { award } = project;
+---
+
+<Modal id={id} labelledby={titleId} class="visual-modal">
+  <div
+    class:list={['cm', { 'cm--award': !!award }]}
+    data-visual-modal
+    data-slug={project.slug}
+    data-tab={project.tab}
+    data-url={project.url ? projectPath(project.slug) : undefined}
+    data-page-title={project.url ? projectTitle(project) : undefined}
+  >
+    <div class="cm__body">
+      <div class="cm__content">
+        <div class="cm__title">
+          <TitleTag class="cm__badge cm__badge--sage t-body-l-bold" id={titleId}>{project.title}</TitleTag>
+          {
+            award ? (
+              <div class="cm__meta">
+                <p class="cm__badge cm__badge--award t-body-l-bold">
+                  <StarGlass size={30} class="cm__star" />
+                  <span>{award.badge}</span>
+                </p>
+                <p class="cm__badge t-body-l-bold">{project.meta}</p>
+              </div>
+            ) : (
+              <p class="cm__badge t-body-l-bold">{project.meta}</p>
+            )
+          }
+        </div>
+        <div class="cm__fields">
+          {
+            project.fields.map((f) => (
+              <div class="cm__field">
+                {f.label && <FieldTag class="cm__label t-body-l-bold">{f.label}</FieldTag>}
+                {f.list ? (
+                  <ul class="cm__text cm__text--list t-body-l-regular" style={f.gap ? `--gap:${f.gap}px` : undefined}>
+                    {f.items.map((t) => (
+                      <li>{t}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div class="cm__text t-body-l-regular" style={`--gap:${f.gap ?? 0}px`}>
+                    {f.items.map((t) => (
+                      <p>{t}</p>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))
+          }
+        </div>
+      </div>
+      <CaseGallery project={project} />
+    </div>
+    {
+      award && (
+        <section class="cm__award" aria-labelledby={`aw-${project.slug}`}>
+          <div class="cm__award-photo">
+            <Img src={award.photo} alt={`${project.title}: награда Академии визуала — 1 место в нише «Одежда и обувь»`} sizes="(min-width: 768px) 280px, 318px" widths={[320, 560, 840]} />
+          </div>
+          <div class="cm__award-text">
+            <div class="cm__award-head">
+              <span class="cm__medal" aria-hidden="true"><StarGlass size={39} variant="medal" class="cm__medal-star" /></span>
+              <h3 class="t-body-l-bold" id={`aw-${project.slug}`}>{award.title}</h3>
+            </div>
+            <p class="t-body-m-regular">{award.text}</p>
+          </div>
+        </section>
+      )
+    }
+  </div>
+</Modal>
+
+<style>
+  .cm {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    box-sizing: border-box;
+    padding: 56px 64px 48px 48px;
+    max-height: inherit;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none; /* ширина окна как в макете; у «Награды» подсказка — блок, выглядывающий снизу */
+  }
+
+  .cm::-webkit-scrollbar { display: none; }
+
+  .cm__body {
+    display: grid;
+    grid-template-columns: 580px 420px;
+    gap: 48px;
+    align-items: start;
+    min-width: 0;
+    min-height: 676px;
+  }
+
+  .cm__content {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    min-width: 0;
+    max-height: 676px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* полоса прокрутки не отъедает ширину колонки (580 как в макете); подсказка прокрутки — затемнение снизу */
+    scrollbar-width: none;
+  }
+
+  .cm__content::-webkit-scrollbar { display: none; }
+
+  .cm__content.is-scrollable:not(.is-end) {
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 40px), transparent);
+  }
+
+  .cm__title {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .cm__meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  /* Badge: sage / bg/badge-neutral, r13, обводка белый 72 % */
+  .cm__badge {
+    margin: 0;
+    padding: 12px 27px;
+    box-shadow: inset 0 0 0 1px var(--border-glass-soft);
+    border-radius: var(--radius-button);
+    background: var(--bg-badge-neutral);
+    color: var(--text-body);
+  }
+
+  .cm__badge--sage { background: var(--accent-sage); }
+
+  .cm__badge--award {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px 12px 14px;
+  }
+
+  .cm__star { flex: none; filter: drop-shadow(0 1px 3px rgb(0 0 0 / .16)); }
+
+  .cm__fields {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .cm__field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .cm__label {
+    margin: 0;
+    color: var(--text-primary);
+  }
+
+  .cm__text {
+    margin: 0;
+    color: var(--text-body);
+  }
+
+  .cm__text p + p { margin-top: var(--gap, 0px); }
+
+  .cm__text--list {
+    list-style: disc;
+    padding: 0 0 0 29px;
+  }
+
+  .cm__text--list li + li { margin-top: var(--gap, 0px); }
+
+  .cm__text--list li::marker { font-size: .9em; }
+
+  /* Block / Награда: sage 50 %, r28, фото 280×350 + текст */
+  .cm__award {
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    padding: 28px;
+    box-shadow: inset 0 0 0 1px var(--border-glass-soft);
+    border-radius: var(--radius-card);
+    background: var(--accent-sage-tint-50);
+  }
+
+  .cm__award-photo {
+    flex: none;
+    width: 280px;
+    height: 350px;
+    border-radius: var(--radius-button);
+    overflow: hidden;
+  }
+
+  .cm__award-photo :global(picture),
+  .cm__award-photo :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .cm__award-text {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .cm__award-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .cm__award-head h3 { margin: 0; color: var(--text-primary); }
+
+  .cm__award-text p { margin: 0; color: var(--text-body); }
+
+  .cm__medal {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #cfd9b5 0%, #8c9e6b 100%);
+  }
+
+  .cm__medal-star { filter: drop-shadow(0 1px 2px rgb(0 0 0 / .12)); }
+
+  /* Окно — внешнее (Modal): настройка под Figma */
+  :global(.visual-modal .modal__window) { overflow: hidden; }
+
+  /* 900–1207: колонка текста гибкая, слайдер 420 */
+  @media (max-width: 1207px) {
+    .cm { padding: 48px 40px 40px; }
+    .cm__body { grid-template-columns: minmax(0, 1fr) 420px; gap: 40px; }
+  }
+
+  /* Tablet 768–899: в один столбец, слайдер по центру под текстом */
+  @media (max-width: 899px) {
+    .cm__body { grid-template-columns: minmax(0, 1fr); gap: 32px; justify-items: center; min-height: 0; }
+    .cm__content { max-height: none; overflow: visible; width: 100%; }
+    .cm__award { flex-direction: column; align-items: stretch; }
+    .cm__award-photo { width: 100%; height: auto; aspect-ratio: 4 / 5; max-width: 420px; }
+  }
+
+  /* Mobile: sheet 390×780, поля 56/16/32/16, gap 24 */
+  @media (max-width: 767px) {
+    .cm {
+      gap: 24px;
+      padding: 56px 16px 32px;
+      max-height: none;
+      overflow: visible;
+    }
+    .cm__body { gap: 24px; min-height: 0; }
+    .cm__title { gap: 8px; }
+    .cm__meta { gap: 8px; }
+    .cm__badge { padding: 10px 16px; }
+    .cm__badge--award { gap: 4px; padding: 8px 10px 8px 8px; }
+    .cm__meta .cm__badge:not(.cm__badge--award) { padding: 8px 10px; }
+    .cm__meta .cm__badge { font-size: 15px; line-height: 20px; }
+    .cm__text p + p { margin-top: max(0px, calc(var(--gap, 0px) - 2px)); }
+    .cm__star { width: 18px; height: 18px; }
+    .cm__fields { gap: 16px; }
+    .cm__award {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 16px;
+      padding: 20px;
+    }
+    .cm__award-photo { width: 100%; max-width: none; height: auto; aspect-ratio: 318 / 398; }
+    .cm__medal { width: 48px; height: 48px; }
+    .cm__medal-star { width: 34px; height: 34px; }
+
+    :global(.visual-modal .modal__window) {
+      max-height: calc(100dvh - 64px);
+      overflow-y: auto;
+    }
+    :global(.visual-modal .modal__close) {
+      top: 8px;
+      right: 16px;
+    }
+  }
+</style>

@@ -1,0 +1,115 @@
+---
+// «Цепочка» — воронка фокуса (UI_SPEC §3.15b; Figma 2273:16254 desktop, 2273:16268 mobile).
+// Пять полос сужаются на 13 % за шаг, прозрачность белого 45 → 93 %; ниже стрелка и итог. <ol> + <p>.
+// Появление при скролле: полосы по очереди (opacity + translateY 8 px, 300 ms, шаг 80 ms), затем итог.
+const levels = ['Бизнес', 'Продукт', 'Аудитория', 'Конкуренты', 'Задача'];
+const alpha = [0.45, 0.57, 0.69, 0.81, 0.93];
+const width = [100, 87.08, 74, 61.07, 47.99]; // % от самой широкой полосы (596 / 519 / 441 / 364 / 286)
+---
+
+<div class="chain" data-chain>
+  <ol class="chain__list" role="list" aria-label="Порядок работы">
+    {
+      levels.map((name, i) => (
+        <li class="chain__level t-body-l-semi-bold" style={`--w:${width[i]}%;--a:${alpha[i]};--i:${i}`}>
+          {name}
+        </li>
+      ))
+    }
+  </ol>
+  <span class="chain__arrow t-body-l-bold" aria-hidden="true" style="--i:5">↓</span>
+  <p class="chain__final t-body-l-bold" style="--i:6">Только потом каналы и контент.</p>
+</div>
+
+<style>
+  .chain {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 100%;
+    padding: 18px 16px;
+    border-radius: var(--radius-button);
+    background: var(--accent-sage);
+    color: var(--text-primary);
+  }
+  .chain__list {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .chain__level {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--w);
+    height: 32px;
+    border-radius: var(--radius-pill);
+    background: rgb(255 255 255 / var(--a));
+    color: var(--text-primary);
+    text-align: center;
+  }
+  .chain__arrow {
+    color: var(--accent-sage-strong);
+    text-align: center;
+  }
+  .chain__final {
+    margin: 0;
+    padding: 10px 18px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-sage-strong);
+    color: var(--text-on-dark);
+    text-align: center;
+  }
+
+  @media (min-width: 768px) {
+    .chain {
+      padding: 18px 24px;
+    }
+    .chain__level {
+      height: 34px;
+    }
+  }
+
+  /* Появление при скролле: состояние «скрыто» включает скрипт (без JS и при reduced-motion всё видно сразу) */
+  @media (prefers-reduced-motion: no-preference) {
+    .chain[data-armed] :is(.chain__level, .chain__arrow, .chain__final) {
+      opacity: 0;
+      transform: translateY(8px);
+      transition:
+        opacity 300ms var(--ease-out) calc(var(--i) * 80ms),
+        transform 300ms var(--ease-out) calc(var(--i) * 80ms);
+    }
+    .chain[data-armed].is-in :is(.chain__level, .chain__arrow, .chain__final) {
+      opacity: 1;
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  const chains = document.querySelectorAll<HTMLElement>('[data-chain]');
+  if (chains.length && !matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            (e.target as HTMLElement).classList.add('is-in');
+            io.unobserve(e.target);
+          }
+        }
+      },
+      { threshold: 0.35 },
+    );
+    chains.forEach((c) => {
+      c.setAttribute('data-armed', '');
+      io.observe(c);
+    });
+  }
+</script>

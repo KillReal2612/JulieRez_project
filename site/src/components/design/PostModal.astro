@@ -1,0 +1,362 @@
+---
+// Модалка поста «как в Instagram» (UI_SPEC §3.9, Figma «Modal / Post / …»): слева медиа 640×800 (карусель: стрелки внутри,
+// точки, клик по фото — вперёд, свайп), справа ник, плашка «Дизайн команды / Мой дизайн» (AceCase), подпись 1:1, дата.
+// Desktop: стрелки по краям экрана — соседний пост клиента (jrModal.swap, URL ?post=<id>), на крайних постах стрелки нет.
+// Mobile: полноэкранный пост — шапка, медиа 390×488, подпись; ✕ в шапке.
+import Modal from '@/components/ui/Modal.astro';
+import IconButton from '@/components/ui/IconButton.astro';
+import Img from '@/components/ui/Img.astro';
+import type { PostClient } from './data';
+
+interface Props {
+  client: PostClient;
+  index: number;
+}
+const { client, index } = Astro.props;
+const post = client.posts[index];
+const id = `post-${post.id}`;
+const prevPost = client.posts[index - 1];
+const nextPost = client.posts[index + 1];
+const total = post.slides.length;
+---
+
+<Modal id={id} labelledby={`${id}-title`} class="post-modal">
+  <article
+    class="pm"
+    data-post
+    data-post-id={post.id}
+    data-count={total}
+    data-prev-id={prevPost ? `post-${prevPost.id}` : ''}
+    data-next-id={nextPost ? `post-${nextPost.id}` : ''}
+    style={`--fit: ${client.fit}`}
+  >
+    <h2 class="visually-hidden" id={`${id}-title`}>Пост {client.name} от {post.date}</h2>
+
+    <div class="pm__dialog">
+      <div class="pm__media">
+        <div class="pm__viewport" data-pm-viewport>
+          <ol class="pm__track" role="list">
+            <!-- Слайды подставляются из template при первом наведении/открытии (posts.ts): SEO_SPEC §6.4 -->
+            <template data-slides>
+            {
+              post.slides.map((src, n) => (
+                <li class="pm__slide" data-slide>
+                  <Img
+                    src={src}
+                    alt={`${client.name}: пост от ${post.date}, слайд ${n + 1} из ${total}`}
+                    sizes="(min-width: 1100px) 640px, min(100vw, 560px)"
+                    widths={[640, 1280]}
+                    class="pm__img"
+                  />
+                </li>
+              ))
+            }
+            </template>
+          </ol>
+        </div>
+        <IconButton icon="prev" label="Предыдущий слайд" class="pm__arrow pm__arrow--prev" data-pm-prev />
+        <IconButton icon="next" label="Следующий слайд" class="pm__arrow pm__arrow--next" data-pm-next />
+        <div class="pm__dots" aria-hidden="true">
+          {post.slides.map((_, n) => <span class:list={['pm__dot', { 'is-active': n === 0 }]} />)}
+        </div>
+      </div>
+
+      <div class="pm__side">
+        <header class="pm__head">
+          <Img src={client.avatar} alt="" decorative sizes="32px" widths={[64, 96]} class="pm__avatar" />
+          <span class="pm__handle t-body-s-bold">{client.handle}</span>
+          {post.tag && <span class="pm__tag glass-button t-body-s-medium">{post.tag}</span>}
+          <IconButton icon="close" label="Закрыть" class="pm__close" data-modal-close />
+        </header>
+        <div class="pm__body">
+          <p class="pm__caption t-body-s-regular"><strong class="t-body-s-bold">{client.handle}</strong>{' '}{post.text}</p>
+          <p class="pm__date t-body-s-regular">{post.date}</p>
+        </div>
+      </div>
+    </div>
+
+    {
+      prevPost && (
+        <IconButton icon="prev" label="Предыдущий пост" class="pm__nav pm__nav--prev" data-pm-nav="prev" />
+      )
+    }
+    {
+      nextPost && (
+        <IconButton icon="next" label="Следующий пост" class="pm__nav pm__nav--next" data-pm-nav="next" />
+      )
+    }
+  </article>
+</Modal>
+
+<style>
+  /* ---- окно: 1060×800 (Figma Dialog), на mobile — полноэкранный пост ---- */
+  :global(dialog.modal.post-modal .modal__window) {
+    width: min(560px, calc(100vw - 48px));
+    height: auto;
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+    border-radius: var(--radius-card);
+  }
+
+  :global(dialog.modal.post-modal .modal__grip) { display: none; }
+
+  /* ✕ и стрелки соседних постов — по краям экрана (Figma: 24 px от края) */
+  :global(dialog.modal.post-modal .modal__close) {
+    position: fixed !important;
+    top: 24px;
+    right: 24px;
+  }
+
+  .pm {
+    position: relative;
+    height: 100%;
+  }
+
+  .pm__dialog {
+    display: grid;
+    grid-template-areas: 'head' 'media' 'body';
+    grid-template-columns: minmax(0, 1fr);
+    background: var(--bg-surface);
+  }
+
+  .pm__side { display: contents; }
+
+  .pm__head {
+    grid-area: head;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 60px;
+    padding: 8px 12px 7px 16px;
+    border-bottom: 1px solid var(--bg-section-muted);
+    background: var(--bg-surface);
+  }
+
+  .pm__head :global(picture),
+  .pm__head :global(img) {
+    display: block;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--bg-badge-neutral);
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .pm__head :global(picture) {
+    flex: none;
+    border: 0;
+  }
+
+  .pm__handle {
+    margin-right: auto;
+    color: var(--text-primary);
+  }
+
+  .pm__tag {
+    --glass-fill: var(--bg-surface-glass);
+    padding: 4px 9px; /* + 1 px обводки-блика = 5/10 */
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    background:
+      linear-gradient(var(--glass-fill), var(--glass-fill)) padding-box,
+      var(--glass-rim) border-box;
+    color: var(--text-primary);
+    white-space: nowrap;
+  }
+
+  .pm__head :global(button.pm__close) { display: grid; }
+
+  /* ---- медиа ---- */
+  .pm__media {
+    grid-area: media;
+    position: relative;
+    aspect-ratio: 4 / 5;
+    background: var(--bg-viewer);
+    overflow: hidden;
+  }
+
+  .pm__viewport {
+    height: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    cursor: pointer;
+  }
+
+  .pm__viewport::-webkit-scrollbar { display: none; }
+
+  .pm__track {
+    display: flex;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pm__slide {
+    flex: 0 0 100%;
+    height: 100%;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+  }
+
+  .pm__slide :global(picture),
+  .pm__slide :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .pm__slide :global(img) {
+    object-fit: var(--fit, contain);
+    -webkit-user-drag: none;
+  }
+
+  .pm__media :global(button.pm__arrow) {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    margin-top: -24px;
+  }
+
+  .pm__media :global(button.pm__arrow--prev) { left: 16px; }
+  .pm__media :global(button.pm__arrow--next) { right: 16px; }
+
+  /* стрелки внутри карусели только на desktop/tablet; на touch — свайп и тап по фото */
+  @media (max-width: 767px) {
+    .pm__media :global(button.pm__arrow) { display: none; }
+  }
+
+  .pm__dots {
+    position: absolute;
+    bottom: 18px;
+    left: 50%;
+    z-index: 2;
+    display: flex;
+    gap: 4px;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  .pm__dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--bg-story-track);
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+
+  .pm__dot.is-active { background: var(--text-on-dark); }
+
+  /* ---- подпись ---- */
+  .pm__body {
+    grid-area: body;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px 32px;
+    background: var(--bg-surface);
+  }
+
+  .pm__caption {
+    color: var(--text-body);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .pm__date { color: var(--text-muted); }
+
+  /* ---- соседние посты (≥768): стрелки по краям экрана ---- */
+  .pm :global(button.pm__nav) {
+    position: fixed;
+    top: 50%;
+    z-index: 6;
+    margin-top: -24px;
+  }
+
+  .pm :global(button.pm__nav--prev) { left: 24px; }
+  .pm :global(button.pm__nav--next) { right: 24px; }
+
+  /* ---- desktop ≥ 1100: медиа 640 слева, колонка 420 справа ---- */
+  @media (min-width: 1100px) {
+    :global(dialog.modal.post-modal .modal__window) {
+      width: min(1060px, calc(100vw - 48px));
+      height: min(800px, calc(100dvh - 48px));
+      overflow: hidden;
+    }
+
+    .pm__dialog {
+      grid-template-areas: 'media head' 'media body';
+      grid-template-columns: minmax(0, 640fr) minmax(0, 420fr);
+      grid-template-rows: auto minmax(0, 1fr);
+      height: 100%;
+    }
+
+    .pm__side { display: contents; }
+
+    .pm__head {
+      position: static;
+      min-height: 65px;
+      padding: 16px 16px 15px;
+      gap: 12px;
+    }
+
+    .pm__head :global(button.pm__close) { display: none; }
+    .pm__tag { padding: 5px 11px; }
+
+    .pm__media {
+      aspect-ratio: auto;
+      height: 100%;
+    }
+
+    .pm__body {
+      gap: 12px;
+      padding: 16px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+  }
+
+  /* Анимация появления — на внутреннем блоке: transform на самом окне сделал бы fixed-кнопки «плавающими» */
+  @media (min-width: 768px) {
+    :global(dialog.modal.post-modal .modal__window) { transform: none; }
+
+    .pm__dialog {
+      transition: transform var(--dur-base) var(--ease-out);
+    }
+
+    :global(dialog.modal.post-modal:not(.is-visible)) .pm__dialog { transform: scale(.98); }
+    :global(dialog.modal.post-modal.is-closing) .pm__dialog { transition-duration: var(--dur-fast); }
+  }
+
+  /* ---- mobile < 768: полноэкранный пост (Figma 390×844) ---- */
+  @media (max-width: 767px) {
+    :global(dialog.modal.post-modal .modal__window) {
+      width: 100%;
+      height: 100dvh;
+      max-height: none;
+      border-radius: 0;
+    }
+
+    :global(dialog.modal.post-modal .modal__close) { display: none; }
+    .pm :global(button.pm__nav) { display: none; }
+    .pm__body { padding: 14px 16px 32px; gap: 10px; }
+  }
+
+  @media (min-width: 768px) {
+    .pm__head :global(button.pm__close) { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pm__dialog { transition: none; }
+  }
+</style>
+
+<script>
+  import { initPosts } from './posts';
+  initPosts();
+</script>

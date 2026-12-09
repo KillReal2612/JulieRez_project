@@ -1,0 +1,92 @@
+---
+// Chip / Anchor (Figma 2060:3882): стеклянная капсула, Body/S Medium, отступы 12/18, Liquid Glass/Button + блик по краю.
+// Ряд чипов — <nav> с якорями. Desktop — перенос строк, gap 12; mobile — горизонтальный скролл, gap 8.
+interface Props {
+  label: string;
+  items: { label: string; href: string }[];
+}
+const { label, items } = Astro.props;
+---
+
+<nav class="chips" aria-label={label}>
+  <ul class="chips__list" role="list">
+    {
+      items.map((it) => (
+        <li>
+          <a class="chip glass-button glass-rim t-body-s-medium" href={it.href} data-chip>
+            {it.label}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<style>
+  .chips__list {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* тень чипов не обрезается */
+    padding-block: 0 24px;
+    margin-bottom: -24px;
+  }
+
+  .chips__list::-webkit-scrollbar { display: none; }
+
+  .chip {
+    --glass-fill: var(--bg-surface-glass);
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    padding: 11px 17px; /* + обводка 1 px = 12/18 из Figma */
+    border-radius: var(--radius-pill);
+    color: var(--text-primary);
+    white-space: nowrap;
+    transition: transform var(--dur-hover) var(--ease-out), box-shadow var(--dur-hover) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .chip:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgb(0 0 0 / .08); }
+  }
+
+  .chip:active { transform: scale(.98); }
+
+  @media (min-width: 768px) {
+    .chips__list {
+      flex-wrap: wrap;
+      gap: 12px;
+      overflow: visible;
+      padding-block: 0;
+      margin-bottom: 0;
+    }
+  }
+</style>
+
+<script>
+  // Якоря внутри горизонтальной карусели (Съемки: #shoots, #product-photo) — прокручиваем ленту к карточке.
+  // Для обычных секций (Reels) срабатывает штатный переход по якорю (плавный скролл — base.css).
+  const scrollToCard = (hash: string, smooth: boolean) => {
+    const target = hash ? document.getElementById(hash.slice(1)) : null;
+    const track = target?.closest<HTMLElement>('[data-carousel-track]');
+    if (!target || !track) return false;
+    track.scrollTo({ left: target.offsetLeft, behavior: smooth ? 'smooth' : 'instant' as ScrollBehavior });
+    return true;
+  };
+
+  document.querySelectorAll<HTMLAnchorElement>('[data-chip]').forEach((chip) => {
+    chip.addEventListener('click', (e) => {
+      const hash = new URL(chip.href).hash;
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (scrollToCard(hash, !reduce)) {
+        e.preventDefault();
+        history.replaceState(null, '', hash);
+      }
+    });
+  });
+
+  if (location.hash) scrollToCard(location.hash, false);
+</script>

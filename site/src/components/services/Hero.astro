@@ -1,0 +1,283 @@
+---
+// «Чем могу помочь» — экран 2001:4 (desktop, кадр «Чем могу помочь» 9:175), 2029:2338 (mobile).
+// Асимметричная сетка из макета: фото + 4 блока «таб + карточка» с разными смещениями.
+import Img from '@/components/ui/Img.astro';
+import PlusGlyph from './PlusGlyph.astro';
+
+const blocks = [
+  {
+    key: 'research',
+    title: 'Исследовать',
+    items: ['Аудитория и сегментация', 'Конкуренты', 'SWOT', 'Сайт и пользовательский путь', 'Веб-аналитика', 'Юнит-экономика', 'Воронки', 'Точки роста'],
+  },
+  {
+    key: 'think',
+    title: 'Придумать',
+    items: [
+      'Позиционирование',
+      'УТП',
+      'Коммуникационные сообщения',
+      'Голос бренда',
+      'Визуальное направление',
+      'Контентные концепции',
+      'Прогревы и сценарии коммуникации',
+    ],
+  },
+  {
+    key: 'system',
+    title: 'Собрать в систему',
+    items: [
+      'Стратегия продвижения',
+      'SMM-стратегия',
+      'Контент-стратегия',
+      'Выбор каналов',
+      'Система показателей',
+      'Аналитика и отчётность',
+      'Роли площадок',
+      'План внедрения',
+    ],
+  },
+  {
+    key: 'launch',
+    title: 'Помочь внедрить',
+    items: [
+      'Передача стратегии команде',
+      'Приоритизация задач',
+      'Постановка требований к реализации',
+      'Контроль промежуточных результатов',
+      'Корректировка решений по данным',
+      'Сопровождение проекта',
+    ],
+  },
+];
+const [research, think, system, launch] = blocks;
+---
+
+<section class="hero container" aria-labelledby="services-title">
+  <h1 class="hero__title t-heading-h1" id="services-title">Чем могу помочь</h1>
+
+  <div class="hero__rows">
+    <div class="row row--top">
+      <div class="photo">
+        <Img
+          src="figma/image-1c5b2816d304.jpg"
+          alt="Ноутбук на рабочем столе"
+          sizes="(min-width: 1024px) 400px, (min-width: 768px) calc(100vw - 64px), calc(100vw - 32px)"
+          widths={[320, 480, 750]}
+          priority
+          class="photo__img"
+        />
+        <span class="photo__plus"><PlusGlyph /></span>
+      </div>
+      {
+        [research, think].map((b) => (
+          <section class={`block block--${b.key}`} aria-labelledby={`svc-${b.key}`}>
+            <h2 class="block__badge t-body-l-bold" id={`svc-${b.key}`}>
+              {b.title}
+            </h2>
+            <ul class="block__card t-body-l-regular" role="list">
+              {b.items.map((i) => (
+                <li>{i}</li>
+              ))}
+            </ul>
+          </section>
+        ))
+      }
+    </div>
+
+    <div class="row row--bottom">
+      {
+        [system, launch].map((b) => (
+          <section class={`block block--${b.key}`} aria-labelledby={`svc-${b.key}`}>
+            <h2 class="block__badge t-body-l-bold" id={`svc-${b.key}`}>
+              {b.title}
+            </h2>
+            <ul class="block__card t-body-l-regular" role="list">
+              {b.items.map((i) => (
+                <li>{i}</li>
+              ))}
+            </ul>
+          </section>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  /* mobile 390: заголовок на y 88, строки сразу под ним, низ 40 */
+  .hero {
+    padding-top: 88px;
+    padding-bottom: 40px;
+  }
+
+  .hero__title {
+    color: var(--text-primary);
+  }
+
+  .hero__rows {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .row {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* В макете между строками на mobile зазора нет (Row 2 начинается там, где кончается Row 1) */
+
+  .photo {
+    position: relative;
+    aspect-ratio: 400 / 287;
+    overflow: hidden;
+    border-radius: var(--radius-button);
+    background: var(--bg-surface-glass);
+  }
+
+  /* Кадрирование из Figma (фото 750×1125, показан фрагмент): ширина 132,25 %, сдвиг вверх на 118,1 % высоты рамки */
+  .photo :global(.photo__img) {
+    position: absolute;
+    left: 0;
+    top: -118.1%;
+    width: 132.25%;
+    height: auto;
+    max-width: none;
+  }
+
+  .photo__plus {
+    position: absolute;
+    left: 8px;
+    bottom: 12px;
+    line-height: 0;
+  }
+
+  .block {
+    position: relative;
+  }
+
+  .block__badge {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    white-space: nowrap;
+    padding: 12px 24px 12px 16px;
+    border-radius: var(--radius-button);
+    background: var(--accent-sage);
+    color: var(--text-body);
+  }
+
+  .block__card {
+    margin: -28px 0 0;
+    padding: 40px 16px 20px;
+    border-radius: var(--radius-card);
+    background: var(--bg-surface);
+    color: var(--text-body);
+    list-style: none;
+  }
+
+  .block__card li::before {
+    content: '— ';
+  }
+
+  /* Tablet 768–1023: фото на всю ширину, блоки 2×2 */
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .hero {
+      padding-top: 136px;
+      padding-bottom: 48px;
+    }
+    .hero__title {
+      margin-bottom: 32px;
+    }
+    .hero__rows {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+    }
+    .row {
+      display: contents;
+    }
+    .photo {
+      grid-column: 1 / -1;
+      aspect-ratio: 704 / 300;
+    }
+    .photo :global(.photo__img) {
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 82%;
+    }
+    .block__card {
+      min-height: 268px;
+    }
+  }
+
+  /* Desktop: сетка и смещения 1:1 с кадром 1440 (Row 1299 и Row 2 1283 px, зазор 26) */
+  @media (min-width: 1024px) {
+    .hero {
+      padding-top: 152px;
+      padding-bottom: 67px;
+    }
+
+    .hero__title {
+      margin-bottom: 56px;
+    }
+
+    .hero__rows {
+      display: block;
+    }
+
+    .row {
+      display: grid;
+      align-items: start;
+      column-gap: 26px;
+    }
+
+    .row--top {
+      max-width: 1299px;
+      grid-template-columns: 400fr 395fr 452fr;
+    }
+
+    .row--bottom {
+      max-width: 1283px;
+      grid-template-columns: 822fr 435fr;
+      padding-top: 19px;
+    }
+
+    .block__badge {
+      padding: 12px 16px;
+      width: var(--badge-w);
+    }
+
+    .block__card {
+      margin-top: calc(-1 * var(--overlap, 32px));
+      min-height: 268px;
+      padding: 40px 17px 0 26px;
+    }
+
+    .block--research {
+      --badge-w: 214px;
+      --overlap: 32px;
+    }
+    .block--think {
+      --badge-w: 219px;
+      --overlap: 25px;
+    }
+    .block--system {
+      --badge-w: 214px;
+      --overlap: 25px;
+    }
+    .block--launch {
+      --badge-w: 203px;
+      --overlap: 32px;
+      padding-top: 7px;
+    }
+    .block--think .block__card {
+      padding-right: 43px;
+    }
+  }
+</style>

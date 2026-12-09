@@ -1,0 +1,68 @@
+---
+// Картинка с кадрированием как в Figma (CROP: imageTransform sx/sy — доля видимой области, ox/oy — смещение).
+// Рамка (.crop) задаётся родителем: размер или aspect-ratio. Без crop — object-fit: cover (Figma FILL).
+// Картинка позиционируется внутри рамки: ширина 100%/sx, высота 100%/sy, сдвиг -ox/sx и -oy/sy.
+// Для mobile (< 768) можно задать другое кадрирование (cropMobile) — у обложек в Figma оно разное.
+import Img from '@/components/ui/Img.astro';
+import type { Crop } from './data';
+
+interface Props {
+  src: string;
+  alt: string;
+  sizes: string;
+  crop?: Crop;
+  cropMobile?: Crop;
+  priority?: boolean;
+  class?: string;
+  widths?: number[];
+}
+
+const { src, alt, sizes, crop, cropMobile, priority = false, class: cls, widths } = Astro.props;
+
+const vars: string[] = [];
+if (crop) vars.push(`--d-sx:${crop.sx}`, `--d-ox:${crop.ox}`, `--d-sy:${crop.sy}`, `--d-oy:${crop.oy}`, `--d-fit:${crop.fill === false ? 'cover' : 'fill'}`);
+if (cropMobile) vars.push(`--m-sx:${cropMobile.sx}`, `--m-ox:${cropMobile.ox}`, `--m-sy:${cropMobile.sy}`, `--m-oy:${cropMobile.oy}`, `--m-fit:${cropMobile.fill === false ? 'cover' : 'fill'}`);
+---
+
+<span class:list={['crop', cls]} style={vars.join(';') || undefined}>
+  <Img src={src} alt={alt} sizes={sizes} priority={priority} widths={widths} class="crop__img" />
+</span>
+
+<style>
+  .crop {
+    --sx: var(--d-sx, 1);
+    --ox: var(--d-ox, 0);
+    --sy: var(--d-sy, 1);
+    --oy: var(--d-oy, 0);
+    --fit: var(--d-fit, cover);
+    display: block;
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .crop :global(picture) {
+    display: contents;
+  }
+
+  .crop :global(.crop__img) {
+    position: absolute;
+    max-width: none;
+    width: calc(100% / var(--sx));
+    height: calc(100% / var(--sy));
+    left: calc(var(--ox) / var(--sx) * -100%);
+    top: calc(var(--oy) / var(--sy) * -100%);
+    object-fit: var(--fit);
+  }
+
+  @media (max-width: 767px) {
+    .crop {
+      --sx: var(--m-sx, var(--d-sx, 1));
+      --ox: var(--m-ox, var(--d-ox, 0));
+      --sy: var(--m-sy, var(--d-sy, 1));
+      --oy: var(--m-oy, var(--d-oy, 0));
+      --fit: var(--m-fit, var(--d-fit, cover));
+    }
+  }
+</style>

@@ -1,0 +1,206 @@
+---
+// Gallery / Yoliba (Figma D 2267:9580, M 2267:9752; UI_SPEC §3.13): 8 элементов — 7 фото в порядке автора + ролик VK (постер + Play).
+// Стрелки Button / Arrow по бокам, тап по левой трети — назад, по правым двум третям — вперёд, свайп (scroll-snap),
+// точки Pagination / Dots Count=8 на стеклянной плашке, при уходе со слайда видео ставится на паузу (iframe удаляется).
+import Img from '@/components/ui/Img.astro';
+import IconButton from '@/components/ui/IconButton.astro';
+import Dots from '@/components/ui/Dots.astro';
+import VkVideo from '@/components/media/VkVideo.astro';
+
+const photos = [
+  { src: 'edits-1208/yoliba/IMG_3919.JPG', alt: 'Yoliba: ожидание посылки с брендированной продукцией, кадр 1 из 8' },
+  { src: 'edits-1208/yoliba/IMG_3928.JPG', alt: 'Yoliba: распаковка подарка для команды, кадр 2 из 8' },
+  { src: 'edits-1208/yoliba/Screenshot 2026-12-08 at 22.29.21.png', alt: 'Yoliba: кадр из Reels «Когда работаешь в шарашкиной конторе», 3 из 8' },
+  { src: 'edits-1208/yoliba/Screenshot 2026-12-08 at 22.31.45.png', alt: 'Yoliba: пакет с брендированными подарками для сотрудников, 4 из 8' },
+  { src: 'edits-1208/yoliba/Screenshot 2026-12-08 at 22.33.08.png', alt: 'Yoliba: брендированный рюкзак с логотипом компании, 5 из 8' },
+  { src: 'edits-1208/yoliba/Screenshot 2026-12-08 at 22.33.57.png', alt: 'Yoliba: производство брендированной продукции, 6 из 8' },
+  { src: 'edits-1208/yoliba/Screenshot 2026-12-08 at 22.34.43.png', alt: 'Yoliba: условия сотрудничества: 5% новым клиентам и 20% агентствам, 7 из 8' },
+];
+const total = photos.length + 1;
+---
+
+<div class="yg" data-yg role="region" aria-roledescription="карусель" aria-label="Yoliba: фото и видео, 8 слайдов">
+  <div class="yg__viewport" tabindex="0" data-yg-vp>
+    <ul class="yg__track" role="list">
+      {
+        photos.map((p, i) => (
+          <li class="yg__slide" aria-roledescription="слайд" aria-label={`${i + 1} из ${total}`} data-yg-slide>
+            <Img src={p.src} alt={p.alt} sizes="(min-width: 1024px) 285px, 338px" class="yg__img" />
+          </li>
+        ))
+      }
+      <li class="yg__slide yg__slide--video" aria-roledescription="слайд" aria-label={`${total} из ${total}`} data-yg-slide>
+        <VkVideo
+          class="yg__vk lb-vk"
+          embed="https://vk.com/video_ext.php?oid=-243850647&id=456239096&hd=2"
+          poster="edits-1208/vk_096_poster.jpg"
+          title="B2B-интеграция Yoliba"
+          clipUrl="https://vk.ru/clip-243850647_456239096"
+          sizes="(min-width: 1024px) 285px, 338px"
+        />
+      </li>
+    </ul>
+  </div>
+  <IconButton icon="prev" label="Предыдущий слайд" class="yg__arrow yg__arrow--prev" data-yg-prev />
+  <IconButton icon="next" label="Следующий слайд" class="yg__arrow yg__arrow--next" data-yg-next />
+  <div class="yg__plate glass-header" aria-hidden="true">
+    <Dots count={total} label="Слайды Yoliba" />
+  </div>
+</div>
+
+<style>
+  .yg {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--radius-menu);
+    background: var(--bg-viewer);
+    isolation: isolate;
+  }
+
+  .yg__viewport {
+    width: 100%;
+    height: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .yg__viewport::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .yg__viewport {
+      scroll-behavior: smooth;
+    }
+  }
+
+  .yg__track {
+    display: flex;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .yg__slide {
+    position: relative;
+    flex: 0 0 100%;
+    height: 100%;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  .yg__slide :global(picture),
+  .yg__slide :global(.yg__img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .yg__slide :global(.yg__vk) {
+    --vk-radius: 0px;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  .yg :global(.yg__arrow) {
+    position: absolute;
+    top: 50%;
+    z-index: 3;
+    margin-top: -24px;
+  }
+
+  .yg :global(.yg__arrow--prev) {
+    left: 10px;
+  }
+
+  .yg :global(.yg__arrow--next) {
+    right: 10px;
+  }
+
+  .yg__plate {
+    --glass-fill: var(--bg-glass-header);
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    z-index: 3;
+    width: 144px;
+    height: 24px;
+    padding: 0 4px;
+    border-radius: 12px;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+</style>
+
+<script>
+  import { prefersReducedMotion } from '@/scripts/motion';
+
+  function init(root: HTMLElement) {
+    const vp = root.querySelector<HTMLElement>('[data-yg-vp]')!;
+    const slides = [...root.querySelectorAll<HTMLElement>('[data-yg-slide]')];
+    const prev = root.querySelector<HTMLButtonElement>('[data-yg-prev]')!;
+    const next = root.querySelector<HTMLButtonElement>('[data-yg-next]')!;
+    const dots = [...root.querySelectorAll<HTMLElement>('[data-dot]')];
+    let index = 0;
+
+    const update = (i: number) => {
+      if (i !== index) {
+        // ушли со слайда — видео на паузу (iframe удаляется, возврат к постеру)
+        root.dispatchEvent(new Event('vk:stop', { bubbles: true }));
+      }
+      index = i;
+      prev.disabled = i === 0;
+      next.disabled = i === slides.length - 1;
+      dots.forEach((d, n) => d.classList.toggle('is-active', n === i));
+    };
+
+    const go = (i: number) => {
+      const n = Math.max(0, Math.min(slides.length - 1, i));
+      vp.scrollTo({ left: n * vp.clientWidth, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      update(n);
+    };
+
+    prev.addEventListener('click', () => go(index - 1));
+    next.addEventListener('click', () => go(index + 1));
+
+    // тап: левая треть — назад, правые две трети — вперёд (кроме кнопки Play и плеера)
+    vp.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('[data-vk]')) return;
+      const r = vp.getBoundingClientRect();
+      go((e.clientX - r.left) / r.width < 1 / 3 ? index - 1 : index + 1);
+    });
+
+    vp.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        go(index - 1);
+      }
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        go(index + 1);
+      }
+    });
+
+    // свайп: синхронизируем индекс по положению прокрутки
+    let t = 0;
+    vp.addEventListener(
+      'scroll',
+      () => {
+        window.clearTimeout(t);
+        t = window.setTimeout(() => update(Math.round(vp.scrollLeft / vp.clientWidth)), 80);
+      },
+      { passive: true },
+    );
+
+    update(0);
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-yg]').forEach(init);
+</script>

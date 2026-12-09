@@ -1,0 +1,269 @@
+---
+// Card / Video (Figma 2273:16990): Style=Compact (блоки 01–05, «титр в кадре»), Case (блок 06 desktop), Full (блок 06 mobile).
+// Плеер — фасад VK (VkVideo): постер + Play, iframe по клику, одновременно играет один ролик (скрипт VkVideo).
+// Compact: название и плашки вклада лежат в кадре снизу на градиенте 0→62 % чёрного (45 % высоты); при запуске скрываются.
+// Case/Full: плеер + текстовый блок (плашки, название, год · проект, описание до 8/5 строк + «Читать полностью»).
+import VkVideo from '@/components/media/VkVideo.astro';
+import type { Reel } from './reels-data';
+
+interface Props {
+  reel: Reel;
+  /** compact — «титр в кадре»; text — Case (≥768) / Full (<768): видео + текст рядом/ниже */
+  variant: 'compact' | 'text';
+}
+const { reel, variant } = Astro.props;
+const text = variant === 'text';
+---
+
+<li class:list={['reel', text ? 'reel--text' : 'reel--compact']} data-reel={reel.num}>
+  <VkVideo
+    class="reel__player"
+    embed={reel.embed}
+    poster={reel.poster}
+    title={reel.title}
+    clipUrl={reel.url}
+    sizes={text ? '(min-width: 768px) 240px, 260px' : '(min-width: 1280px) 252px, (min-width: 768px) 221px, 260px'}
+  >
+    {text ? null : <div class="reel__shade" aria-hidden="true" />}
+    <span class="reel__dur glass-button t-body-s-medium"><span class="visually-hidden">Длительность </span><time datetime={reel.isoDur}>{reel.dur}</time></span>
+    {
+      !text && (
+        <div class="reel__caption">
+          {reel.year && <p class="reel__year t-body-s-medium">{reel.year}</p>}
+          <h3 class="reel__title t-body-l-semi-bold">{reel.title}</h3>
+          <ul class="reel__badges" role="list" aria-label="Мой вклад">
+            {reel.badges.map((b) => <li class="reel__badge glass-button t-body-s-medium">{b}</li>)}
+          </ul>
+        </div>
+      )
+    }
+  </VkVideo>
+
+  {
+    text && (
+      <div class="reel__body">
+        <ul class="reel__tags" role="list" aria-label="Мой вклад">
+          {reel.badges.map((b) => <li class="reel__tag t-body-s-regular">{b}</li>)}
+        </ul>
+        <h3 class="reel__title reel__title--dark t-body-l-bold">{reel.title}</h3>
+        <p class="reel__meta t-body-s-medium">
+          {reel.year && <span>{reel.year}</span>}
+          {reel.year && <span aria-hidden="true">·</span>}
+          <span>{reel.project}</span>
+        </p>
+        <div class="reel__descwrap" data-desc>
+          <p class="reel__desc t-body-s-regular">
+            {reel.descHidden && <span class="visually-hidden">{reel.descHidden} </span>}
+            {reel.desc}
+          </p>
+          <button type="button" class="reel__more t-body-s-medium" aria-expanded="false" hidden data-more>
+            Читать полностью
+          </button>
+        </div>
+      </div>
+    )
+  }
+</li>
+
+<style>
+  .reel {
+    position: relative; /* visually-hidden внутри карточки не должен вылезать за область скролла */
+    --vk-radius: var(--radius-card);
+    flex: 0 0 260px;
+    min-width: 0;
+    scroll-snap-align: start;
+  }
+
+  /* Button / Play: 56 (mobile) / 60 (desktop), значок 18×22 */
+  .reel :global(.vk .vk__play) {
+    width: 56px;
+    height: 56px;
+    margin: -28px 0 0 -28px;
+  }
+
+  .reel :global(.vk .vk__play svg) {
+    width: 37px;
+    height: 37px;
+    overflow: visible;
+  }
+
+  .reel__dur {
+    --glass-fill: var(--bg-surface-glass);
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    color: var(--text-primary);
+    pointer-events: none;
+  }
+
+  /* ───── Compact: титр в кадре ───── */
+  .reel__shade {
+    position: absolute;
+    inset: auto 0 0;
+    height: 45%;
+    background: linear-gradient(180deg, rgb(0 0 0 / 0), rgb(0 0 0 / .62));
+    pointer-events: none;
+  }
+
+  .reel__caption {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 0 12px 12px;
+    pointer-events: none;
+  }
+
+  .reel__year {
+    margin: 0;
+    color: var(--text-on-dark);
+    opacity: .8;
+  }
+
+  .reel__title {
+    margin: 0;
+    color: var(--text-on-dark);
+  }
+
+  .reel__title--dark { color: var(--text-primary); }
+
+  .reel__badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+  }
+
+  .reel__badge {
+    --glass-fill: var(--bg-surface-glass);
+    padding: 4px 9px;
+    border: 1px solid var(--border-glass);
+    border-radius: var(--radius-pill);
+    color: var(--text-primary);
+  }
+
+  /* ───── Text: Full (mobile) / Case (≥768) ───── */
+  .reel--text {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-self: flex-start;
+  }
+
+  .reel__body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 4px;
+  }
+
+  .reel__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+  }
+
+  .reel__tag {
+    padding: 5px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-badge-neutral);
+    color: var(--text-primary);
+  }
+
+  .reel__meta {
+    display: flex;
+    gap: 6px;
+    margin: 0;
+    color: var(--text-muted);
+  }
+
+  .reel__desc {
+    width: 100%;
+    margin: 0;
+    color: var(--text-body);
+    white-space: pre-line;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
+    line-clamp: 5;
+    overflow: hidden;
+    transition: max-height var(--dur-base) var(--ease-out);
+  }
+
+  .reel__desc.is-open {
+    display: block;
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
+  }
+
+  .reel__descwrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .reel__more {
+    padding: 0;
+    color: var(--accent-sage-strong);
+    text-align: left;
+  }
+
+  .reel__more:hover { text-decoration: underline; }
+
+  @media (min-width: 768px) {
+    .reel {
+      flex-basis: auto;
+    }
+
+    .reel :global(.vk .vk__play) {
+      width: 60px;
+      height: 60px;
+      margin: -30px 0 0 -30px;
+    }
+
+    .reel :global(.vk .vk__play svg) {
+      width: 39px;
+      height: 39px;
+    }
+
+    .reel__caption { padding: 0 14px 14px; }
+    .reel__badge { padding-block: 4px; }
+    .reel__tag { padding: 6px 12px; }
+
+    /* Case: белая карточка, слева видео 240×427, справа текст (Figma 2273:17993, 660×459) */
+    .reel--text {
+      flex-direction: row;
+      gap: 24px;
+      padding: 16px 24px 16px 16px;
+      border-radius: var(--radius-card);
+      background: var(--bg-surface);
+    }
+
+    .reel--text :global(.reel__player) {
+      flex: none;
+      width: 240px;
+    }
+
+    .reel__body {
+      flex: 1;
+      gap: 12px;
+      min-width: 0;
+      padding: 8px 0;
+    }
+
+    .reel__desc {
+      -webkit-line-clamp: 8;
+      line-clamp: 8;
+    }
+
+    .reel__descwrap { gap: 12px; }
+  }
+</style>

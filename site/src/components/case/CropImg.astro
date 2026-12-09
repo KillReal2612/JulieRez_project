@@ -1,0 +1,50 @@
+---
+// Картинка кейса «1 в 1» из Figma: FILL (cover по центру) или CROP (область исходника по imageTransform).
+// crop = [a, d, tx, ty] — доли исходника по ширине/высоте и смещение (как в Figma).
+// Размеры: либо strip (width/height из --w/--h и масштаба --u внутри <Strip>), либо ширина 100% + aspect-ratio w/h.
+import Img from '@/components/ui/Img.astro';
+
+interface Props {
+  /** путь от assets/ */
+  src: string;
+  alt: string;
+  /** размер прямоугольника в макете (desktop, px) */
+  w: number;
+  h: number;
+  crop?: [number, number, number, number];
+  /** другая обрезка на ширине < 1024 (у e8fb… в макете mobile отличается): crop или 'fill' */
+  cropM?: [number, number, number, number] | 'fill';
+  /** object-position для FILL */
+  pos?: string;
+  /** радиус в макете, px (по умолчанию 13) */
+  r?: number;
+  sizes?: string;
+  priority?: boolean;
+  /** внутри <Strip>: размер из --w/--h × --u */
+  strip?: boolean;
+  class?: string;
+  decorative?: boolean;
+  /** размер на mobile (< 900 для strip, < 1024 для обычных), если в макете mobile пропорции другие */
+  mw?: number;
+  mh?: number;
+  style?: string;
+}
+const { src, alt, w, h, crop, cropM, pos, r = 13, sizes, priority = false, strip = false, class: cls, decorative = false, mw, mh, style: extra = '' } = Astro.props;
+
+const pct = (v: number) => `${+(v * 100).toFixed(4)}%`;
+const vars = (c: [number, number, number, number], p: string) => {
+  const [a, d, tx, ty] = c;
+  return `--${p}w:${pct(1 / a)};--${p}h:${pct(1 / d)};--${p}l:${pct(-tx / a)};--${p}t:${pct(-ty / d)};`;
+};
+let style = `--w:${w};--h:${h};--ar:${w} / ${h};--r:${r};${extra};`;
+if (crop) style += vars(crop, 'c');
+if (Array.isArray(cropM)) style += vars(cropM, 'm');
+if (pos) style += `--pos:${pos};`;
+if (mw && mh) style += `--ww:${mw};--hh:${mh};--arm:${mw} / ${mh};`;
+const mode = crop ? 'crop' : 'fill';
+const imgSizes = sizes ?? `(min-width: 1024px) ${w}px, ${Math.round(w * 0.8)}px`;
+---
+
+<div class:list={['cimg', `cimg--${mode}`, { 'cimg--s': strip, 'cimg--m-fill': cropM === 'fill', 'cimg--m-crop': Array.isArray(cropM) }, cls]} style={style}>
+  <Img src={src} alt={alt} sizes={imgSizes} priority={priority} class="cimg__img" decorative={decorative} />
+</div>

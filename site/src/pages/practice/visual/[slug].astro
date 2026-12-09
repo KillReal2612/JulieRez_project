@@ -1,15 +1,13 @@
 ---
-// ЗАГОТОВКА: /practice/visual/{slug} — страница «Визуал» с открытой модалкой проекта (SEO_SPEC §1.2).
-import BaseLayout from '@/layouts/BaseLayout.astro';
+// /practice/visual/{slug} — страница «Визуал» с открытой модалкой проекта (SEO_SPEC §1.2):
+// H1 = название проекта, «Визуал» — <p>; клик/закрытие/«назад» — components/visual/nav.ts.
+import VisualPage from '@/components/visual/VisualPage.astro';
+import { URL_PROJECTS } from '@/components/visual/data';
 
 export function getStaticPaths() {
-  return ['le-mondo-delif', 'web-designer', 'seller-wb', 'digital-agency', 'sneakers', 'glinka'].map((slug) => ({ params: { slug } }));
+  return URL_PROJECTS.map((p) => ({ params: { slug: p.slug } }));
 }
 const { slug } = Astro.params;
 ---
 
-<BaseLayout title={`${slug} — Визуал — Юлия Резниченко`}>
-  <section class="container" style="padding-block: 160px 80px">
-    <h1 class="t-heading-h1">{slug}</h1>
-  </section>
-</BaseLayout>
+<VisualPage slug={slug} />

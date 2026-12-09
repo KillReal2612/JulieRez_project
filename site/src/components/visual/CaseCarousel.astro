@@ -1,0 +1,110 @@
+---
+// Карусель карточек Case Cover (UI_SPEC §3.5). Desktop ≥ 1024: карточки 317, gap 24, ряд clip 1340, стрелки — в полях
+// страницы (x −49 / +1341, y 241); на краях disabled; если все карточки помещаются — стрелок нет.
+// Tablet/Mobile: свайп (scroll-snap), карточки 317 / 260, gap 12; Dots — в зазоре под каруселью (24 px, как gap макета).
+import IconButton from '@/components/ui/IconButton.astro';
+import Dots from '@/components/ui/Dots.astro';
+import CaseCard from './CaseCard.astro';
+import type { Project } from './data';
+
+interface Props {
+  projects: Project[];
+  label: string;
+  /** первая карточка — LCP: eager */
+  priorityFirst?: boolean;
+}
+const { projects, label, priorityFirst = false } = Astro.props;
+---
+
+<div class="vcar" data-carousel data-vcar>
+  <IconButton icon="prev" label="Назад" class="vcar__arrow vcar__arrow--prev" data-carousel-prev />
+  <ul class="vcar__track" role="list" aria-label={label} data-carousel-track>
+    {
+      projects.map((p, i) => (
+        <li class="vcar__item">
+          <CaseCard project={p} priority={priorityFirst && i === 0} />
+        </li>
+      ))
+    }
+  </ul>
+  <IconButton icon="next" label="Вперёд" class="vcar__arrow vcar__arrow--next" data-carousel-next />
+  <Dots class="vcar__dots" count={projects.length} label="Позиция в карусели" />
+</div>
+
+<style>
+  .vcar {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vcar__track {
+    display: flex;
+    gap: 24px;
+    margin: -24px 0;
+    padding: 24px 0;
+    list-style: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .vcar__track::-webkit-scrollbar { display: none; }
+
+  .vcar__item {
+    flex: none;
+    width: 317px;
+    scroll-snap-align: start;
+  }
+
+  /* стрелки в полях страницы */
+  :global(.vcar__arrow) {
+    position: absolute !important;
+    top: 241px;
+    z-index: 2;
+  }
+  :global(.vcar__arrow--prev) { left: -49px; }
+  :global(.vcar__arrow--next) { right: -49px; }
+
+  .vcar :global(.vcar__dots) {
+    display: none !important;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+  }
+
+  /* все карточки помещаются — стрелки и точки не нужны */
+  .vcar[data-static] :global(.vcar__arrow),
+  .vcar[data-static] :global(.vcar__dots) { display: none !important; }
+
+  @media (max-width: 1023px) {
+    :global(.vcar__arrow) { display: none !important; }
+    .vcar__track { gap: 12px; }
+    .vcar :global(.vcar__dots) { display: flex !important; }
+  }
+
+  @media (max-width: 767px) {
+    .vcar__item { width: 260px; }
+  }
+</style>
+
+<script>
+  import { initCarousels } from '@/scripts/gallery';
+
+  initCarousels();
+
+  // data-static — когда карточки помещаются в ряд (вкладка «Продюсирование»): убираем стрелки/точки
+  document.querySelectorAll<HTMLElement>('[data-vcar]').forEach((root) => {
+    const track = root.querySelector<HTMLElement>('[data-carousel-track]');
+    if (!track) return;
+    const check = () => {
+      if (!track.clientWidth) return; // вкладка скрыта
+      root.toggleAttribute('data-static', track.scrollWidth <= track.clientWidth + 2);
+    };
+    new ResizeObserver(check).observe(track);
+    check();
+  });
+</script>

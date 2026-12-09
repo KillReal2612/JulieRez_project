@@ -1,0 +1,221 @@
+---
+// Главная → «Когда ко мне приходят» (Figma 9:133 desktop, 2029:2125 mobile). SEO_SPEC §2.3: H2 + 6 <li>.
+// desktop ≥ 1360: белая стеклянная панель 988 + фото 347 (gap 29), блок шире контейнера как в макете (x 33–1397);
+// tablet: карточки в 2 колонки, фото под панелью; mobile: карточки столбиком, фото 358×420.
+import Img from '@/components/ui/Img.astro';
+import HomeButton from './HomeButton.astro';
+import { ROUTES } from '@/data/site';
+
+// lead — жирное начало, rest — обычный текст (разрыв строки после lead — как в макете)
+const pains = [
+  { lead: 'Запускаем бренд с нуля.', rest: 'Есть хороший продукт, но ещё нет понятной системы: кому, что, где и зачем говорить.', cls: 'a' },
+  {
+    lead: 'Есть сильный продукт, но его ценность не получается нормально объяснить.',
+    rest: 'Вы классные, а никто этого не замечает? Вопрос часто не в продукте, а в том, как вы доносите его смыслы.',
+    cls: 'b',
+  },
+  {
+    lead: 'Что-то уже делаем, но сами не очень понимаем зачем.',
+    rest: 'Контент выходит, площадки ведутся, деньги тратятся — общей логики нет.',
+    cls: 'c',
+  },
+  {
+    lead: 'Бренд вырос, а коммуникация за ним не успела.',
+    rest: 'Продукт и цена уже на одном уровне, а выглядит и разговаривает бренд как школьник.',
+    cls: 'd',
+  },
+  { lead: 'Соцсети есть. Результат от них — загадка.', rest: 'Непонятно, какие показатели важны, что работает и как это связано с бизнесом.', cls: 'e' },
+  {
+    lead: 'Нужно решить одну конкретную задачу.',
+    rest: 'Если пока непонятно какую – это база, найдем вместе, что именно не так и где решение.',
+    cls: 'f',
+  },
+];
+---
+
+<section class="pains" aria-labelledby="pains-title">
+  <div class="container">
+    <div class="pains__row">
+      <div class="pains__panel">
+        <h2 id="pains-title" class="pains__title t-heading-h1">Когда ко мне<br class="br-m" /> приходят:</h2>
+        <ul class="pains__list" role="list">
+          {
+            pains.map((p) => (
+              <li class={`pain pain--${p.cls}`}>
+                <p class="t-body-l-regular">
+                  <strong class="t-body-l-bold">{p.lead}</strong>
+                  <br />
+                  {p.rest}
+                </p>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div class="pains__photo">
+        <Img
+          src="figma/image-36b2c16cf884.jpg"
+          alt="Руки с ноутбуком и телефоном: рабочий процесс"
+          sizes="(min-width: 1440px) 529px, (min-width: 1024px) 37vw, (min-width: 768px) 92vw, calc(100vw - 32px)"
+          widths={[640, 960, 1200]}
+        />
+      </div>
+    </div>
+    <div class="pains__more">
+      <HomeButton href={ROUTES.services} kind="solid" size="m">Чем могу помочь ↗</HomeButton>
+    </div>
+  </div>
+</section>
+
+<style>
+  .pains {
+    container-type: inline-size;
+    padding-top: 24px;
+    padding-bottom: 40px;
+  }
+
+  /* ===== mobile (< 768) ===== */
+  .pains__row {
+    display: grid;
+    gap: 17px;
+  }
+  .pains__panel {
+    padding: 16px;
+    border-radius: var(--radius-button);
+    background: var(--bg-surface-glass);
+  }
+  .pains__title {
+    color: var(--text-primary);
+    margin-bottom: 12px;
+  }
+  .pains__list {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+  }
+  .pain {
+    padding: 14px 16px 16px;
+    border-radius: var(--radius-button);
+    background: var(--accent-sage);
+    color: var(--text-body);
+  }
+  .pain p {
+    margin: 0;
+  }
+  .pains__photo {
+    position: relative;
+    height: 420px;
+    overflow: hidden;
+    border-radius: var(--radius-button);
+    background: var(--bg-surface-glass);
+  }
+  .pains__photo :global(img) {
+    position: absolute;
+    left: 0;
+    top: -28px;
+    width: 100%;
+    height: calc(100% + 57px);
+    max-width: none;
+    object-fit: cover;
+  }
+  .pains__more {
+    margin-top: 24px;
+  }
+  .br-m {
+    display: inline;
+  }
+
+  /* ===== tablet (768–1359) ===== */
+  @media (min-width: 768px) {
+    .br-m {
+      display: none;
+    }
+    .pains {
+      padding-top: 24px;
+      padding-bottom: 56px;
+    }
+    .pains__panel {
+      padding: 24px;
+    }
+    .pains__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .pains__photo {
+      height: auto;
+      aspect-ratio: 704 / 380;
+    }
+    .pains__photo :global(img) {
+      top: 0;
+      height: 100%;
+    }
+  }
+
+  /* ===== desktop (≥ 1360): Когда ко мне приходят 1440×776 ===== */
+  @media (min-width: 1360px) {
+    .pains .container {
+      --u: calc(min(100cqw, 1440px) / 1440);
+    }
+    .pains {
+      padding-top: 19px;
+      padding-bottom: 0;
+    }
+    .pains__row {
+      grid-template-columns: calc(988 * var(--u)) calc(347 * var(--u));
+      gap: 0 calc(29 * var(--u));
+      width: calc(1364 * var(--u));
+      margin-left: calc(-17 * var(--u));
+      align-items: stretch;
+    }
+    .pains__panel {
+      padding: 17px calc(44 * var(--u)) 58px 17px;
+    }
+    .pains__title {
+      margin-bottom: 26px;
+    }
+    .pains__list {
+      grid-template-columns: repeat(2, calc(450 * var(--u)));
+      column-gap: calc(27 * var(--u));
+      row-gap: 23px;
+      align-items: stretch;
+    }
+    .pain {
+      padding: 12px 0 12px 16px;
+      overflow: visible;
+    }
+    .pain p {
+      width: calc(449 * var(--u));
+    }
+    .pain--c {
+      min-height: 161px;
+    }
+    .pain--d p {
+      width: calc(366 * var(--u));
+    }
+    .pain--f p {
+      width: calc(419 * var(--u));
+    }
+    .pains__photo {
+      height: auto;
+      aspect-ratio: auto;
+      min-height: 100%;
+    }
+    .pains__photo :global(img) {
+      left: calc(-182 * var(--u));
+      top: calc(-12 * var(--u));
+      width: calc(529 * var(--u));
+      height: calc(100% + 50 * var(--u));
+      object-position: 100% 24%;
+      aspect-ratio: auto;
+    }
+    .pains__more {
+      width: calc(988 * var(--u));
+      margin-top: 54px;
+      margin-left: calc(-17 * var(--u));
+      display: flex;
+      justify-content: flex-end;
+      box-sizing: content-box;
+      padding-left: 0;
+    }
+  }
+</style>

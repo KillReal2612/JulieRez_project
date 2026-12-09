@@ -1,0 +1,25 @@
+---
+// Шапка кейса: sage-плашка с названием (Heading/H1) слева и лидом справа, период под ней (Figma: Overlay / Title).
+// H1 = лид + название (SEO_SPEC §2.3). Desktop: название наезжает на плашку (x 19), лид начинается с x 281;
+// mobile: название → период → плашка-лид.
+interface Props {
+  lead: string;
+  title: string;
+  from: string;
+  to: string;
+  fromIso: string;
+  toIso: string;
+  /** правый отступ плашки на desktop (23 / 9 / 26 у B2B / B2C / ЛБ), px */
+  rp?: number;
+  class?: string;
+}
+const { lead, title, from, to, fromIso, toIso, rp = 23, class: cls } = Astro.props;
+---
+
+<header class:list={['cs-head', cls]} style={`--rp:${rp}px`}>
+  <h1 class="cs-head__h1">
+    <span class="cs-head__lead t-body-l-bold">{lead}</span>
+    <span class="cs-head__title t-heading-h1">{title}</span>
+  </h1>
+  <p class="cs-head__period t-body-l-italic"><time datetime={fromIso}>{from}</time> - <time datetime={toIso}>{to}</time></p>
+</header>

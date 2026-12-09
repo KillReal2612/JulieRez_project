@@ -1,0 +1,198 @@
+---
+// Страница «Визуал» (Figma: вкладка «Визуальные концепции» 2050:3343 / 2050:3633, «Продюсирование съёмок» 2118:18598 / 2118:18825).
+// Одна разметка для /practice/visual и /practice/visual/{slug} (SEO_SPEC §1.2): на странице проекта — тот же экран с открытой
+// модалкой, H1 = название проекта, «Визуал» — <p>. Мета и JSON-LD — SEO_SPEC §2.2, §3.5, §3.6.
+import { getImage } from 'astro:assets';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PracticeBento from '@/components/sections/PracticeBento.astro';
+import { loadImage } from '@/lib/images';
+import { ROUTES, SITE_URL } from '@/data/site';
+import VisualTabs from './VisualTabs.astro';
+import CaseCarousel from './CaseCarousel.astro';
+import CaseModal from './CaseModal.astro';
+import { ALL_PROJECTS, CONCEPTS, PRODUCING, URL_PROJECTS, projectTitle, projectUrl } from './data';
+
+interface Props {
+  /** slug открытого проекта (страница /practice/visual/{slug}) */
+  slug?: string;
+}
+const { slug } = Astro.props;
+const project = slug ? ALL_PROJECTS.find((p) => p.slug === slug && p.url) : undefined;
+if (slug && !project) throw new Error(`Визуал: нет проекта со страницей ${slug}`);
+
+const LIST_TITLE = 'Визуал для соцсетей: оформление ленты — кейсы | Юлия Резниченко';
+const LIST_DESCRIPTION =
+  'Визуал ленты для бренда одежды, веб-дизайнера, селлера WB, digital-агентства, магазина кроссовок и гончарной мастерской: задачи, решения, до и после.';
+
+const title = project ? projectTitle(project) : LIST_TITLE;
+const description = project?.seoDescription ?? LIST_DESCRIPTION;
+
+/** абсолютный URL оптимизированной картинки (для og:image и JSON-LD) */
+async function imageUrl(file: string, width = 1200) {
+  const meta = await loadImage(file);
+  const img = await getImage({ src: meta, format: 'jpg', width: Math.min(width, meta.width) });
+  return new URL(img.src, SITE_URL).href;
+}
+
+const ogImage = await imageUrl((project ?? CONCEPTS[0]).cover.file);
+
+const PERSON = { '@id': `${SITE_URL}/#person` };
+const breadcrumbs = [
+  { name: 'Главная', item: `${SITE_URL}/` },
+  { name: 'Как я работаю', item: `${SITE_URL}${ROUTES.approach}` },
+  { name: 'Визуал', item: `${SITE_URL}${ROUTES.visual}` },
+  ...(project ? [{ name: project.title, item: projectUrl(project.slug) }] : []),
+].map((b, i) => ({ '@type': 'ListItem', position: i + 1, name: b.name, item: b.item }));
+
+let graph: Record<string, unknown>[];
+if (project) {
+  const images = await Promise.all(project.slides.slice(0, 3).map((s) => imageUrl(s.file, 1290)));
+  graph = [
+    {
+      '@type': 'CreativeWork',
+      '@id': `${projectUrl(project.slug)}#work`,
+      name: project.title,
+      genre: 'Визуал ленты в соцсетях',
+      creator: PERSON,
+      description: project.jsonLdDescription,
+      image: images,
+      isPartOf: { '@id': `${SITE_URL}${ROUTES.visual}#webpage` },
+    },
+    { '@type': 'BreadcrumbList', itemListElement: breadcrumbs },
+  ];
+} else {
+  graph = [
+    {
+      '@type': 'CollectionPage',
+      '@id': `${SITE_URL}${ROUTES.visual}#webpage`,
+      url: `${SITE_URL}${ROUTES.visual}`,
+      name: 'Визуал',
+      isPartOf: { '@id': `${SITE_URL}/#website` },
+      author: PERSON,
+      hasPart: URL_PROJECTS.map((p) => ({ '@type': 'CreativeWork', name: p.title, url: projectUrl(p.slug) })),
+    },
+    { '@type': 'BreadcrumbList', itemListElement: breadcrumbs },
+  ];
+}
+const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph });
+
+const TABS = [
+  { key: 'concepts' as const, label: 'Визуальные концепции' },
+  { key: 'producing' as const, label: 'Продюсирование съёмок' },
+];
+const Heading = project ? 'p' : 'h1';
+---
+
+<BaseLayout title={title} description={description} ogType={project ? 'article' : 'website'} ogImage={ogImage}>
+  <script type="application/ld+json" slot="head" set:html={jsonLd} />
+
+  <div class="vis container" data-visual-root data-list-title={LIST_TITLE} data-active-slug={slug}>
+    <div class="vis__head">
+      <p class="vis__badge t-body-l-bold">03 / ПРАКТИКА</p>
+      <Heading class="vis__title t-heading-h1">Визуал</Heading>
+    </div>
+
+    <VisualTabs tabs={TABS} />
+
+    <div class="vis__panels">
+      <div class="vis__panel" id="panel-concepts" role="tabpanel" aria-labelledby="tab-concepts" data-panel="concepts">
+        <CaseCarousel projects={CONCEPTS} label="Визуальные концепции" priorityFirst />
+      </div>
+      <div class="vis__panel" id="panel-producing" role="tabpanel" aria-labelledby="tab-producing" data-panel="producing" hidden>
+        <CaseCarousel projects={PRODUCING} label="Продюсирование съёмок" />
+      </div>
+    </div>
+    <!-- вкладка из ?tab=producing выставляется до первой отрисовки, без мигания -->
+    <script is:inline>
+      if (new URLSearchParams(location.search).get('tab') === 'producing') {
+        document.querySelectorAll('[role=tab]').forEach(function (t) {
+          var on = t.getAttribute('data-tab') === 'producing';
+          t.setAttribute('aria-selected', String(on));
+          t.tabIndex = on ? 0 : -1;
+        });
+        document.querySelectorAll('[data-panel]').forEach(function (p) {
+          p.hidden = p.getAttribute('data-panel') !== 'producing';
+        });
+      }
+    </script>
+
+    <section class="vis__other" aria-labelledby="other-practices">
+      <h2 class="vis__badge t-body-l-bold" id="other-practices">Другие практики</h2>
+      <PracticeBento exclude="visual" />
+    </section>
+  </div>
+
+  {ALL_PROJECTS.map((p) => <CaseModal project={p} active={p.slug === slug} />)}
+
+  <script>
+    import { initVisualTabs, initVisualNav } from './nav';
+    initVisualTabs();
+    initVisualNav(document.querySelector<HTMLElement>('[data-visual-root]')?.dataset.activeSlug);
+  </script>
+</BaseLayout>
+
+<style>
+  .vis {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 24px;
+    padding-top: 88px;
+    padding-bottom: 40px;
+  }
+
+  .vis__head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  /* Badge / 03 / ПРАКТИКА, Badge / Другие практики: bg/badge-neutral, r13, обводка белый 72 % */
+  .vis__badge {
+    margin: 0;
+    padding: 12px 16px;
+    box-shadow: inset 0 0 0 1px var(--border-glass-soft);
+    border-radius: var(--radius-button);
+    background: var(--bg-badge-neutral);
+    color: var(--text-body);
+  }
+
+  .vis__title {
+    margin: 0;
+    color: var(--text-primary);
+  }
+
+  .vis__panels,
+  .vis__panel,
+  .vis__other {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .vis__panel {
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+
+  .vis__other {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .vis__other .vis__badge { align-self: flex-start; }
+
+  @media (min-width: 768px) {
+    .vis { gap: 48px; }
+    .vis__head { gap: 16px; }
+    .vis__badge { padding-inline: 27px; }
+    .vis__other { gap: 16px; }
+  }
+
+  @media (min-width: 1024px) {
+    .vis {
+      padding-top: 152px;
+      padding-bottom: 57px;
+    }
+  }
+</style>

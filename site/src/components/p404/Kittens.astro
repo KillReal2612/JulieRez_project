@@ -1,0 +1,130 @@
+---
+// 4 кадра с котятами (SEO_SPEC §1.5, UI_SPEC §3.13): стопка <img>, смена каждые 2,5 с, cross-fade 0,6 с, по кругу.
+// Без JS и при prefers-reduced-motion показывается кадр 1. Кадр подгоняется object-position (desktop / mobile) из SEO_SPEC.
+import Img from '@/components/ui/Img.astro';
+
+const frames = [
+  { src: '404/kitten-1.png', alt: 'Котёнок в шарфе выглядывает из шкафа, надпись «Тут её нет…»', d: '18% 50%', m: '21% 50%' },
+  { src: '404/kitten-2.png', alt: 'Котёнок рядом со стаканом фиолетового напитка, надпись «И здесь нет…»', d: '88% 50%', m: '90% 50%' },
+  { src: '404/kitten-3.png', alt: 'Котёнок смотрит вверх, надпись «Пусто…»', d: '80% 50%', m: '70% 50%' },
+  { src: '404/kitten-4.png', alt: 'Котёнок зажмурился, надпись «Никого…»', d: '92% 50%', m: '94% 50%' },
+];
+---
+
+<div class="kittens" data-kittens>
+  {
+    frames.map((f, i) => (
+      <div class:list={['kittens__frame', { 'is-active': i === 0 }]} style={`--pd:${f.d};--pm:${f.m}`} aria-hidden={i === 0 ? undefined : 'true'} data-frame>
+        <Img
+          src={f.src}
+          alt={f.alt}
+          sizes="(min-width: 1024px) 680px, (min-width: 768px) calc(100vw - 64px), calc(100vw - 32px)"
+          widths={[640, 960, 1290]}
+          priority={i === 0}
+          class="kittens__img"
+        />
+      </div>
+    ))
+  }
+</div>
+
+<style>
+  .kittens {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    background: var(--bg-glass-neutral);
+    isolation: isolate;
+  }
+
+  .kittens__frame {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 600ms var(--ease-in-out);
+  }
+
+  .kittens__frame.is-active {
+    opacity: 1;
+  }
+
+  .kittens__frame :global(picture) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .kittens__frame :global(.kittens__img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--pm);
+  }
+
+  @media (min-width: 1024px) {
+    .kittens__frame :global(.kittens__img) {
+      object-position: var(--pd);
+    }
+  }
+</style>
+
+<script>
+  // Автосмена кадров: setInterval(2500), пауза при document.hidden, старт — когда загружены все 4 кадра.
+  // prefers-reduced-motion: без смены, показан кадр 1.
+  const root = document.querySelector<HTMLElement>('[data-kittens]');
+  if (root) {
+    const frames = [...root.querySelectorAll<HTMLElement>('[data-frame]')];
+    const imgs = frames.map((f) => f.querySelector('img')!).filter(Boolean);
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const INTERVAL = 2500;
+    let index = 0;
+    let timer = 0;
+    let loaded = false;
+
+    const show = (n: number) => {
+      index = (n + frames.length) % frames.length;
+      frames.forEach((f, i) => {
+        f.classList.toggle('is-active', i === index);
+        if (i === index) f.removeAttribute('aria-hidden');
+        else f.setAttribute('aria-hidden', 'true');
+      });
+    };
+    const stop = () => {
+      window.clearInterval(timer);
+      timer = 0;
+    };
+    const start = () => {
+      if (timer || !loaded || reduce.matches || document.hidden) return;
+      timer = window.setInterval(() => show(index + 1), INTERVAL);
+    };
+
+    const ready = (img: HTMLImageElement) =>
+      img.complete && img.naturalWidth > 0
+        ? Promise.resolve()
+        : new Promise<void>((res) => {
+            img.addEventListener('load', () => res(), { once: true });
+            img.addEventListener('error', () => res(), { once: true });
+          });
+
+    const begin = () => {
+      // кадры 2–4 догружаем после load, не дожидаясь прокрутки
+      imgs.forEach((img) => (img.loading = 'eager'));
+      Promise.all(imgs.map(ready)).then(() => {
+        loaded = true;
+        start();
+      });
+    };
+    if (document.readyState === 'complete') begin();
+    else window.addEventListener('load', begin, { once: true });
+
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+    reduce.addEventListener('change', (e) => {
+      if (e.matches) {
+        stop();
+        show(0);
+      } else start();
+    });
+  }
+</script>

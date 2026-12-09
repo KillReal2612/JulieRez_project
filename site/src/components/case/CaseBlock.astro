@@ -1,0 +1,29 @@
+---
+// Блок кейса: плашка-заголовок (sage или серая) наезжает на белую карточку (Figma: Badge + Card, gap −28/−24).
+// Плашка — сам заголовок (h2/h3, SEO_SPEC §2.3). Содержимое карточки — слот.
+interface Props {
+  title: string;
+  /** sage (основные блоки) или gray (подблоки) */
+  tone?: 'sage' | 'gray';
+  level?: 2 | 3;
+  /** min-width плашки на desktop (в макете плашки шире текста), px */
+  bw?: number;
+  id?: string;
+  class?: string;
+  /** класс карточки */
+  cardClass?: string;
+  /** стили карточки (padding и т. п.) */
+  cardStyle?: string;
+  /** прозрачная карточка (без белой заливки) — когда внутри своя раскладка */
+  plain?: boolean;
+}
+const { title, tone = 'sage', level = 2, bw, id, class: cls, cardClass, cardStyle, plain = false } = Astro.props;
+const Tag = level === 3 ? 'h3' : 'h2';
+---
+
+<div class:list={['cs-block', cls]} id={id}>
+  <Tag class:list={['cs-badge t-body-l-bold', { 'cs-badge--gray': tone === 'gray' }]} style={bw ? `--bw:${bw}px` : undefined}>{title}</Tag>
+  <div class:list={['cs-card t-body-l-regular', { 'cs-card--plain': plain }, cardClass]} style={cardStyle}>
+    <slot />
+  </div>
+</div>

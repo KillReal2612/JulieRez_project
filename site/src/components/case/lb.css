@@ -1,0 +1,611 @@
+/* Личный бренд HR-эксперта — Figma desktop 2001:11 / mobile 2029:3740 */
+
+.case--lb {
+  gap: 24px;
+}
+
+@media (min-width: 1024px) {
+  .case--lb {
+    gap: 48px;
+  }
+}
+
+/* на mobile карточки и плашки этого кейса чуть другие, чем у B2B/B2C (отступы 37/17, перекрытие 28, плашка +16 справа) */
+.case--lb .cs-badge {
+  padding-right: 40px;
+}
+
+.case--lb .cs-card {
+  margin-top: -28px;
+  padding: var(--pt, 37px) 17px 17px;
+}
+
+@media (min-width: 1024px) {
+  .case--lb .cs-badge {
+    padding-right: 27px;
+  }
+
+  .case--lb .cs-card {
+    padding: 46px 23px 23px;
+  }
+}
+
+/* ── шапка и старт ── */
+.lb-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.lb-hero {
+  display: grid;
+  gap: 25px;
+}
+
+.lb-hero__text {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cs-head.lb-head {
+  gap: 8px;
+}
+
+.lb-intro__card {
+  padding: 17px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  color: var(--text-body);
+}
+
+.lb-intro__card p {
+  margin: 0;
+}
+
+.lb-hero__media {
+  position: relative;
+}
+
+.lb-hero__ig {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 48px;
+  overflow: hidden;
+  border-radius: var(--radius-button);
+}
+
+.lb-start {
+  display: flex;
+  flex-direction: column;
+}
+
+.lb-start__row {
+  display: grid;
+  gap: 26px;
+}
+
+.lb-callout {
+  position: relative;
+  z-index: 2;
+  margin: -18px 0 0;
+  padding: 17px 16px;
+  border-radius: var(--radius-button);
+  background: var(--accent-sage);
+  color: var(--text-body);
+}
+
+@media (min-width: 768px) {
+  .lb-hero {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+    align-items: start;
+  }
+
+  .lb-start__row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .lb-intro {
+    gap: 26px;
+  }
+
+  .lb-hero {
+    column-gap: 50px;
+  }
+
+  .lb-hero__text {
+    gap: 26px;
+  }
+
+  .lb-intro__card {
+    padding: 23px 1px 23px 23px;
+  }
+
+  .lb-hero__ig {
+    right: 20px;
+    bottom: 14px;
+    width: 59px;
+  }
+
+  .lb-start__row {
+    column-gap: 52px;
+  }
+
+  .lb-callout {
+    width: 659px;
+    max-width: calc(100% - 291px);
+    margin: -18px 0 0 291px;
+    padding: 23px 17px 23px 27px;
+  }
+}
+
+/* ── «От контента к результатам» ── */
+.lb-results {
+  display: grid;
+  gap: 28px;
+}
+
+.lb-results__l {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.lb-results__l .cimg {
+  width: 100%;
+}
+
+.lb-results__r {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
+}
+
+.lb-plus {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+/* на mobile у карточек с цифрами в макете стеклянная заливка Surface (белый 10 %) */
+@media (max-width: 1023px) {
+  .case--lb .cs-card.lb-glass {
+    background: var(--bg-glass-highlight);
+    -webkit-backdrop-filter: blur(var(--glass-blur-surface)) saturate(140%);
+    backdrop-filter: blur(var(--glass-blur-surface)) saturate(140%);
+    box-shadow: var(--glass-shadow-button);
+  }
+}
+
+@media (min-width: 1024px) {
+  .lb-results {
+    grid-template-columns: 442fr 848fr;
+    column-gap: 50px;
+  }
+
+  .lb-results__l {
+    gap: 26px;
+  }
+
+  .lb-results__r {
+    gap: 32px;
+  }
+
+  .lb-plus {
+    gap: 32px;
+  }
+}
+
+/* ── «после» ── */
+.lb-after {
+  display: flex;
+  flex-direction: column;
+}
+
+.lb-after > .cs-badge {
+  align-self: flex-start;
+}
+
+/* ── 15 лидов ── */
+.case--lb .lb-leads .cs-card {
+  --pt: 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: -25px;
+}
+
+.lb-leads__top {
+  display: grid;
+  gap: 40px;
+}
+
+.lb-leads__req {
+  display: flex;
+  flex-direction: column;
+}
+
+.lb-leads__req .strip {
+  margin-top: -4px;
+}
+
+.coll {
+  position: relative;
+  flex: none;
+  width: calc(1234 * var(--u));
+  height: calc(337 * var(--u));
+}
+
+.coll__i {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+}
+
+@media (min-width: 1024px) {
+  .case--lb .lb-leads .cs-card {
+    --pt: 49px;
+    gap: 26px;
+    padding: 49px 23px 23px;
+  }
+
+  .lb-leads__top {
+    grid-template-columns: 430fr 722fr;
+    column-gap: 82px;
+    max-width: 1234px;
+  }
+}
+
+/* ── HR-бренд ── */
+.lb-hr {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.lb-hr__top {
+  display: grid;
+  gap: 19px;
+}
+
+.lb-team {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.lb-team__cards {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 325px;
+  gap: 19px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
+}
+
+.lb-team__cards::-webkit-scrollbar {
+  display: none;
+}
+
+.lb-team__card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 14px 19px 13px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  color: var(--text-body);
+  scroll-snap-align: start;
+}
+
+.lb-team__card figcaption {
+  margin: 0;
+}
+
+.lb-total {
+  padding: 17px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  color: var(--text-body);
+}
+
+.lb-total p {
+  margin: 0;
+}
+
+@media (min-width: 1024px) {
+  .lb-hr {
+    gap: 26px;
+  }
+
+  .lb-hr__top {
+    grid-template-columns: 1018fr 291fr;
+    column-gap: 31px;
+    align-items: end;
+  }
+
+  .lb-hr .cs-block .cs-card {
+    padding-right: 13px;
+  }
+
+  .lb-team {
+    display: grid;
+    grid-template-columns: 325fr 325fr 325fr 308fr;
+    column-gap: 19px;
+    align-items: end;
+  }
+
+  .lb-team__cards {
+    display: contents;
+  }
+
+  .lb-total {
+    padding: 23px 18px;
+  }
+}
+
+/* ── реклама ── */
+.lb-ads {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.lb-ads__r1,
+.lb-ads__r2,
+.lb-ads__r3,
+.lb-ads__r4 {
+  display: grid;
+  gap: 17px;
+  min-width: 0;
+}
+
+.lb-ads__r1 {
+  gap: 15px;
+}
+
+.lb-ads__r1r {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
+  margin-top: 16px;
+}
+
+.lb-ads__r1b {
+  display: grid;
+  gap: 22px;
+}
+
+.case--lb .cs-card.lb-offers {
+  margin: 0;
+  padding: 17px;
+}
+
+.case--lb .cs-card.lb-eg {
+  margin: 0;
+  padding: 17px 23px 17px 17px;
+}
+
+.lb-ads__r2l,
+.lb-ads__r3l {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.lb-vcard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 10px 12px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  color: var(--text-body);
+}
+
+.lb-vcard figcaption {
+  margin: 0;
+}
+
+.lb-media {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 338 / 480;
+  border-radius: var(--radius-menu);
+}
+
+.lb-media .vk.vk {
+  --vk-radius: var(--radius-menu);
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.lb-media .vk.vk .vk__play {
+  width: 72px;
+  height: 72px;
+  margin: -36px 0 0 -36px;
+}
+
+.case--lb .cs-card.lb-pick {
+  position: relative;
+  margin: 0;
+  padding-top: 93px;
+}
+
+.lb-pick .lb-pick__b {
+  position: absolute;
+  top: 6px;
+  right: 0;
+  left: 0;
+  max-width: none;
+  padding: 11px 8px 11px 10px;
+}
+
+.lb-pick p {
+  margin: 0;
+}
+
+.lb-pick p.g {
+  margin-top: 1lh;
+}
+
+@media (min-width: 768px) {
+  .lb-ads__r2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lb-ads__r2l {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1024px) {
+  .lb-ads {
+    gap: 32px;
+  }
+
+  .lb-ads__r1 {
+    grid-template-columns: 399fr 916fr;
+    column-gap: 25px;
+    align-items: start;
+  }
+
+  .lb-ads__r1r {
+    gap: 55px;
+    margin-top: 0;
+  }
+
+  .lb-ads__r1b {
+    grid-template-columns: 230fr 649fr;
+    column-gap: 37px;
+    align-items: start;
+  }
+
+  .lb-ads__r1b .cs-block {
+    margin-top: 6px;
+  }
+
+  .case--lb .cs-card.lb-offers {
+    padding: 23px 33px 23px 23px;
+  }
+
+  .case--lb .cs-card.lb-eg {
+    padding: 23px 38px 23px 23px;
+  }
+
+  .lb-ads__r2 {
+    grid-template-columns: 660fr 311fr 311fr;
+    column-gap: 29px;
+    align-items: start;
+  }
+
+  .lb-ads__r2l {
+    grid-column: auto;
+    gap: 21px;
+  }
+
+  .lb-vcard {
+    gap: 18px;
+    padding: 17px 13px 13px;
+  }
+
+  .lb-media {
+    aspect-ratio: 285 / 505;
+  }
+
+  .lb-ads__r3 {
+    grid-template-columns: 698fr 613fr;
+    column-gap: 29px;
+    align-items: start;
+  }
+
+  .lb-ads__r3l {
+    gap: 21px;
+  }
+
+  .lb-ads__r4 {
+    grid-template-columns: 413fr 898fr;
+    column-gap: 29px;
+    align-items: start;
+  }
+
+  .case--lb .cs-card.lb-pick {
+    padding: 105px 24px 23px;
+  }
+
+  .lb-pick .lb-pick__b {
+    left: 1px;
+    padding: 11px 8px 11px 13px;
+  }
+
+  .lb-ads__r5 {
+    align-items: stretch;
+  }
+
+  .lb-concl .cs-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .lb-ads__r1,
+  .lb-ads__r3,
+  .lb-ads__r4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── подбор отступов: плашки в две строки на mobile ── */
+.lb-ads__blk,
+.lb-ads__r3l .cs-block {
+  --pt: 61px;
+}
+
+@media (min-width: 1024px) {
+  .lb-ads__blk,
+  .lb-ads__r3l .cs-block {
+    --pt: 46px;
+  }
+}
+
+/* mobile: в макете эти два текста переносятся на строку длиннее (метрики шрифта), каруселям добавлен запас под тень */
+@media (max-width: 767px) {
+  .lb-start__row .cs-block:nth-child(2) .cs-card,
+  .case--lb .cs-card.lb-offers {
+    padding-bottom: 41px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .lb-team__cards {
+    padding-bottom: 6px;
+  }
+}
+
+/* подписи под сторис и видео: заголовок text/primary, вторая строка text/secondary (как в макете) */
+.lb-team__card figcaption,
+.lb-vcard figcaption {
+  color: var(--text-secondary);
+}
+
+.lb-team__card figcaption strong,
+.lb-vcard figcaption strong {
+  color: var(--text-primary);
+}

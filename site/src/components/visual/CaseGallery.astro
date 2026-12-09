@@ -1,0 +1,182 @@
+---
+// Слайдер в модалке кейса Визуала / Продюсирования (UI_SPEC §3.4; Figma: Gallery / Визуал / … , Gallery / Продюсирование / …).
+// Отличие от общего Gallery: у каждого слайда своя рамка фото (кадрирование из Figma, ширина = высота × пропорция),
+// плашка-подпись по ширине именно этого фото, высота области фото (--vh) задаётся проектом.
+// Поведение (стрелки, клик, свайп, ←/→, точки/счётчик, плашки) — общий скрипт initGalleries (data-gallery…).
+import IconButton from '@/components/ui/IconButton.astro';
+import Dots from '@/components/ui/Dots.astro';
+import CropImage from './CropImage.astro';
+import { loadImage } from '@/lib/images';
+import { slideAlt, type Project } from './data';
+
+interface Props {
+  project: Project;
+}
+const { project } = Astro.props;
+const { slides, vh } = project;
+
+// пропорция рамки: из Figma (box) либо по размерам файла
+const ratios = await Promise.all(
+  slides.map(async (s) => {
+    if (s.box) return s.box[0] / s.box[1];
+    const meta = await loadImage(s.file);
+    const c = s.crop;
+    return (meta.width * (c?.sx ?? 1)) / (meta.height * (c?.sy ?? 1));
+  }),
+);
+
+const hasCaptions = slides.some((s) => s.caption);
+const single = slides.length === 1;
+---
+
+<div class="cg" style={`--vh-d:${vh}px;${project.captionMin ? `--cap-d:${project.captionMin[0]}px;--cap-m:${project.captionMin[1]}px` : ''}`} role="region" aria-roledescription="карусель" aria-label={`${project.title}: слайды`} data-gallery>
+  {
+    hasCaptions && !single && (
+      <div class="cg__captions" aria-hidden="true">
+        {slides.map((s, i) => (
+          <span class:list={['cg__caption t-body-s-medium', { 'is-active': i === 0 }]} style={`--ar:${ratios[i].toFixed(4)}`} data-caption={i}>
+            {s.caption}
+          </span>
+        ))}
+      </div>
+    )
+  }
+  <div class="cg__viewport" tabindex={single ? undefined : 0} data-gallery-viewport>
+    <ul class="cg__track" role="list" data-gallery-track>
+      {
+        slides.map((s, i) => (
+          <li class="cg__slide" aria-roledescription="слайд" aria-label={`${i + 1} из ${slides.length}`} data-slide={i}>
+            <div class="cg__media" style={`--ar:${ratios[i].toFixed(4)}`}>
+              <CropImage src={s.file} alt={slideAlt(project, i)} crop={s.crop} sizes="(min-width: 768px) 420px, 358px" widths={[360, 640, 960, 1290]} />
+            </div>
+            {s.caption && single && <span class="visually-hidden">{s.caption}</span>}
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+  {
+    !single && (
+      <div class="cg__controls">
+        <IconButton icon="prev" label="Предыдущий слайд" data-gallery-prev disabled />
+        {slides.length <= 5 ? (
+          <Dots count={slides.length} label="Слайды" />
+        ) : (
+          <span class="cg__counter t-body-s-medium" aria-live="polite" data-gallery-counter>
+            1 / {slides.length}
+          </span>
+        )}
+        <IconButton icon="next" label="Следующий слайд" data-gallery-next />
+      </div>
+    )
+  }
+</div>
+
+<style>
+  .cg {
+    --vh: var(--vh-d, 536px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    width: 420px;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  /* подписи лежат в одной ячейке — высота общая, по самой высокой (UI_SPEC §3.4) */
+  .cg__captions {
+    display: grid;
+    width: 100%;
+    justify-items: center;
+  }
+
+  .cg__caption {
+    grid-area: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: min(100%, calc(var(--vh) * var(--ar)));
+    min-height: var(--cap-d, 60px);
+    padding: 8px 16px;
+    border-radius: var(--radius-button);
+    background: var(--bg-badge-neutral);
+    color: var(--text-body);
+    text-align: center;
+    opacity: 0;
+    transition: opacity var(--dur-slide) var(--ease-out);
+  }
+
+  .cg__caption.is-active { opacity: 1; }
+
+  .cg__viewport {
+    width: 100%;
+    height: var(--vh);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    border-radius: var(--radius-button);
+    cursor: pointer;
+  }
+
+  .cg__viewport:not([tabindex]) { cursor: default; }
+
+  .cg__viewport::-webkit-scrollbar { display: none; }
+
+  .cg__track {
+    display: flex;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .cg__slide {
+    flex: 0 0 100%;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    height: 100%;
+    scroll-snap-align: center;
+    scroll-snap-stop: always;
+  }
+
+  /* рамка фото: ширина = высота × пропорция, но не шире колонки; прижата к верху */
+  .cg__media {
+    width: min(100%, calc(var(--vh) * var(--ar)));
+    aspect-ratio: var(--ar);
+    border-radius: var(--radius-button);
+    overflow: hidden;
+    background: var(--bg-page);
+  }
+
+  .cg__controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .cg__controls :global(.dots) { min-width: 120px; }
+
+  .cg__counter {
+    min-width: 88px;
+    text-align: center;
+    color: var(--text-secondary);
+  }
+
+  @media (max-width: 767px) {
+    .cg {
+      --vh: 480px;
+      width: 100%;
+    }
+    .cg__counter { min-width: 72px; }
+    .cg__caption { min-height: var(--cap-m, 52px); padding: 6px 12px; }
+  }
+</style>
+
+<script>
+  import { initGalleries } from '@/scripts/gallery';
+  initGalleries();
+</script>

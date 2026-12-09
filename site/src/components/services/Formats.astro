@@ -1,0 +1,179 @@
+---
+// «Форматы работы» — кадр 9:325 (desktop), 2029:2366 (mobile): две независимые колонки аккордеонов,
+// заметка про «снежинки», кнопка «Мой подход ↗» → /approach.
+import FormatCard from './FormatCard.astro';
+import { ROUTES } from '@/data/site';
+
+const formats = {
+  consult: {
+    title: '01. Консультация',
+    paragraphs: [
+      'Когда нужен взгляд со стороны, помощь с конкретной задачей или просто хочется разложить маркетинговый хаос по полочкам.',
+      'Погрузимся в ситуацию, разберём, что работает, что нет и куда двигаться дальше. Без общих советов из серии «публикуйте Reels каждый день».',
+    ],
+  },
+  audit: {
+    title: '02. Аудит проекта',
+    paragraphs: [
+      'Когда вроде бы всё делаете: контент выходит, бюджеты тратятся, команда работает. А результата нет или непонятно, откуда он берётся.',
+      'Разберусь, как устроено продвижение, найду слабые места и точки роста. Покажу, что стоит изменить, что усилить, а на что вообще не нужно тратить ресурсы.',
+    ],
+  },
+  strategy: {
+    title: '03. Разработка стратегии',
+    paragraphs: [
+      'Когда хочется перестать действовать наугад и наконец понять, кому, что, где и зачем продавать.',
+      'Разработаю маркетинговую, SMM- или контент-стратегию: от исследования аудитории и конкурентов до позиционирования, каналов продвижения, KPI и плана действий.',
+    ],
+  },
+  support: {
+    title: '04. Стратегия + сопровождение',
+    paragraphs: [
+      'Помогу команде разобраться с задачами, приоритетами и реализацией. Будем на протяжении 1-3 месяцев регулярно сверяться с результатами, корректировать решения и не терять первоначальную логику по дороге.',
+    ],
+  },
+  manage: {
+    title: '05. Управление проектом',
+    paragraphs: [
+      'Когда нужен человек, которому можно доверить не отдельную задачу, а целое направление.',
+      'Подключусь к проекту на долгосрочной основе: стратегия, команда, подрядчики, процессы, аналитика и развитие. Чтобы маркетинг работал как система, а не держался на бесконечных срочных задачах.',
+    ],
+  },
+  single: {
+    title: 'Нужна помощь с отдельной задачей?',
+    paragraphs: ['Могу подключиться точечно: запуск продукта, разработка коммуникационной концепции, оптимизация процессов и другие проектные задачи.'],
+  },
+};
+const f = formats;
+---
+
+<section class="formats container" aria-labelledby="formats-title">
+  <h2 class="formats__title t-heading-h1" id="formats-title">Форматы работы</h2>
+
+  <div class="formats__content">
+    <div class="formats__grid">
+      <div class="formats__col">
+        <FormatCard id="fmt-1" order={1} {...f.consult} />
+        <FormatCard id="fmt-3" order={3} {...f.strategy} />
+        <FormatCard id="fmt-5" order={5} {...f.manage} />
+      </div>
+      <div class="formats__col">
+        <FormatCard id="fmt-2" order={2} {...f.audit} />
+        <FormatCard id="fmt-4" order={4} {...f.support} />
+        <FormatCard id="fmt-6" order={6} {...f.single} tall />
+      </div>
+    </div>
+
+    <div class="note t-body-l-regular">
+      <p>
+        <strong>Любой бизнес или ситуация в маркетинге</strong> – похожи на снежинки. Вроде бы об одном и том же, и инструменты одинаковые, но <strong
+          >не существует двух идентичных.</strong
+        ><br /><br /><strong>Поэтому состав работ определяю после погружения в задачу.</strong>
+      </p>
+      <p>ps Если проблема решается одной таблицей, я не буду продавать вам стратегию на 150 страниц.<br />Люблю деньги, но не делать лишнюю бессмысленную работу люблю еще больше.</p>
+    </div>
+
+    <div class="cta">
+      <a class="cta__btn btn-accent link-arrow" href={ROUTES.approach}>Мой подход <span class="arrow arrow--up" aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .formats {
+    padding-top: 24px;
+    padding-bottom: 40px;
+  }
+
+  .formats__title {
+    color: var(--text-primary);
+    margin-bottom: 20px;
+  }
+
+  .formats__content {
+    display: flex;
+    flex-direction: column;
+    gap: 27px;
+  }
+
+  .formats__grid {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* mobile: одна колонка, порядок 01…05 + «Нужна помощь»; колонки десктопа раскрываются в общий поток */
+  .formats__col {
+    display: contents;
+  }
+
+  .note {
+    padding: 17px 0 calc(17px + 1lh) 13px;
+    border-radius: var(--radius-card);
+    background: var(--bg-surface);
+    color: var(--text-strong);
+  }
+  .note p + p {
+    margin-top: 0;
+  }
+  .note strong {
+    font-weight: 700;
+  }
+
+  .cta {
+    display: flex;
+  }
+
+  .cta__btn {
+    min-width: 192px;
+    min-height: 44px;
+    padding: 12px 28px 12px 11px;
+    justify-content: flex-start;
+    font-weight: 400;
+  }
+  .cta__btn :global(.arrow) {
+    font-weight: 500;
+  }
+
+  @media (min-width: 768px) {
+    .formats {
+      padding-top: 0;
+      padding-bottom: 29px;
+    }
+    .formats__title {
+      margin-bottom: 46px;
+    }
+    .formats__content {
+      gap: 45px;
+      max-width: 1078px;
+    }
+    .formats__grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 24px;
+      align-items: start;
+    }
+    .formats__col {
+      display: flex;
+      flex-direction: column;
+      gap: 40px;
+    }
+    .note {
+      padding: 23px 0 calc(23px + 1lh) 17px;
+      border: 1px solid transparent; /* в макете на desktop обводка (прозрачная) входит в размеры */
+    }
+    .cta {
+      justify-content: flex-end;
+    }
+    .cta__btn {
+      min-height: 48px;
+      padding: 13px 56px 13px 14px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .formats__grid {
+      column-gap: 56px;
+    }
+  }
+</style>

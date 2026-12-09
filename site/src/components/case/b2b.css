@@ -1,0 +1,235 @@
+/* AceCase B2B — Figma desktop 2001:9 / mobile 2029:3325 */
+
+/* ── шапка ── */
+.b2b-hero {
+  display: grid;
+  gap: 12px;
+}
+
+.b2b-hero__text {
+  display: contents;
+}
+
+.b2b-intro {
+  padding: 16px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+  color: var(--text-body);
+}
+
+.b2b-intro p {
+  margin: 0;
+}
+
+.b2b-hero__photo {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 358 / 165;
+  border-radius: var(--radius-button);
+  background: var(--bg-surface-glass);
+}
+
+.b2b-hero__photo .cimg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+@media (min-width: 768px) {
+  .b2b-hero {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+    align-items: stretch;
+  }
+
+  .b2b-hero__text {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .b2b-hero__photo {
+    aspect-ratio: auto;
+    min-height: 280px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .b2b-hero {
+    grid-template-columns: 644fr 647fr;
+    column-gap: 49px;
+  }
+
+  .b2b-hero__text {
+    gap: 26px;
+  }
+
+  .b2b-intro {
+    padding: 14px 23px 13px;
+  }
+
+  .b2b-pair1 {
+    margin-top: 23px;
+  }
+
+  .case--b2b .cs-card {
+    padding-bottom: 28px;
+  }
+
+  .b2b-pair1 .cs-card {
+    padding-bottom: 13px;
+  }
+}
+
+/* ── «Что построили» ── */
+.b2b-built {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.b2b-built__card {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  margin-top: -24px;
+  padding: 48px 16px 20px;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface-glass);
+}
+
+.b2b-built__row {
+  display: grid;
+  gap: 24px;
+}
+
+@media (min-width: 768px) {
+  .b2b-built__row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .b2b-built {
+    margin-top: 35px; /* до плашки 67 = gap 32 + 35 */
+  }
+
+  .b2b-built > .cs-badge {
+    margin-left: -24px;
+  }
+
+  .b2b-built__card {
+    gap: 75px;
+    margin-inline: -20px;
+    margin-top: -30px;
+    padding: 105px 34px 24px 30px;
+  }
+
+  .b2b-built__row {
+    column-gap: 29px;
+  }
+}
+
+.cs-card.b2b-sub__card {
+  display: grid;
+  align-content: start;
+  gap: 11px;
+  padding: 40px 16px calc(20px + var(--tb, 0) * 24px);
+  background: var(--bg-page);
+}
+
+.b2b-sub__text {
+  margin: 0;
+}
+
+@media (max-width: 1023px) {
+  .b2b-sub__photo .cimg {
+    aspect-ratio: 294 / 364;
+  }
+
+  .b2b-intro.tb1 {
+    padding-bottom: 40px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .b2b-sub {
+    --bw: 490px;
+  }
+
+  .cs-card.b2b-sub__card:not(.b2b-pk) {
+    grid-template-columns: 266fr 329fr;
+    column-gap: 14px;
+    padding: 46px 23px 20px 12px;
+  }
+
+  .cs-card.b2b-sub__card:not(.b2b-pk) .b2b-sub__photo {
+    align-self: start;
+  }
+}
+
+/* ── упаковка ── */
+.cs-card.b2b-pk {
+  display: block;
+  padding: 40px 16px 20px;
+  background: var(--bg-page);
+}
+
+.cs-card .b2b-pk__text {
+  margin: 0 0 55px;
+}
+
+.pk {
+  position: relative;
+  width: calc(1253 * var(--u));
+  height: calc(356 * var(--u));
+}
+
+.pk__fig {
+  display: contents;
+  margin: 0;
+}
+
+.pk__i {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+}
+
+.pk__cap {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(302 * var(--u));
+  width: calc(var(--w) * var(--u));
+  margin: 0;
+  color: var(--text-strong);
+}
+
+@media (min-width: 1024px) {
+  .cs-card.b2b-pk {
+    padding: 51px 43px 24px 21px;
+  }
+
+  .cs-card .b2b-pk__text {
+    max-width: 719px;
+    margin-bottom: 13px;
+  }
+
+  .b2b-sub--wide {
+    margin-top: 21px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .pk {
+    height: calc(356 * var(--u) + 3px);
+  }
+
+  .pk__cap {
+    top: calc(302 * var(--u) + 2px);
+  }
+}

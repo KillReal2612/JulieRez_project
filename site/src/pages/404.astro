@@ -1,10 +1,10 @@
 ---
-// ЗАГОТОВКА: 404 — вариант B «Фото + навигация» с котятами (2092:5282 / 2092:5354, SEO_SPEC §1.5).
+// 404 — вариант B «Фото + навигация» с котятами (Figma 2092:5282 / 2092:5354, SEO_SPEC §1.5).
+// Без формы (form={false}), noindex; настоящий HTTP 404 отдаёт сервер (nginx error_page 404 /404.html).
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import NotFound from '@/components/p404/NotFound.astro';
 ---
 
-<BaseLayout title="Страница не найдена — Юлия Резниченко" noindex form={false}>
-  <section class="container" style="padding-block: 160px 80px">
-    <h1 class="t-heading-h1">404</h1>
-  </section>
+<BaseLayout title="Страница не найдена | Юлия Резниченко" noindex form={false}>
+  <NotFound />
 </BaseLayout>

@@ -1,13 +1,140 @@
 ---
-// ЗАГОТОВКА: секция «Ключевые кейсы» (Card / Key Case 2263:9129) — на /, /approach, /cases.
+// Секция «Ключевые кейсы» (Card / Key Case 2263:9129) — на /, /approach, /cases (UI_SPEC §3.5, §3.15; HANDOFF §5).
 // variant: home — Главная (2001:3, y 2711), approach — «Как я работаю» (2001:5, y 2306),
-// cases — страница «Кейсы» (2004:84, y 132: плашка «01 / КЛЮЧЕВЫЕ КЕЙСЫ», id="key-cases", <h2>).
+// cases — страница «Кейсы» (2004:84, y 132: плашка «01 / КЛЮЧЕВЫЕ КЕЙСЫ», id="key-cases").
+// Desktop ≥ 1024: 3 колонки, карточки одной высоты. Tablet 768–1023: карусель «2 колонки + скролл».
+// Mobile: карусель карточек 300 px со snap и точками.
+import Dots from '@/components/ui/Dots.astro';
+import KeyCaseCard from '@/components/shared-cases/KeyCaseCard.astro';
+import { KEY_CASES, KEY_CASES_LABEL, type KeyCaseVariant } from '@/components/shared-cases/data';
+
 interface Props {
-  variant: 'home' | 'approach' | 'cases';
+  variant: KeyCaseVariant;
 }
 const { variant } = Astro.props;
 ---
 
-<section class="container" id={variant === 'cases' ? 'key-cases' : undefined} style="padding-block: 80px">
-  <h2 class="t-heading-h1">Ключевые кейсы</h2>
+<section class="kc" data-variant={variant} id={variant === 'cases' ? 'key-cases' : undefined} aria-labelledby={`kc-title-${variant}`}>
+  <div class="container">
+    <h2 class="badge t-body-l-bold" id={`kc-title-${variant}`}>{KEY_CASES_LABEL[variant]}</h2>
+    <div class="carousel" data-carousel>
+      <ul class="track" role="list" data-carousel-track>
+        {
+          KEY_CASES.map((item) => (
+            <li class="item">
+              <KeyCaseCard item={item} crop={item.crop[variant]} idPrefix={`kc-${variant}`} />
+            </li>
+          ))
+        }
+      </ul>
+      <div class="dots"><Dots count={KEY_CASES.length} label="Ключевые кейсы" /></div>
+    </div>
+  </div>
 </section>
+
+<style>
+  .kc {
+    /* mobile: pad 88/0/40 (Figma 2290:21994) */
+    padding-block: 88px 40px;
+  }
+
+  .badge {
+    display: inline-block;
+    margin: 0 0 16px;
+    padding: 9px 15px; /* 10/16 минус обводка 1 px */
+    border: 1px solid var(--border-glass-soft);
+    border-radius: 13px;
+    background: var(--bg-badge-neutral);
+    color: var(--text-body);
+  }
+
+  .carousel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .track {
+    display: flex;
+    gap: 12px;
+    /* поля страницы + запас 4 px под фокус-кольцо и подъём карточки (overflow-x обрезает и по вертикали) */
+    margin: -4px calc(var(--gutter) * -1);
+    padding: 4px var(--gutter);
+    list-style: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+
+  .track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .item {
+    flex: 0 0 300px;
+    scroll-snap-align: start;
+  }
+
+  .dots {
+    margin: 0;
+  }
+
+  /* Tablet: 2 колонки + горизонтальный скролл, gap 24 */
+  @media (min-width: 768px) {
+    .kc {
+      padding-block: 80px 60px;
+    }
+
+    .badge {
+      margin-bottom: 24px;
+      padding: 11px 26px; /* 12/27 минус обводка 1 px */
+    }
+
+    .carousel {
+      gap: 24px;
+    }
+
+    .track {
+      gap: 24px;
+    }
+
+    .item {
+      flex-basis: calc((100% - 24px) / 2);
+    }
+  }
+
+  /* Desktop: 3 колонки, поля страницы */
+  @media (min-width: 1024px) {
+    .kc {
+      padding-block: 40px 69px;
+    }
+
+    .kc[data-variant='cases'] {
+      padding-block-start: 24px;
+    }
+
+    .track {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin: 0;
+      padding: 0;
+      overflow: visible;
+      scroll-snap-type: none;
+    }
+
+    .item {
+      min-width: 0;
+    }
+
+    .dots {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  import { initCarousels } from '@/scripts/gallery';
+  initCarousels();
+</script>

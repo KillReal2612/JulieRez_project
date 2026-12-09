@@ -1,0 +1,71 @@
+---
+// Каркас страницы кейса: BaseLayout + мета + JSON-LD (Article + BreadcrumbList, SEO_SPEC §3.4, §3.6) + <article class="case">.
+import { getImage } from 'astro:assets';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { loadImage } from '@/lib/images';
+import { SITE_URL } from '@/data/site';
+import './case.css';
+
+interface Props {
+  title: string;
+  description: string;
+  /** путь страницы без слэша в конце: /cases/acecase-b2b */
+  path: string;
+  /** Article.headline */
+  headline: string;
+  /** название для хлебных крошек */
+  crumb: string;
+  temporalCoverage: string;
+  about: Record<string, unknown>;
+  keywords: string;
+  /** кадр шапки кейса (путь от assets/) → og:image и Article.image */
+  cover: string;
+  /** позиция кадрирования обложки 1200×630 */
+  coverPosition?: string;
+  /** модификатор страницы (b2b | b2c | lb) */
+  page: 'b2b' | 'b2c' | 'lb';
+}
+const { title, description, path, headline, crumb, temporalCoverage, about, keywords, cover, coverPosition = 'center', page } = Astro.props;
+
+// Обложка 1200×630 из существующего кадра шапки (только кадрирование — GREEN, SEO_SPEC §4.2)
+const og = await getImage({ src: await loadImage(cover), width: 1200, height: 630, fit: 'cover', position: coverPosition, format: 'jpeg', quality: 80 });
+const url = `${SITE_URL}${path}`;
+const datePublished = '2026-12-15'; // SEO_SPEC §3.0: дата публикации кейса (запуск сайта); уточняется автором (HANDOFF §8.6)
+const dateModified = new Date().toISOString().slice(0, 10);
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Article',
+      '@id': `${url}#article`,
+      mainEntityOfPage: url,
+      headline,
+      description,
+      image: [new URL(og.src, SITE_URL).href],
+      author: { '@id': `${SITE_URL}/#person` },
+      publisher: { '@id': `${SITE_URL}/#person` },
+      datePublished,
+      dateModified,
+      inLanguage: 'ru-RU',
+      temporalCoverage,
+      about,
+      keywords,
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Главная', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: 'Кейсы', item: `${SITE_URL}/cases` },
+        { '@type': 'ListItem', position: 3, name: crumb, item: url },
+      ],
+    },
+  ],
+};
+---
+
+<BaseLayout title={title} description={description} ogType="article" ogImage={og.src}>
+  <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} />
+  <article class:list={['case container', `case--${page}`]}>
+    <slot />
+  </article>
+</BaseLayout>

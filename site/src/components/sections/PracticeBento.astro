@@ -1,14 +1,306 @@
 ---
-// ЗАГОТОВКА: бенто-сетка практик (UI_SPEC §3.15a, §3.16; сборка в Figma — tools/bento-lib.js).
+// Бенто-сетка практик (UI_SPEC §3.15a, §3.16; Figma «Bento / Контент» 2273:16176, «Bento / Практика»).
 // 4 плитки (exclude не задан): «Как я работаю» → «03 / Практика», «Кейсы» → «02 / Контент».
 // 3 плитки (exclude = текущее направление): «Другие практики» на страницах направлений.
 // Компонент рисует только сетку плиток; заголовок блока — на странице.
-export type PracticeKey = 'visual' | 'shoots' | 'reels' | 'design';
+// Высота desktop: 560 для 4 плиток (страница «Кейсы»), 480 для 3 плиток; внутри карточки «Как я работаю»
+// (Figma 2273:16914) — 480: страница задаёт её через `--bento-h: 480px` на обёртке или на `class`.
+import Img from '@/components/ui/Img.astro';
+import FormatIcon from '@/components/shared-cases/FormatIcon.astro';
+import { PRACTICES, PRACTICE_ORDER, THREE_TILE_LAYOUT, type Practice, type PracticeKey } from '@/components/shared-cases/data';
+
+export type { PracticeKey };
 interface Props {
   exclude?: PracticeKey;
   class?: string;
 }
-const { exclude } = Astro.props;
+const { exclude, class: cls } = Astro.props;
+
+interface Tile {
+  p: Practice;
+  /** grid-area: desktop (≥1024) / mobile+tablet */
+  areaD: string;
+  areaM: string;
+  /** на mobile плитка узкая (две в ряд) — в плашке только «↗» */
+  narrow: boolean;
+  /** object-position (x y) обложки на desktop и mobile/tablet */
+  posD: string;
+  posM: string;
+}
+
+let tiles: Tile[];
+if (!exclude) {
+  // высокая | две горизонтальные | высокая; mobile: Визуал + Reels в ряд, затем Съёмки и Дизайн
+  const areas: Record<PracticeKey, [string, string]> = {
+    visual: ['v', 'v'],
+    shoots: ['s', 's'],
+    design: ['d', 'd'],
+    reels: ['r', 'r'],
+  };
+  const posD: Record<PracticeKey, string> = { visual: '50% 50%', shoots: '50% 56%', design: '47% 87%', reels: '50% 50%' };
+  const posM: Record<PracticeKey, string> = { visual: '50% 50%', shoots: '50% 34%', design: '50% 17%', reels: '50% 50%' };
+  tiles = PRACTICE_ORDER.map((k) => ({
+    p: PRACTICES[k],
+    areaD: areas[k][0],
+    areaM: areas[k][1],
+    narrow: k === 'visual' || k === 'reels',
+    posD: posD[k],
+    posM: posM[k],
+  }));
+} else {
+  const lay = THREE_TILE_LAYOUT[exclude];
+  // позиции обложек из Figma: широкая — «Съёмки» 50% 18%, «Дизайн» 50% 89%; высокая — «Reels» 50% 0%
+  const wideD: Partial<Record<PracticeKey, string>> = { shoots: '50% 18%', design: '50% 89%' };
+  const tallD: Partial<Record<PracticeKey, string>> = { reels: '50% 0%', design: '50% 0%' };
+  const wideM: Partial<Record<PracticeKey, string>> = { shoots: '50% 34%', design: '50% 17%' };
+  tiles = lay.desktop.map((k, i) => {
+    const rowIdx = lay.mobileRow.indexOf(k);
+    const isWideM = rowIdx === -1;
+    return {
+      p: PRACTICES[k],
+      areaD: `t${i + 1}`,
+      areaM: isWideM ? 'w' : `m${rowIdx + 1}`,
+      narrow: !isWideM,
+      posD: (i === 1 ? wideD[k] : tallD[k]) ?? '50% 50%',
+      posM: (isWideM ? wideM[k] : undefined) ?? '50% 50%',
+    };
+  });
+}
+const count = tiles.length;
 ---
 
-<div class="bento-stub" data-exclude={exclude}>PracticeBento</div>
+<div class:list={['bento', cls]} data-count={count} data-exclude={exclude}>
+  {
+    tiles.map((t) => {
+      const same = t.p.imageDesktop === t.p.imageMobile;
+      return (
+        <a class="tile link-arrow" href={t.p.href} style={`--ad:${t.areaD};--am:${t.areaM};--pos-d:${t.posD};--pos-m:${t.posM}`} data-narrow={t.narrow ? '' : undefined}>
+          <span class="cover">
+            <Img class={same ? undefined : 'img-d'} src={t.p.imageDesktop} alt={t.p.alt} sizes="(min-width: 1024px) 520px, (min-width: 768px) 50vw, 60vw" position="var(--pos)" />
+            {!same && (
+              <Img class="img-m" src={t.p.imageMobile} alt="" decorative sizes="(min-width: 768px) 50vw, 60vw" position="var(--pos)" />
+            )}
+          </span>
+          <span class="icon" aria-hidden="true">
+            <FormatIcon name={t.p.key} />
+          </span>
+          <span class="label glass-button">
+            <span class="name t-body-l-bold">{t.p.label}</span>
+            <span class="more t-body-s-medium">
+              <span class="more__text">Посмотреть </span>
+              <span class="arrow arrow--up" aria-hidden="true">↗</span>
+            </span>
+          </span>
+        </a>
+      );
+    })
+  }
+</div>
+
+<style>
+  .bento {
+    --gap: 12px;
+    display: grid;
+    gap: var(--gap);
+    width: 100%;
+  }
+
+  /* mobile (< 768): две высокие плитки 250 + горизонтальные 170 */
+  .bento[data-count='4'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 250px 170px 170px;
+    grid-template-areas:
+      'v r'
+      's s'
+      'd d';
+  }
+
+  .bento[data-count='3'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: 250px 170px;
+    grid-template-areas:
+      'm1 m2'
+      'w w';
+  }
+
+  .tile {
+    --pos: var(--pos-m);
+    position: relative;
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    background: var(--bg-section-muted);
+    isolation: isolate;
+    grid-area: var(--am);
+  }
+
+  /* Обложка на весь кадр (object-fit: cover), ховер — scale(1.03) */
+  .cover {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    transition: transform var(--dur-scroll) var(--ease-out);
+  }
+
+  .cover :global(picture) {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+
+  .cover :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .cover :global(.img-d) {
+    display: none;
+  }
+
+  /* Icon / Format: 34 (mobile) → 38 (desktop), sage */
+  .icon {
+    position: absolute;
+    left: 12px;
+    top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-sage);
+    color: var(--text-primary);
+  }
+
+  .icon :global(svg) {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Label: Liquid Glass/Button, заливка bg/surface-glass, обводка белая 100 % */
+  .label {
+    --glass-fill: var(--bg-surface-glass);
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 15px; /* 8/16 минус обводка 1 px */
+    border: 1px solid var(--border-glass);
+    border-radius: var(--radius-pill);
+    transition: background-color var(--dur-hover) var(--ease-out);
+  }
+
+  .name {
+    color: var(--text-primary);
+  }
+
+  .more {
+    color: var(--text-secondary);
+    white-space: pre;
+  }
+
+  /* на узких плитках mobile вместо «Посмотреть ↗» только «↗» (текст остаётся для скринридеров) */
+  @media (max-width: 767px) {
+    .tile[data-narrow] .more__text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
+  @media (hover: hover) {
+    .tile:hover .cover {
+      transform: scale(1.03);
+    }
+
+    .tile:hover .label {
+      --glass-fill: rgb(255 255 255 / 0.86);
+    }
+  }
+
+  .tile:focus-visible {
+    outline-offset: 3px;
+  }
+
+  /* Tablet 768–1023: 2×2 (4 плитки) / две высокие + горизонтальная (3 плитки), gap 20 */
+  @media (min-width: 768px) {
+    .bento {
+      --gap: 20px;
+    }
+
+    .bento[data-count='4'] {
+      grid-template-rows: 300px 300px;
+      grid-template-areas:
+        'v r'
+        's d';
+    }
+
+    .bento[data-count='3'] {
+      grid-template-rows: 300px 200px;
+    }
+
+    .icon {
+      left: 16px;
+      top: 16px;
+      width: 38px;
+      height: 38px;
+    }
+
+    .label {
+      left: 16px;
+      right: 16px;
+      bottom: 16px;
+    }
+  }
+
+  /* Desktop ≥ 1024: 4 плитки 420 | 500 (2×270) | 380, высота 560; 3 плитки 389 | 522 | 389, высота 480 */
+  @media (min-width: 1024px) {
+    .bento[data-count='4'] {
+      height: var(--bento-h, 560px);
+      grid-template-columns: 420fr 500fr 380fr;
+      grid-template-rows: 1fr 1fr;
+      grid-template-areas:
+        'v s r'
+        'v d r';
+    }
+
+    .bento[data-count='3'] {
+      height: var(--bento-h, 480px);
+      grid-template-columns: 389fr 522fr 389fr;
+      grid-template-rows: 1fr;
+      grid-template-areas: 't1 t2 t3';
+    }
+
+    .tile {
+      --pos: var(--pos-d);
+      grid-area: var(--ad);
+    }
+
+    .label {
+      right: auto;
+      width: min(300px, calc(100% - 32px));
+    }
+
+    .cover :global(.img-d) {
+      display: block;
+    }
+
+    .cover :global(.img-m) {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tile:hover .cover {
+      transform: none;
+    }
+  }
+</style>
