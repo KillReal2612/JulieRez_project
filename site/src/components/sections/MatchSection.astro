@@ -4,9 +4,9 @@
 // ТОЛЬКО свайп-механика (RED: не заменять на опрос/слайдер).
 //
 // Раскладка:
-//  · desktop ≥ 1024 — композиция 1440×775 из Figma целиком, масштабируется transform: scale(--s) при ширине < 1440;
+//  · desktop ≥ 1200 — композиция 1440×775 из Figma целиком, масштабируется transform: scale(--s) при ширине < 1440;
 //    ✕ / ♥ / «связь» — декор; карточки перелистываются свайпом/drag (initial: «решение принято», как в макете);
-//  · mobile < 768 и tablet 768–1023 — «?» + две стеклянные таблетки (390 px, «как на мобайле, карточки 1:1»);
+//  · mobile < 768 и tablet 768–1199 (на 1024–1199 desktop-композиция дала бы текст ~12 px) — «?» + две стеклянные таблетки (390 px, «как на мобайле, карточки 1:1»);
 //    тап/drag таблетки раскрывает карточку, тап по «?» — сворачивает.
 // Тексты обеих карточек всегда в DOM (без JS на mobile все видны подряд, с JS скрыты через visibility).
 // Логика — @/components/match/match.ts. Состояние между страницами не сохраняется.
@@ -26,7 +26,7 @@ import MatchCard from '@/components/match/MatchCard.astro';
 
       <div class="match__stage">
         <div class="match__q" aria-hidden="true">
-          <Img src="figma/image-5fb121890abc.png" alt="" decorative sizes="(min-width: 1024px) 436px, 320px" widths={[320, 436, 512]} />
+          <Img src="figma/image-5fb121890abc.png" alt="" decorative sizes="(min-width: 1200px) 436px, 320px" widths={[320, 436, 512]} />
         </div>
         <button type="button" class="match__qbtn" data-match-close aria-label="Свернуть карточки"></button>
 
@@ -63,7 +63,7 @@ import MatchCard from '@/components/match/MatchCard.astro';
         <Img
           src="figma/image-d179a4c035d4.jpg"
           alt="Руки держат телефон, на экране — портрет девушки: съёмка контента"
-          sizes="(min-width: 1024px) 397px, 1px"
+          sizes="(min-width: 1200px) 397px, 1px"
           widths={[400, 800]}
         />
       </div>
@@ -430,7 +430,7 @@ import MatchCard from '@/components/match/MatchCard.astro';
 
   /* «решение принято»: Nope — красные ✕ и «связь»; Like — зелёные ♥ и «связь».
      Desktop стартует решённым (как в макете), mobile — нейтральным; свайп переключает (data-flip) */
-  @media (min-width: 1024px) {
+  @media (min-width: 1200px) {
     .match-card--no:not([data-flip]) :is(.match-card__act--nope, .match-card__act--match) {
       --act-fill: var(--status-nope-tint-10);
     }
@@ -439,7 +439,7 @@ import MatchCard from '@/components/match/MatchCard.astro';
     }
   }
 
-  @media (max-width: 1023.98px) {
+  @media (max-width: 1199.98px) {
     .match-card--no[data-flip] :is(.match-card__act--nope, .match-card__act--match) {
       --act-fill: var(--status-nope-tint-10);
     }
@@ -505,8 +505,8 @@ import MatchCard from '@/components/match/MatchCard.astro';
     }
   }
 
-  /* ───────── Desktop ≥ 1024: композиция 1440×775 из Figma ───────── */
-  @media (min-width: 1024px) {
+  /* ───────── Desktop ≥ 1200: композиция 1440×775 из Figma ───────── */
+  @media (min-width: 1200px) {
     .match {
       --k: 1;
       /* безразмерный коэффициент: ширина секции / 1440, не больше 1 */

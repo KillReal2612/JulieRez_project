@@ -1,8 +1,6 @@
 ---
 // Каркас страницы кейса: BaseLayout + мета + JSON-LD (Article + BreadcrumbList, SEO_SPEC §3.4, §3.6) + <article class="case">.
-import { getImage } from 'astro:assets';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { loadImage } from '@/lib/images';
 import { SITE_URL } from '@/data/site';
 import './case.css';
 
@@ -27,8 +25,11 @@ interface Props {
 }
 const { title, description, path, headline, crumb, temporalCoverage, about, keywords, cover, coverPosition = 'center', page } = Astro.props;
 
-// Обложка 1200×630 из существующего кадра шапки (только кадрирование — GREEN, SEO_SPEC §4.2)
-const og = await getImage({ src: await loadImage(cover), width: 1200, height: 630, fit: 'cover', position: coverPosition, format: 'jpeg', quality: 80 });
+// Обложка 1200×630 из кадра шапки (только кадрирование — GREEN, SEO_SPEC §4.2): public/og/cases-*.jpg,
+// собирается scripts/build-og.mjs (фокус кадра — как coverPosition). cover/coverPosition — источник для скрипта.
+void cover;
+void coverPosition;
+const og = { src: `/og/${path.slice(1).replaceAll('/', '-')}.jpg` };
 const url = `${SITE_URL}${path}`;
 const datePublished = '2026-12-15'; // SEO_SPEC §3.0: дата публикации кейса (запуск сайта); уточняется автором (HANDOFF §8.6)
 const dateModified = new Date().toISOString().slice(0, 10);

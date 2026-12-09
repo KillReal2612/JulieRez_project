@@ -2,13 +2,13 @@
 //  · Карточка: drag по X с поворотом пропорционально смещению (до ±12°); порог 120 px или скорость > 0,5 px/мс →
 //    улёт в сторону + смена состояния («решение принято» ⇄ «нейтрально»); иначе возврат пружиной.
 //  · Клавиатура: карточка в фокусе, ←/→ = свайп влево/вправо.
-//  · Mobile/tablet (< 1024): таблетки «Скорее нет/да» раскрывают карточку (тап или drag), тап по «?» / Esc — сворачивает.
+//  · Mobile/tablet (< 1200): таблетки «Скорее нет/да» раскрывают карточку (тап или drag), тап по «?» / Esc — сворачивает.
 //  · reduced-motion: мгновенная смена состояния, без улёта и пружины.
 import { prefersReducedMotion } from '@/scripts/motion';
 
 type MatchState = 'idle' | 'nope' | 'like';
 
-const DESKTOP = '(min-width: 1024px)';
+const DESKTOP = '(min-width: 1200px)';
 const SWIPE_DISTANCE = 120; // px
 const SWIPE_VELOCITY = 0.5; // px/мс
 const MAX_ROTATION = 12; // градусов

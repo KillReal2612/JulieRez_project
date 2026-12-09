@@ -23,7 +23,9 @@ const { src, alt, sizes, priority = false, class: cls, position, widths = [320, 
 const meta = await loadImage(src);
 const usable = widths.filter((w) => w <= meta.width);
 if (!usable.length || usable[usable.length - 1] < meta.width) usable.push(meta.width);
-const fallback = meta.format === 'png' ? 'png' : 'jpg';
+// Фолбэк для браузеров без AVIF/WebP — всегда JPEG: PNG-фолбэки крупных скриншотов весили до 3 МБ.
+// Прозрачность сохраняется в AVIF/WebP (их поддерживают все актуальные браузеры).
+const fallback = 'jpg';
 ---
 
 <Picture
