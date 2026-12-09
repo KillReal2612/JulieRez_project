@@ -18,6 +18,7 @@ npm ci
 | `npm run dev` | dev-сервер http://localhost:4321 |
 | `npm run build` | `astro check` + сборка в `dist/` |
 | `npm run preview` | превью сборки (в Astro 7 уходит в фон; остановить — `npx astro preview stop`) |
+| `python3 -I scripts/compress-assets.py` | этап А сжатия: `../assets` → `../assets-optimized` (только чтение исходников, сверка SHA-256) |
 | `npm run tokens` | пересобрать `src/styles/tokens.css` и `typography.css` из `figma-tokens.json` |
 
 ## Стили

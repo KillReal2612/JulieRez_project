@@ -1,0 +1,294 @@
+{
+ "source": "https://julierez.tilda.ws/page45832073.html",
+ "page_title": "Reels кейсы",
+ "menu": [
+  "Reels для гончарной студии",
+  "Reels для бьюти-мастера",
+  "Товарные Reels для магазина кроссовок",
+  "Видео-обзоры товаров",
+  "Предметная съемка",
+  "Мероприятия (монтаж)"
+ ],
+ "sections": [
+  {
+   "title": "Reels для гончарной студии",
+   "videos": [
+    "6Muclrip1QY",
+    "HOZhLDi6jsM",
+    "1iP6pTQoqas",
+    "uufUP7RrlDI",
+    "X2ud-7SjIsE",
+    "WpmOk5I8Gaw"
+   ],
+   "slug": "pottery",
+   "items": [
+    {
+     "youtube": "6Muclrip1QY",
+     "url": "https://youtube.com/shorts/6Muclrip1QY",
+     "poster": "assets/reels/pottery/06.jpg",
+     "size": [
+      "1080",
+      "1920"
+     ],
+     "status": "200",
+     "figmaHash": "2ac20ba969876f7aa9d342550486aad088146d07"
+    },
+    {
+     "youtube": "HOZhLDi6jsM",
+     "url": "https://youtube.com/shorts/HOZhLDi6jsM",
+     "poster": "assets/reels/pottery/01.jpg",
+     "size": [
+      "1080",
+      "1920"
+     ],
+     "status": "200",
+     "figmaHash": "8ee4faaeff5a8444bea5f37ac9fe517c1f49bde0"
+    },
+    {
+     "youtube": "1iP6pTQoqas",
+     "url": "https://youtube.com/shorts/1iP6pTQoqas",
+     "poster": "assets/reels/pottery/05.jpg",
+     "size": [
+      "1080",
+      "1920"
+     ],
+     "status": "200",
+     "figmaHash": "1ee066912dffe50cb66475d3306c3f8383fbfde9"
+    },
+    {
+     "youtube": "uufUP7RrlDI",
+     "url": "https://youtube.com/shorts/uufUP7RrlDI",
+     "poster": "assets/reels/pottery/04.jpg",
+     "size": [
+      "1080",
+      "1920"
+     ],
+     "status": "200",
+     "figmaHash": "265bd3714c786a1f2dbc2eb67f09a40c989bf634"
+    },
+    {
+     "youtube": "X2ud-7SjIsE",
+     "url": "https://youtube.com/shorts/X2ud-7SjIsE",
+     "poster": "assets/reels/pottery/02.jpg",
+     "size": [
+      "1080",
+      "1920"
+     ],
+     "status": "200",
+     "figmaHash": "fa08bd4e887c5f1ebd38ca6294236cbd894490dd"
+    },
+    {
+     "youtube": "WpmOk5I8Gaw",
+     "url": "https://youtube.com/shorts/WpmOk5I8Gaw",
+     "poster": "assets/reels/pottery/03.jpg",
+     "size": [
+      "1080",
+      "1920"
+     ],
+     "status": "200",
+     "figmaHash": "4aec5e83a2d1d18a6be415ecfb9ad3976f7fd3bc"
+    }
+   ]
+  },
+  {
+   "title": "Reels для бьюти-мастера",
+   "videos": [
+    "V8skyCz-RTs",
+    "RdPj2xLIzRQ",
+    "WDAc_ospU18",
+    "BYov6bVpUyU",
+    "UDChps34ltY",
+    "ilK6uQyuLlA"
+   ],
+   "slug": "beauty",
+   "items": [
+    {
+     "youtube": "V8skyCz-RTs",
+     "url": "https://youtube.com/shorts/V8skyCz-RTs",
+     "poster": "assets/reels/beauty/06.jpg",
+     "size": [
+      "1080",
+      "1920"
+     ],
+     "status": "200",
+     "figmaHash": "ad142a24f05f25641e48917709196545619fe84c"
+    },
+    {
+     "youtube": "RdPj2xLIzRQ",
+     "url": "https://youtube.com/shorts/RdPj2xLIzRQ",
+     "poster": "assets/reels/beauty/01.jpg",
+     "size": [
+      "1080",
+      "1920"
+     ],
+     "status": "200",
+     "figmaHash": "7cbe9b081cc4ec61f3c44dbd9334ee642327c131"
+    },
+    {
+     "youtube": "WDAc_ospU18",
+     "url": "https://youtube.com/shorts/WDAc_ospU18",
+     "poster": "assets/reels/beauty/05.jpg",
+     "size": [
+      "1080",
+      "1920"
+     ],
+     "status": "200",
+     "figmaHash": "8ac7bd5ad918d7d2c070738d980237ba49931157"
+    },
+    {
+     "youtube": "BYov6bVpUyU",
+     "url": "https://youtube.com/shorts/BYov6bVpUyU",
+     "poster": "assets/reels/beauty/04.jpg",
+     "size": [
+      "1080",
+      "1920"
+     ],
+     "status": "200",
+     "figmaHash": "2f47b03dc26767fb1d0d3132ac40fb4e7ee7d4e4"
+    },
+    {
+     "youtube": "UDChps34ltY",
+     "url": "https://youtube.com/shorts/UDChps34ltY",
+     "poster": "assets/reels/beauty/02.jpg",
+     "size": [
+      "120",
+      "90"
+     ],
+     "status": "404",
+     "figmaHash": null
+    },
+    {
+     "youtube": "ilK6uQyuLlA",
+     "url": "https://youtube.com/shorts/ilK6uQyuLlA",
+     "poster": "assets/reels/beauty/03.jpg",
+     "size": [
+      "120",
+      "90"
+     ],
+     "status": "404",
+     "figmaHash": null
+    }
+   ]
+  },
+  {
+   "title": "Товарные Reels для магазина кроссовок",
+   "videos": [
+    "4qbCBn9tkzk",
+    "LP0X1VJcicI",
+    "p0ecbLbYQrQ",
+    "o_AZFyS_ToQ",
+    "6X4yqzRe05E",
+    "_34t5BsqFYc"
+   ],
+   "slug": "sneakers",
+   "items": [
+    {
+     "youtube": "4qbCBn9tkzk",
+     "url": "https://youtube.com/shorts/4qbCBn9tkzk",
+     "poster": "assets/reels/sneakers/06.jpg",
+     "size": [
+      "720",
+      "1280"
+     ],
+     "status": "200",
+     "figmaHash": "763c78e4d50c2ee6311fb13dcf2413488a93ad54"
+    },
+    {
+     "youtube": "LP0X1VJcicI",
+     "url": "https://youtube.com/shorts/LP0X1VJcicI",
+     "poster": "assets/reels/sneakers/01.jpg",
+     "size": [
+      "720",
+      "1280"
+     ],
+     "status": "200",
+     "figmaHash": "74c1eece28007b030141a6dcc08319897c2bf9e1"
+    },
+    {
+     "youtube": "p0ecbLbYQrQ",
+     "url": "https://youtube.com/shorts/p0ecbLbYQrQ",
+     "poster": "assets/reels/sneakers/05.jpg",
+     "size": [
+      "120",
+      "90"
+     ],
+     "status": "404",
+     "figmaHash": null
+    },
+    {
+     "youtube": "o_AZFyS_ToQ",
+     "url": "https://youtube.com/shorts/o_AZFyS_ToQ",
+     "poster": "assets/reels/sneakers/04.jpg",
+     "size": [
+      "720",
+      "1280"
+     ],
+     "status": "200",
+     "figmaHash": "ea80fe2e259b273232d43502c53aa6facff6d7d9"
+    },
+    {
+     "youtube": "6X4yqzRe05E",
+     "url": "https://youtube.com/shorts/6X4yqzRe05E",
+     "poster": "assets/reels/sneakers/02.jpg",
+     "size": [
+      "720",
+      "1280"
+     ],
+     "status": "200",
+     "figmaHash": "bfd1d8ffb49dabdf9fbf2eec48b230017cdc4ed7"
+    },
+    {
+     "youtube": "_34t5BsqFYc",
+     "url": "https://youtube.com/shorts/_34t5BsqFYc",
+     "poster": "assets/reels/sneakers/03.jpg",
+     "size": [
+      "720",
+      "1280"
+     ],
+     "status": "200",
+     "figmaHash": "86aed9f4abc5e4a45b5a7ba2411c377f01a5e042"
+    }
+   ]
+  },
+  {
+   "title": "Обзоры товаров",
+   "videos": [
+    "S6yrpU87abY"
+   ],
+   "slug": "reviews",
+   "items": [
+    {
+     "youtube": "S6yrpU87abY",
+     "url": "https://youtube.com/shorts/S6yrpU87abY",
+     "poster": "assets/reels/reviews/01.jpg",
+     "size": [
+      "1080",
+      "1920"
+     ],
+     "status": "200",
+     "figmaHash": "c957bb22f3fc5abc903fe17d096beb54b92cb618"
+    }
+   ]
+  },
+  {
+   "title": "Предметные съемки",
+   "videos": [
+    "4OFxZaq9VnA"
+   ],
+   "slug": "product",
+   "items": [
+    {
+     "youtube": "4OFxZaq9VnA",
+     "url": "https://youtube.com/shorts/4OFxZaq9VnA",
+     "poster": "assets/reels/product/01.jpg",
+     "size": [
+      "1080",
+      "1920"
+     ],
+     "status": "200",
+     "figmaHash": "5b1dcadd7a0f9d3f3ce910d51aca08f074ff55b6"
+    }
+   ]
+  }
+ ]
+}

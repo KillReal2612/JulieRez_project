@@ -152,7 +152,8 @@
 /api       Symfony — бэкенд (src/, migrations/, config/)
 /deploy    docker-compose.yml, nginx/*.conf, php/Dockerfile, .env.example, deploy.sh
 /docs      HANDOFF.md, UI_SPEC.md, SEO_SPEC.md, PRIVACY_POLICY.md (+ PROGRESS.md как история; history/ — ранние ТЗ и карта проекта; screenshots/)
-/assets    исходники картинок и данные (не меняются; оптимизированные копии — в site/)
+/assets    исходники картинок и данные (не меняются)
+/assets-optimized  этап А сжатия (SEO_SPEC §6.6): та же структура и имена, источник для сборки сайта
 /tools     скрипты дизайн-этапа для Figma (к вёрстке не относятся)
 ```
 Монорепо создано 2026-12-09 в корне `JulieRez_project/`.
