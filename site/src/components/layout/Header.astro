@@ -16,10 +16,6 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
       <Img src="local:avatar.jpg" alt="" decorative sizes="53px" widths={[106, 159]} priority class="hd__avatar" />
     </a>
     <nav class="nav" aria-label="Основное меню" data-nav>
-      <div class="nav__goo" aria-hidden="true" data-goo>
-        <span class="blob blob--trail" data-blob-trail></span>
-        <span class="blob blob--lead" data-blob-lead></span>
-      </div>
       <ul class="nav__list" role="list">
         {
           NAV.map((item) =>
@@ -134,18 +130,15 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
     </div>
   </div>
 
-  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
-    <filter id="goo">
-      <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur"></feGaussianBlur>
-      <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="goo"></feColorMatrix>
-      <feComposite in="SourceGraphic" in2="goo" operator="atop"></feComposite>
-    </filter>
-  </svg>
 </header>
 
 <style>
   .site-header {
     --hd-top: 38px;
+    /* Стекло бара и дропдауна «Кейсы» — одни и те же значения. Правка автора 2026-12-11: бар сливался с фоном сайта,
+       поэтому чуть плотнее (было #ededed 50 %), чуть темнее цветом и с чуть более сильной тенью + тонкий контур. */
+    --hd-fill: rgb(232 232 234 / .66);
+    --hd-shadow: 0 0 0 1px rgb(0 0 0 / .045), 0 6px 22px rgb(0 0 0 / .1);
     position: fixed;
     inset: 0 0 auto;
     z-index: 100;
@@ -166,10 +159,10 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
     inset: 0;
     z-index: -1;
     border-radius: inherit;
-    background: var(--bg-glass-header);
+    background: var(--hd-fill);
     -webkit-backdrop-filter: blur(var(--glass-blur-header)) saturate(160%);
     backdrop-filter: blur(var(--glass-blur-header)) saturate(160%);
-    box-shadow: var(--glass-shadow-header);
+    box-shadow: var(--hd-shadow);
     pointer-events: none;
   }
 
@@ -271,12 +264,12 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
 
   /* активный пункт: Indicator — surface-glass + блик 1 px (градиент) */
   .nav__link[aria-current='page']::after {
-    --glass-fill: var(--bg-surface-glass);
+    --glass-fill: var(--bg-indicator-glass);
     border: 1px solid transparent;
     background:
       linear-gradient(var(--glass-fill), var(--glass-fill)) padding-box,
       var(--glass-rim) border-box;
-    box-shadow: var(--glass-shadow-button);
+    box-shadow: 0 0 .5px rgb(0 0 0 / .18), var(--glass-shadow-button);
   }
 
   .nav__link[aria-current='page']::before { display: none; }
@@ -291,33 +284,13 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
     outline-offset: 2px;
   }
 
-  /* Gooey: во время перехода прячем статичный индикатор, рисуем капли */
-  .nav__goo {
-    position: absolute;
-    inset: 0;
-    filter: url(#goo);
-    opacity: 0.72;
-    pointer-events: none;
-    display: none;
-  }
-
-  .nav.is-animating .nav__goo { display: block; }
+  /* Капля (scripts/goo-drop.ts): во время перехода прячем статичный индикатор, капля рисуется поверх бара, под подписями */
   .nav.is-animating .nav__link[aria-current='page']::after { opacity: 0; }
-
-  .blob {
-    position: absolute;
-    top: 9px;
-    left: 0;
-    height: 44px;
-    width: 80px;
-    border-radius: 22px;
-    background: #fff;
-    transform-origin: left center;
-  }
 
   /* Дропдаун «Кейсы» */
   .dropdown {
-    --glass-fill: var(--bg-glass-header);
+    --glass-fill: var(--hd-fill);
+    box-shadow: var(--hd-shadow);
     position: absolute;
     top: calc(100% + 8px);
     left: 0;
@@ -560,13 +533,11 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
     font-weight: 500;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .nav__goo { display: none !important; }
-  }
 </style>
 
 <script>
-  import { SPRING_NAV, prefersReducedMotion } from '@/scripts/motion';
+  import { prefersReducedMotion } from '@/scripts/motion';
+  import { playGooDrop } from '@/scripts/goo-drop';
 
   const STORAGE_KEY = 'nav-prev';
   const header = document.querySelector<HTMLElement>('[data-header]');
@@ -581,39 +552,21 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
     links.forEach((link) => link.addEventListener('click', () => sessionStorage.setItem(STORAGE_KEY, String(current))));
     window.addEventListener('pagehide', () => sessionStorage.setItem(STORAGE_KEY, String(current)));
 
-    // Gooey-переход от предыдущего пункта к текущему (UI_SPEC §1)
+    // Переход «каплей» от предыдущего пункта к текущему (UI_SPEC §1): форма и тайминги — раскадровка Figma 2092:5674
     const prev = Number(sessionStorage.getItem(STORAGE_KEY) ?? -1);
-    const lead = nav.querySelector<HTMLElement>('[data-blob-lead]');
-    const trail = nav.querySelector<HTMLElement>('[data-blob-trail]');
-    const supportsFilter = CSS.supports('filter', 'url(#goo)');
-    if (current < 0 || prev < 0 || prev === current || !lead || !trail || prefersReducedMotion() || !supportsFilter || innerWidth < 1024) return;
+    if (current < 0 || prev < 0 || prev === current || prefersReducedMotion() || innerWidth < 1024) return;
 
+    // капсула пункта: подпись + 14 px с боков, высота 44 по центру бара
     const geom = (i: number) => {
-      const label = links[i].querySelector<HTMLElement>('.nav__label')!;
+      const link = links[i];
+      const label = link.querySelector<HTMLElement>('.nav__label')!;
       const navBox = nav.getBoundingClientRect();
       const box = label.getBoundingClientRect();
-      return { x: box.left - navBox.left - 14, w: box.width + 28 };
+      const lb = link.getBoundingClientRect();
+      return { x: box.left - navBox.left - 14, y: lb.top - navBox.top + lb.height / 2 - 22, w: box.width + 28, h: 44 };
     };
-    const from = geom(prev);
-    const to = geom(current);
-    for (const b of [lead, trail]) {
-      b.style.width = `${from.w}px`;
-      b.style.transform = `translateX(${from.x}px)`;
-    }
     nav.classList.add('is-animating');
-
-    // пружина stiffness 380 / damping 28 → ~520 мс с лёгким перелётом
-    const { stiffness, damping } = SPRING_NAV;
-    const duration = Math.round((2 * Math.PI) / Math.sqrt(stiffness) * 1000 * 0.9);
-    const frames = (squashMid: number, scaleMid = 1) => [
-      { width: `${from.w}px`, transform: `translateX(${from.x}px) scaleY(1)` },
-      { width: `${(from.w + to.w) / 2}px`, transform: `translateX(${(from.x + to.x) / 2}px) scaleY(${squashMid}) scale(${scaleMid})`, offset: 0.45 },
-      { width: `${to.w}px`, transform: `translateX(${to.x}px) scaleY(1)` },
-    ];
-    void damping;
-    lead.animate(frames(40 / 44), { duration: Math.max(280, duration), easing: 'cubic-bezier(.34, 1.56, .64, 1)', fill: 'forwards' });
-    const t = trail.animate(frames(40 / 44, 0.7), { duration: 420, delay: 90, easing: 'cubic-bezier(.22,.61,.36,1)', fill: 'forwards' });
-    t.finished.then(() => nav.classList.remove('is-animating')).catch(() => nav.classList.remove('is-animating'));
+    playGooDrop(nav, geom(prev), geom(current)).finished.then(() => nav.classList.remove('is-animating'));
   }
 
   function initDropdown(root: HTMLElement) {

@@ -1,7 +1,7 @@
 ---
 // Tabs / Liquid Glass — единый сегмент-контрол сайта (UI_SPEC §3.6): капсула bg/glass-header + блик, активная вкладка —
-// стеклянный индикатор (surface-glass + блик). При смене вкладки индикатор «перетекает» каплей — тот же gooey-эффект,
-// что у пункта меню в шапке (две капли с задержкой, SVG-фильтр #goo, пружина SPRING_NAV); см. scripts/glass-tabs.ts.
+// стеклянный индикатор (surface-glass + блик). При смене вкладки индикатор «перетекает» каплей — тот же эффект, что у
+// пункта меню в шапке (вектор с контуром и перемычкой по раскадровке Figma); см. scripts/goo-drop.ts, scripts/glass-tabs.ts.
 // Два режима:
 //   • вкладки-ссылки (у всех элементов есть href) — <nav>, aria-current="page"; смена вкладки = переход на другую страницу,
 //     капля проигрывается на новой странице (как в меню): откуда идём, запоминается в sessionStorage;
@@ -134,9 +134,9 @@ const classes = ['gt', 'glass-header', { 'gt--fill': fill }, cls];
     border: 1px solid transparent;
     border-radius: var(--radius-pill);
     background:
-      linear-gradient(var(--bg-surface-glass), var(--bg-surface-glass)) padding-box,
+      linear-gradient(var(--bg-indicator-glass), var(--bg-indicator-glass)) padding-box,
       var(--glass-rim) border-box;
-    box-shadow: var(--glass-shadow-button);
+    box-shadow: 0 0 .5px rgb(0 0 0 / .18), var(--glass-shadow-button);
     opacity: 0;
     pointer-events: none;
   }
@@ -151,29 +151,6 @@ const classes = ['gt', 'glass-header', { 'gt--fill': fill }, cls];
       linear-gradient(var(--bg-surface-glass), var(--bg-surface-glass)) padding-box,
       var(--glass-rim) border-box;
     box-shadow: var(--glass-shadow-button);
-  }
-
-  /* Gooey-капля (создаётся скриптом) — те же цвет, непрозрачность и фильтр, что у .nav__goo в шапке */
-  :global(.gt__goo) {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    filter: url(#goo);
-    opacity: .72;
-    pointer-events: none;
-  }
-
-  :global(.gt__blob) {
-    position: absolute;
-    top: 0;
-    left: 0;
-    border-radius: var(--radius-pill);
-    background: #fff;
-    transform-origin: left center;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    :global(.gt__goo) { display: none !important; }
   }
 
   /* mobile: на всю ширину, две равные колонки */
