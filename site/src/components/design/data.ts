@@ -189,7 +189,7 @@ type MetaDef = {
   task: string;
 };
 
-function metaHighlights(prefix: string, startAt: number, defs: MetaDef[]): Highlight[] {
+function metaHighlights(prefix: string, startAt: number, defs: MetaDef[], withMeta = true): Highlight[] {
   return defs.map((d, i) => {
     const slides = folder(`stories/${d.dir}`);
     return {
@@ -201,7 +201,7 @@ function metaHighlights(prefix: string, startAt: number, defs: MetaDef[]): Highl
       slides,
       // кадры 9:16 показываем целиком, без обрезки
       fit: 'contain' as const,
-      meta: { task: d.task, author: STORY_AUTHOR },
+      meta: withMeta ? { task: d.task, author: STORY_AUTHOR } : undefined,
     };
   });
 }
@@ -233,7 +233,8 @@ const realtorNew = metaHighlights('realtor', 2, [
     date: '5 сентября 2024',
     task: 'Прогрев к курсу · Социальное доказательство',
   },
-]);
+  // плашек под кадром нет (правка автора 2026-12-11)
+], false);
 const realtor: StoryClient = {
   key: 'realtor',
   name: 'Риелтор по загородной недвижимости 2024',
@@ -257,7 +258,7 @@ const clinicHighlights = metaHighlights('clinic', 1, [
     date: '22 февраля 2025',
     task: 'Прогрев · Формирование потребности мужского чекапа',
   },
-].map((d) => ({ ...d, viewerTitle: 'Превентика' })));
+].map((d) => ({ ...d, viewerTitle: 'Превентика' })), false);
 
 const clinic: StoryClient = {
   key: 'clinic',
