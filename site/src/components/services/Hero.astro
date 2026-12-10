@@ -2,7 +2,6 @@
 // «Чем могу помочь» — экран 2001:4 (desktop, кадр «Чем могу помочь» 9:175), 2029:2338 (mobile).
 // Асимметричная сетка из макета: фото + 4 блока «таб + карточка» с разными смещениями.
 import Img from '@/components/ui/Img.astro';
-import PlusGlyph from './PlusGlyph.astro';
 
 const blocks = [
   {
@@ -67,7 +66,6 @@ const [research, think, system, launch] = blocks;
           priority
           class="photo__img"
         />
-        <span class="photo__plus"><PlusGlyph /></span>
       </div>
       {
         [research, think].map((b) => (
@@ -144,13 +142,6 @@ const [research, think, system, launch] = blocks;
     width: 132.25%;
     height: auto;
     max-width: none;
-  }
-
-  .photo__plus {
-    position: absolute;
-    left: 8px;
-    bottom: 12px;
-    line-height: 0;
   }
 
   .block {

@@ -2,7 +2,7 @@
 // Card / Video (Figma 2273:16990): Style=Compact (блоки 01–05, «титр в кадре»), Case (блок 06 desktop), Full (блок 06 mobile).
 // Плеер — фасад VK (VkVideo): постер + Play, iframe по клику, одновременно играет один ролик (скрипт VkVideo).
 // Compact: название и плашки вклада лежат в кадре снизу на градиенте 0→62 % чёрного (45 % высоты); при запуске скрываются.
-// Case/Full: плеер + текстовый блок (плашки, название, год · проект, описание до 8/5 строк + «Читать полностью»).
+// Case/Full: плеер + текстовый блок (плашки, название, год · проект, описание целиком — без обрезки и «Читать полностью», правка 2026-12-10).
 import VkVideo from '@/components/media/VkVideo.astro';
 import type { Reel } from './reels-data';
 
@@ -51,15 +51,10 @@ const text = variant === 'text';
           {reel.year && <span aria-hidden="true">·</span>}
           <span>{reel.project}</span>
         </p>
-        <div class="reel__descwrap" data-desc>
-          <p class="reel__desc t-body-s-regular">
-            {reel.descHidden && <span class="visually-hidden">{reel.descHidden} </span>}
-            {reel.desc}
-          </p>
-          <button type="button" class="reel__more t-body-s-medium" aria-expanded="false" hidden data-more>
-            Читать полностью
-          </button>
-        </div>
+        <p class="reel__desc t-body-s-regular">
+          {reel.descHidden && <span class="visually-hidden">{reel.descHidden} </span>}
+          {reel.desc}
+        </p>
       </div>
     )
   }
@@ -189,34 +184,7 @@ const text = variant === 'text';
     margin: 0;
     color: var(--text-body);
     white-space: pre-line;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 5;
-    line-clamp: 5;
-    overflow: hidden;
-    transition: max-height var(--dur-base) var(--ease-out);
   }
-
-  .reel__desc.is-open {
-    display: block;
-    -webkit-line-clamp: unset;
-    line-clamp: unset;
-  }
-
-  .reel__descwrap {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-  }
-
-  .reel__more {
-    padding: 0;
-    color: var(--accent-sage-strong);
-    text-align: left;
-  }
-
-  .reel__more:hover { text-decoration: underline; }
 
   @media (min-width: 768px) {
     .reel {
@@ -258,12 +226,5 @@ const text = variant === 'text';
       min-width: 0;
       padding: 8px 0;
     }
-
-    .reel__desc {
-      -webkit-line-clamp: 8;
-      line-clamp: 8;
-    }
-
-    .reel__descwrap { gap: 12px; }
   }
 </style>

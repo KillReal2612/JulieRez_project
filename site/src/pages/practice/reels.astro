@@ -86,35 +86,4 @@ const jsonLd = {
     if (!overlay || target.closest('a, button')) return;
     overlay.closest('[data-vk]')?.querySelector<HTMLElement>('[data-vk-play]')?.click();
   });
-
-  // 2. «Читать полностью»: кнопка видна только если описание обрезано; раскрытие на месте (max-height → none, --dur-base).
-  const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  document.querySelectorAll<HTMLElement>('[data-desc]').forEach((wrap) => {
-    const text = wrap.querySelector<HTMLElement>('.reel__desc')!;
-    const btn = wrap.querySelector<HTMLButtonElement>('[data-more]')!;
-
-    const sync = () => {
-      if (text.classList.contains('is-open')) return;
-      btn.hidden = text.scrollHeight <= text.clientHeight + 1;
-    };
-
-    btn.addEventListener('click', () => {
-      const from = text.clientHeight;
-      text.style.maxHeight = `${from}px`;
-      text.classList.add('is-open');
-      btn.setAttribute('aria-expanded', 'true');
-      btn.hidden = true;
-      if (reduce()) {
-        text.style.maxHeight = 'none';
-        return;
-      }
-      void text.offsetHeight;
-      text.style.maxHeight = `${text.scrollHeight}px`;
-      text.addEventListener('transitionend', () => (text.style.maxHeight = 'none'), { once: true });
-    });
-
-    sync();
-    new ResizeObserver(sync).observe(text);
-  });
 </script>

@@ -1,8 +1,8 @@
 ---
 // Модалка кейса Визуала / Продюсирования (Figma: «Modal / Визуал / …», «Modal / Продюсирование / …», UI_SPEC §3.3).
 // Desktop: окно 1160×≤780 (поля 56/64/48/48), колонка текста 580 (свой скролл) + слайдер 420, gap 48.
-// Mobile < 768: bottom sheet (общий Modal), поля 56/16/32/16, gap 24, всё в один столбец.
-// Кейс «Магазин кроссовок» — ниже слайдера и текста блок «Награда» (скролл окна).
+// Mobile < 768: bottom sheet (общий Modal), поля 56/16/32/16, gap 24, всё в один столбец; в одном столбце (≤899) слайдер идёт ПЕРВЫМ, текст под ним (правка 2026-12-10).
+// Кейс «Магазин кроссовок» — блок «Награда» в колонке текста сразу под полями: на desktop заголовок с медалью виден без прокрутки (раньше лежал под слайдером и выглядывал на 18 px).
 // Заголовки (SEO_SPEC §2.3): на странице проекта название — H1, поля — H2; на странице «Визуал» — <p> и H3.
 import Modal from '@/components/ui/Modal.astro';
 import Img from '@/components/ui/Img.astro';
@@ -72,25 +72,25 @@ const { award } = project;
             ))
           }
         </div>
+        {
+          award && (
+            <section class="cm__award" aria-labelledby={`aw-${project.slug}`}>
+              <div class="cm__award-photo">
+                <Img src={award.photo} alt={`${project.title}: награда Академии визуала — 1 место в нише «Одежда и обувь»`} sizes="(min-width: 900px) 200px, (min-width: 768px) 420px, 318px" widths={[320, 560, 840]} />
+              </div>
+              <div class="cm__award-text">
+                <div class="cm__award-head">
+                  <span class="cm__medal" aria-hidden="true"><StarGlass size={39} variant="medal" class="cm__medal-star" /></span>
+                  <h3 class="t-body-l-bold" id={`aw-${project.slug}`}>{award.title}</h3>
+                </div>
+                <p class="t-body-m-regular">{award.text}</p>
+              </div>
+            </section>
+          )
+        }
       </div>
       <CaseGallery project={project} />
     </div>
-    {
-      award && (
-        <section class="cm__award" aria-labelledby={`aw-${project.slug}`}>
-          <div class="cm__award-photo">
-            <Img src={award.photo} alt={`${project.title}: награда Академии визуала — 1 место в нише «Одежда и обувь»`} sizes="(min-width: 768px) 280px, 318px" widths={[320, 560, 840]} />
-          </div>
-          <div class="cm__award-text">
-            <div class="cm__award-head">
-              <span class="cm__medal" aria-hidden="true"><StarGlass size={39} variant="medal" class="cm__medal-star" /></span>
-              <h3 class="t-body-l-bold" id={`aw-${project.slug}`}>{award.title}</h3>
-            </div>
-            <p class="t-body-m-regular">{award.text}</p>
-          </div>
-        </section>
-      )
-    }
   </div>
 </Modal>
 
@@ -205,12 +205,13 @@ const { award } = project;
 
   .cm__text--list li::marker { font-size: .9em; }
 
-  /* Block / Награда: sage 50 %, r28, фото 280×350 + текст */
+  /* Block / Награда: sage 50 %, r28, фото + текст; в колонке текста 580 → фото 200×250, заголовок сверху */
   .cm__award {
     display: flex;
-    align-items: center;
-    gap: 32px;
-    padding: 28px;
+    align-items: flex-start;
+    flex: none;
+    gap: 24px;
+    padding: 24px;
     box-shadow: inset 0 0 0 1px var(--border-glass-soft);
     border-radius: var(--radius-card);
     background: var(--accent-sage-tint-50);
@@ -218,8 +219,8 @@ const { award } = project;
 
   .cm__award-photo {
     flex: none;
-    width: 280px;
-    height: 350px;
+    width: 200px;
+    height: 250px;
     border-radius: var(--radius-button);
     overflow: hidden;
   }
@@ -268,11 +269,13 @@ const { award } = project;
   @media (max-width: 1207px) {
     .cm { padding: 48px 40px 40px; }
     .cm__body { grid-template-columns: minmax(0, 1fr) 420px; gap: 40px; }
+    .cm__award { flex-direction: column; }
   }
 
   /* Tablet 768–899: в один столбец, слайдер по центру под текстом */
   @media (max-width: 899px) {
     .cm__body { grid-template-columns: minmax(0, 1fr); gap: 32px; justify-items: center; min-height: 0; }
+    .cm__body > :global(.cg) { order: -1; } /* слайдер над текстом */
     .cm__content { max-height: none; overflow: visible; width: 100%; }
     .cm__award { flex-direction: column; align-items: stretch; }
     .cm__award-photo { width: 100%; height: auto; aspect-ratio: 4 / 5; max-width: 420px; }

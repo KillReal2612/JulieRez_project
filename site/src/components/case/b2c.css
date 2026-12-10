@@ -263,7 +263,7 @@
   box-sizing: border-box;
   width: 100%;
   height: calc(433 * var(--u));
-  padding: calc(17 * var(--u)) calc(57 * var(--u)) 0 calc(23 * var(--u));
+  padding: calc(17 * var(--u)) calc(23 * var(--u)) 0; /* правое поле = левому: площадки не рвутся посреди «20,9 тыс.» */
   border-radius: calc(28 * var(--u));
   background: var(--bg-surface);
   color: var(--text-body);
@@ -271,8 +271,15 @@
   line-height: calc(27 * var(--u));
 }
 
-.b2c-ig p {
+.b2c-ig__list {
   margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Каждая площадка — отдельной строкой, между строками 5px (правка 2026-12-10) */
+.b2c-ig__list li + li {
+  margin-top: 5px;
 }
 
 .cimg.b2c-tg {

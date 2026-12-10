@@ -1,25 +1,24 @@
 ---
-// Gallery / Yoliba (Figma D 2267:9580, M 2267:9752; UI_SPEC §3.13): 8 элементов — 7 фото в порядке автора + ролик VK (постер + Play).
+// Gallery / Yoliba (Figma D 2267:9580, M 2267:9752; UI_SPEC §3.13): 7 элементов — 6 фото в порядке автора (кадр Reels «шарашкина контора» убран 2026-12-10) + ролик VK (постер + Play).
 // Стрелки Button / Arrow по бокам, тап по левой трети — назад, по правым двум третям — вперёд, свайп (scroll-snap),
-// точки Pagination / Dots Count=8 на стеклянной плашке, при уходе со слайда видео ставится на паузу (iframe удаляется).
+// точки Pagination / Dots Count=7 на стеклянной плашке, при уходе со слайда видео ставится на паузу (iframe удаляется).
 import Img from '@/components/ui/Img.astro';
 import IconButton from '@/components/ui/IconButton.astro';
 import Dots from '@/components/ui/Dots.astro';
 import VkVideo from '@/components/media/VkVideo.astro';
 
 const photos = [
-  { src: 'edits-1208/yoliba/IMG_3919.JPG', alt: 'Yoliba: ожидание посылки с брендированной продукцией, кадр 1 из 8' },
-  { src: 'edits-1208/yoliba/IMG_3928.JPG', alt: 'Yoliba: распаковка подарка для команды, кадр 2 из 8' },
-  { src: 'edits-1208/yoliba/Screenshot 2026-12-08 at 22.29.21.png', alt: 'Yoliba: кадр из Reels «Когда работаешь в шарашкиной конторе», 3 из 8' },
-  { src: 'edits-1208/yoliba/Screenshot 2026-12-08 at 22.31.45.png', alt: 'Yoliba: пакет с брендированными подарками для сотрудников, 4 из 8' },
-  { src: 'edits-1208/yoliba/Screenshot 2026-12-08 at 22.33.08.png', alt: 'Yoliba: брендированный рюкзак с логотипом компании, 5 из 8' },
-  { src: 'edits-1208/yoliba/Screenshot 2026-12-08 at 22.33.57.png', alt: 'Yoliba: производство брендированной продукции, 6 из 8' },
-  { src: 'edits-1208/yoliba/Screenshot 2026-12-08 at 22.34.43.png', alt: 'Yoliba: условия сотрудничества: 5% новым клиентам и 20% агентствам, 7 из 8' },
+  { src: 'edits-1208/yoliba/IMG_3919.JPG', alt: 'Yoliba: ожидание посылки с брендированной продукцией, кадр 1 из 7' },
+  { src: 'edits-1208/yoliba/IMG_3928.JPG', alt: 'Yoliba: распаковка подарка для команды, кадр 2 из 7' },
+  { src: 'edits-1208/yoliba/Screenshot 2026-12-08 at 22.31.45.png', alt: 'Yoliba: пакет с брендированными подарками для сотрудников, 3 из 7' },
+  { src: 'edits-1208/yoliba/Screenshot 2026-12-08 at 22.33.08.png', alt: 'Yoliba: брендированный рюкзак с логотипом компании, 4 из 7' },
+  { src: 'edits-1208/yoliba/Screenshot 2026-12-08 at 22.33.57.png', alt: 'Yoliba: производство брендированной продукции, 5 из 7' },
+  { src: 'edits-1208/yoliba/Screenshot 2026-12-08 at 22.34.43.png', alt: 'Yoliba: условия сотрудничества: 5% новым клиентам и 20% агентствам, 6 из 7' },
 ];
 const total = photos.length + 1;
 ---
 
-<div class="yg" data-yg role="region" aria-roledescription="карусель" aria-label="Yoliba: фото и видео, 8 слайдов">
+<div class="yg" data-yg role="region" aria-roledescription="карусель" aria-label="Yoliba: фото и видео, 7 слайдов">
   <div class="yg__viewport" tabindex="0" data-yg-vp>
     <ul class="yg__track" role="list">
       {
