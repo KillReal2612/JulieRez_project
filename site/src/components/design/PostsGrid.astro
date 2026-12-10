@@ -1,6 +1,6 @@
 ---
-// Сетка постов клиента (Posts / Grid, Figma 2080:17012 / 2142:28977): 4 колонки (mobile 2), плитки 4:5, иконка карусели в углу.
-// Показаны первые 4; «Показать все» раскрывает остальные (высота анимируется --dur-base, затем кнопка скрывается,
+// Сетка постов клиента (Posts / Grid, Figma 2080:17012 / 2142:28977): 4 колонки (mobile 3, как в Instagram), плитки 4:5, иконка карусели в углу.
+// Закрыто — один полный ряд: на mobile (3 колонки) первые 3, с 768 (4 колонки) первые 4; «Показать все» раскрывает остальные (высота анимируется --dur-base, затем кнопка скрывается,
 // фокус — на первую новую плитку). Клик по плитке — модалка поста (post-<id>), UI_SPEC §3.9.
 import Img from '@/components/ui/Img.astro';
 import type { PostClient } from './data';
@@ -12,6 +12,11 @@ const { client } = Astro.props;
 const FIRST = 4;
 const head = client.posts.slice(0, FIRST);
 const rest = client.posts.slice(FIRST);
+// 4-й пост на mobile скрыт в верхней сетке (ряд из 3) и стоит первым в раскрываемой — без «дырок» во втором ряду;
+// с 768 наоборот: он в верхней сетке, а его копия в раскрываемой скрыта
+const moved = head[FIRST - 1];
+const moreItems = [...(moved ? [{ p: moved, narrow: true }] : []), ...rest.map((p) => ({ p, narrow: false }))];
+const mobileOnly = rest.length === 0; // постов ровно 4: «Показать все» нужна только на mobile
 const moreId = `posts-more-${client.key}`;
 const tileAlt = (p: PostClient['posts'][number]) => `${client.name}: пост от ${p.date}, слайдов: ${p.slides.length}`;
 ---
@@ -20,7 +25,7 @@ const tileAlt = (p: PostClient['posts'][number]) => `${client.name}: пост о
   <ul class="pg__grid" role="list">
     {
       head.map((p, i) => (
-        <li>
+        <li class:list={{ 'pg__li--wide': i === FIRST - 1 }}>
           <button type="button" class="tile" data-modal-open={`post-${p.id}`} aria-haspopup="dialog">
             <Img
               src={p.slides[0]}
@@ -42,13 +47,13 @@ const tileAlt = (p: PostClient['posts'][number]) => `${client.name}: пост о
     }
   </ul>
   {
-    rest.length > 0 && (
+    moreItems.length > 0 && (
       <>
-        <div class="pg__more" id={moreId} data-posts-more>
+        <div class:list={['pg__more', { 'pg__more--mobile-only': mobileOnly }]} id={moreId} data-posts-more>
           <div class="pg__more-inner">
             <ul class="pg__grid pg__grid--more" role="list">
-              {rest.map((p) => (
-                <li>
+              {moreItems.map(({ p, narrow }) => (
+                <li class:list={{ 'pg__li--narrow': narrow }}>
                   <button type="button" class="tile" data-modal-open={`post-${p.id}`} aria-haspopup="dialog">
                     <Img
                       src={p.slides[0]}
@@ -69,7 +74,13 @@ const tileAlt = (p: PostClient['posts'][number]) => `${client.name}: пост о
             </ul>
           </div>
         </div>
-        <button type="button" class="btn-accent pg__show" aria-expanded="false" aria-controls={moreId} data-posts-show>
+        <button
+          type="button"
+          class:list={['btn-accent', 'pg__show', { 'pg__show--mobile-only': mobileOnly }]}
+          aria-expanded="false"
+          aria-controls={moreId}
+          data-posts-show
+        >
           Показать все
         </button>
       </>
@@ -86,7 +97,7 @@ const tileAlt = (p: PostClient['posts'][number]) => `${client.name}: пост о
 
   .pg__grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 4px;
     margin: 0;
     padding: 0;
@@ -114,6 +125,11 @@ const tileAlt = (p: PostClient['posts'][number]) => `${client.name}: пост о
   }
 
   .pg__grid--more { margin-top: 4px; }
+
+  /* закрытый ряд: mobile — 3 поста, 4-й уходит в раскрываемую часть; с 768 наоборот (см. frontmatter) */
+  @media (max-width: 767px) {
+    .pg__li--wide { display: none; }
+  }
 
   .pg__show {
     align-self: center;
@@ -164,6 +180,9 @@ const tileAlt = (p: PostClient['posts'][number]) => `${client.name}: пост о
 
     .pg__grid--more { margin-top: 8px; }
     .pg__show { margin-top: 24px; }
+    .pg__li--narrow { display: none; }
+    .pg__more.pg__more--mobile-only,
+    .pg__show.pg__show--mobile-only { display: none; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -180,7 +199,7 @@ const tileAlt = (p: PostClient['posts'][number]) => `${client.name}: пост о
       more.classList.add('is-open');
       btn.setAttribute('aria-expanded', 'true');
       btn.hidden = true;
-      more.querySelector<HTMLElement>('button.tile')?.focus({ preventScroll: true });
+      [...more.querySelectorAll<HTMLElement>('button.tile')].find((t) => t.offsetParent !== null)?.focus({ preventScroll: true });
     });
   });
 </script>
