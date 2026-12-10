@@ -1,0 +1,79 @@
+---
+// «Наверх» — плавающая стеклянная кнопка (Button / Arrow 48, вид «вверх»), UI_SPEC §3.19.
+// Появляется после прокрутки на ~0,8 экрана (когда по якорю-чипу человек ушёл вниз страницы), клик — плавно в начало
+// (reduced-motion — сразу), адрес очищается от #якоря, фокус уходит на H1. Модалки лежат в top-layer и закрывают кнопку.
+import IconButton from './IconButton.astro';
+---
+
+<div class="to-top" data-to-top hidden>
+  <IconButton icon="up" label="Наверх, к началу страницы" data-to-top-btn />
+</div>
+
+<style>
+  .to-top {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    z-index: 90; /* ниже шапки (100), выше контента */
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    visibility: hidden;
+    transition:
+      opacity var(--dur-base) var(--ease-out),
+      transform var(--dur-base) var(--ease-out),
+      visibility 0s linear var(--dur-base);
+  }
+
+  .to-top.is-visible {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
+  @media (min-width: 768px) {
+    .to-top {
+      right: max(24px, env(safe-area-inset-right));
+      bottom: max(24px, env(safe-area-inset-bottom));
+    }
+  }
+</style>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-to-top]');
+  if (root) {
+    root.hidden = false;
+    const btn = root.querySelector<HTMLButtonElement>('[data-to-top-btn]')!;
+    let ticking = false;
+
+    const update = () => {
+      ticking = false;
+      root.classList.toggle('is-visible', window.scrollY > window.innerHeight * 0.8);
+    };
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(update);
+        }
+      },
+      { passive: true },
+    );
+    update();
+
+    btn.addEventListener('click', () => {
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+      // якорь больше не актуален: после перезагрузки страница не должна прыгать вниз
+      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+      const h1 = document.querySelector<HTMLElement>('h1');
+      if (h1) {
+        h1.setAttribute('tabindex', '-1');
+        h1.focus({ preventScroll: true });
+      }
+    });
+  }
+</script>

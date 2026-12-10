@@ -1,16 +1,15 @@
 ---
-// «Reels» /practice/reels — видеопортфолио, 52 ролика VK. Figma desktop 2060:4166, mobile 2060:5395, Card / Video 2273:16990.
+// «Reels» /practice/reels — видеопортфолио, 81 ролик VK. Figma desktop 2060:4166, mobile 2060:5395, Card / Video 2273:16990.
 // UI_SPEC §3.13, §3.18; SEO_SPEC §1.1 (фасад, в HTML у каждой карточки ссылка на ролик VK), §1.2 (якоря), §2.2–2.3, §3.5.
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PracticeShell from '@/components/shoots/PracticeShell.astro';
 import AnchorChips from '@/components/shoots/AnchorChips.astro';
 import ReelsSection from '@/components/reels/ReelsSection.astro';
-import { categories, REELS_URL } from '@/components/reels/reels-data';
+import { categories, REELS_URL, totalReels } from '@/components/reels/reels-data';
 import { ROUTES, SITE_URL } from '@/data/site';
 
 const TITLE = 'Reels для бизнеса и экспертов: примеры | Юлия Резниченко';
-const DESCRIPTION =
-  'Видеопортфолио: 52 ролика — мероприятия, экспертные видео, бьюти, товарные видео, атмосферные Reels, сценарии и продюсирование. Смотреть.';
+const DESCRIPTION = `Видеопортфолио: ${totalReels} ролик — мероприятия, экспертные видео, тревел-контент, товарные, бьюти, атмосферные Reels, сценарии. Смотреть.`;
 
 const chips = categories.map((c) => ({ label: c.short, href: `#${c.id}` }));
 

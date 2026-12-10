@@ -10,16 +10,69 @@ interface Props {
 }
 const { category } = Astro.props;
 const text = category.style === 'case';
+const { intro, groups } = category;
 ---
 
 <section class="rsec" id={category.id} aria-labelledby={`${category.id}-title`}>
   <header class="rsec__head">
     <h2 class="rsec__badge t-body-l-bold" id={`${category.id}-title`}>{category.name}</h2>
-    <p class="rsec__subtitle t-body-s-regular">{category.subtitle}</p>
+    {
+      intro ? (
+        <p class="rsec__lead t-body-m-regular">{category.subtitle}</p>
+      ) : (
+        <p class="rsec__subtitle t-body-s-regular">{category.subtitle}</p>
+      )
+    }
   </header>
-  <ul class:list={['rsec__list', { 'rsec__list--text': text }]} role="list">
-    {category.reels.map((reel) => <ReelCard reel={reel} variant={text ? 'text' : 'compact'} />)}
-  </ul>
+
+  {
+    intro && (
+      <ul class="intro" role="list">
+        {intro.map((b) => (
+          <li class="intro__card">
+            <h3 class="intro__title t-body-l-bold">{b.title}</h3>
+            {b.text.map((t) => <p class="intro__text t-body-s-regular">{t}</p>)}
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  {
+    groups ? (
+      <div class="groups" data-reel-groups>
+        <div class="gtabs glass-header" role="tablist" aria-label="Формат Reels" hidden data-gtabs>
+          {groups.map((g, i) => (
+            <button
+              type="button"
+              role="tab"
+              class:list={['gtabs__tab', 't-body-s-medium', { 'is-active': i === 0 }]}
+              id={`${category.id}-${g.id}-tab`}
+              aria-controls={`${category.id}-${g.id}`}
+              aria-selected={i === 0 ? 'true' : 'false'}
+              tabindex={i === 0 ? 0 : -1}
+              data-group={g.id}
+            >
+              {g.label}
+            </button>
+          ))}
+        </div>
+        {groups.map((g) => (
+          <div class="group" id={`${category.id}-${g.id}`} role="tabpanel" aria-labelledby={`${category.id}-${g.id}-tab`} data-group-panel={g.id}>
+            <h3 class="group__title t-body-l-semi-bold">{g.label}</h3>
+            {g.note && <p class="group__note t-body-s-regular">{g.note}</p>}
+            <ul class="rsec__list" role="list">
+              {g.reels.map((reel) => <ReelCard reel={reel} variant="compact" />)}
+            </ul>
+          </div>
+        ))}
+      </div>
+    ) : (
+      <ul class:list={['rsec__list', { 'rsec__list--text': text }]} role="list">
+        {category.reels.map((reel) => <ReelCard reel={reel} variant={text ? 'text' : 'compact'} />)}
+      </ul>
+    )
+  }
 </section>
 
 <style>
@@ -50,6 +103,110 @@ const text = category.style === 'case';
   .rsec__subtitle {
     margin: 0;
     color: var(--text-secondary);
+  }
+
+  /* «Тревел-контент»: подзаголовок-название чуть меньше названия блока (Body/M вместо Body/L) */
+  .rsec__lead {
+    margin: 0;
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  /* Вступление: три плашки разного вида — акцентная, белая, тёмная */
+  .intro {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .intro__card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px;
+    border-radius: var(--radius-card);
+    box-shadow: inset 0 0 0 1px var(--border-glass-soft);
+    background: var(--bg-surface);
+    color: var(--text-body);
+  }
+
+  .intro__card:nth-child(1) { background: var(--accent-sage); }
+
+  .intro__card:nth-child(3) {
+    background: var(--text-primary);
+    box-shadow: none;
+    color: var(--text-on-dark);
+  }
+
+  .intro__title,
+  .intro__text { margin: 0; }
+
+  .intro__card:nth-child(3) .intro__title { color: var(--text-on-dark); }
+
+  /* Группы (Короткие / Разговорные). Без JS показываются обе подряд с заголовками; с JS — переключатель */
+  .groups {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .group__title,
+  .group__note { margin: 0; }
+  .group__note { color: var(--text-secondary); max-width: 760px; }
+
+  .groups.is-tabs .group__title { display: none; }
+  .groups.is-tabs .group[hidden] { display: none; }
+
+  .gtabs {
+    --glass-fill: var(--bg-glass-header);
+    align-self: flex-start;
+    display: flex;
+    padding: 5px; /* + 1 px обводки = 6 как в Figma */
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    background:
+      linear-gradient(var(--glass-fill), var(--glass-fill)) padding-box,
+      linear-gradient(180deg, rgb(255 255 255 / .9) 0%, rgb(255 255 255 / .08) 50%, rgb(255 255 255 / .35) 100%) border-box;
+  }
+
+  .gtabs[hidden] { display: none; }
+
+  .gtabs__tab {
+    padding: 10px 21px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: color var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out);
+  }
+
+  .gtabs__tab:hover { color: var(--text-primary); }
+
+  .gtabs__tab.is-active {
+    --glass-fill: var(--bg-surface-glass);
+    color: var(--text-primary);
+    background:
+      linear-gradient(var(--glass-fill), var(--glass-fill)) padding-box,
+      var(--glass-rim) border-box;
+    -webkit-backdrop-filter: blur(var(--glass-blur-button)) saturate(150%);
+    backdrop-filter: blur(var(--glass-blur-button)) saturate(150%);
+    box-shadow: var(--glass-shadow-button);
+  }
+
+  @media (min-width: 768px) {
+    .intro { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+    .intro__card { padding: 24px; }
+    .groups { gap: 24px; }
   }
 
   .rsec__list {
@@ -96,3 +253,37 @@ const text = category.style === 'case';
     .rsec__list--text { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>
+
+<script>
+  // Переключатель «Короткие / Разговорные Reels»: без JS обе группы видны подряд
+  document.querySelectorAll<HTMLElement>('[data-reel-groups]').forEach((root) => {
+    const tabsEl = root.querySelector<HTMLElement>('[data-gtabs]');
+    if (!tabsEl) return;
+    const tabs = [...tabsEl.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[data-group-panel]')];
+    tabsEl.hidden = false;
+    root.classList.add('is-tabs');
+
+    const select = (id: string, focus = false) => {
+      tabs.forEach((t) => {
+        const on = t.dataset.group === id;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        if (on && focus) t.focus();
+      });
+      panels.forEach((p) => (p.hidden = p.dataset.groupPanel !== id));
+    };
+    select(tabs[0].dataset.group!);
+
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => select(t.dataset.group!));
+      t.addEventListener('keydown', (e) => {
+        const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (!step) return;
+        e.preventDefault();
+        select(tabs[(i + step + tabs.length) % tabs.length].dataset.group!, true);
+      });
+    });
+  });
+</script>

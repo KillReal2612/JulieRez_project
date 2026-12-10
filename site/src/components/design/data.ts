@@ -50,6 +50,8 @@ export type Highlight = {
   fit: 'contain' | 'cover';
   /** Последний кадр — CTA-карточка поверх размытого фона */
   cta?: StoryCta;
+  /** Плашки под кадром: коммуникационная задача и авторство (только новые сторителлинги, см. STORY_AUTHOR) */
+  meta?: { task: string; author: string };
 };
 
 export type StoryClient = {
@@ -171,26 +173,99 @@ const hrExpert: StoryClient = {
   }),
 };
 
+// ---------- Сторителлинги с плашками (риелтор, клиника «Превентика») ----------
+/** Плашка авторства под кадром */
+const STORY_AUTHOR = 'Текст и дизайн · мои';
+
+type MetaDef = {
+  /** Папка кадров в assets/stories/ (кадры по номерам файлов: 1, 2, 3 …) */
+  dir: string;
+  /** Подпись под кружком хайлайта: «Тип — задача» (как у AceCase и HR-эксперта) */
+  title: string;
+  /** Название в шапке просмотра */
+  viewerTitle: string;
+  date: string;
+  /** Плашка с коммуникационной задачей — 1 в 1 из ТЗ автора */
+  task: string;
+};
+
+function metaHighlights(prefix: string, startAt: number, defs: MetaDef[]): Highlight[] {
+  return defs.map((d, i) => {
+    const slides = folder(`stories/${d.dir}`);
+    return {
+      slug: `${prefix}-${startAt + i}`,
+      title: d.title,
+      viewerTitle: d.viewerTitle,
+      date: d.date,
+      cover: slides[0],
+      slides,
+      // кадры 9:16 показываем целиком, без обрезки
+      fit: 'contain' as const,
+      meta: { task: d.task, author: STORY_AUTHOR },
+    };
+  });
+}
+
 // ---------- Риелтор ----------
 const realtorSlides = folder('edits-1208/realtor');
+const realtorOld: Highlight = {
+  slug: 'realtor-1',
+  title: 'Прогрев к курсу',
+  viewerTitle: 'Прогрев к курсу',
+  date: 'Сентябрь 2024',
+  // в макете обложка — последний кадр
+  cover: realtorSlides[realtorSlides.length - 1],
+  slides: realtorSlides,
+  fit: 'contain',
+};
+const realtorNew = metaHighlights('realtor', 2, [
+  {
+    dir: 'realtor-0731',
+    title: 'Прогрев к покупке дома — формирование потребности',
+    viewerTitle: 'Прогрев к покупке дома',
+    date: '31 июля 2024',
+    task: 'Прогрев к покупке дома · Формирование потребности',
+  },
+  {
+    dir: 'realtor-0905',
+    title: 'Прогрев к курсу — социальное доказательство',
+    viewerTitle: 'Прогрев к курсу',
+    date: '5 сентября 2024',
+    task: 'Прогрев к курсу · Социальное доказательство',
+  },
+]);
 const realtor: StoryClient = {
   key: 'realtor',
   name: 'Риелтор по загородной недвижимости 2024',
   altName: 'риелтора по загородной недвижимости',
   // в макете аватар — второй кадр рубрики
   avatar: realtorSlides[1],
-  highlights: [
-    {
-      slug: 'realtor-1',
-      title: 'Прогрев к курсу',
-      viewerTitle: 'Прогрев к курсу',
-      date: 'Сентябрь 2024',
-      // в макете обложка — последний кадр
-      cover: realtorSlides[realtorSlides.length - 1],
-      slides: realtorSlides,
-      fit: 'contain',
-    },
-  ],
+  // по хронологии: 31.07 → 05.09 (кейс Марины) → анонс курса (сентябрь 2024)
+  highlights: [...realtorNew, realtorOld],
+};
+
+// ---------- Клиника превентивной медицины «Превентика» ----------
+const clinicHighlights = metaHighlights('clinic', 1, [
+  { dir: 'clinic-0210', title: 'Прогрев — работа со страхами', date: '10 февраля 2025', task: 'Прогрев · Работа со страхами' },
+  { dir: 'clinic-0213', title: 'Прогрев — актуализация проблемы', date: '13 февраля 2025', task: 'Прогрев · Актуализация проблемы' },
+  { dir: 'clinic-0215', title: 'Прогрев — работа с возражениями', date: '15 февраля 2025', task: 'Прогрев · Работа с возражениями' },
+  { dir: 'clinic-0218', title: 'Продажи — презентация услуги и вовлечение', date: '18 февраля 2025', task: 'Продажи · Презентация услуги и вовлечение' },
+  { dir: 'clinic-0220', title: 'Прогрев — самодиагностика и вовлечение', date: '20 февраля 2025', task: 'Прогрев · Самодиагностика и вовлечение' },
+  {
+    dir: 'clinic-0222',
+    title: 'Прогрев — формирование потребности мужского чекапа',
+    date: '22 февраля 2025',
+    task: 'Прогрев · Формирование потребности мужского чекапа',
+  },
+].map((d) => ({ ...d, viewerTitle: 'Превентика' })));
+
+const clinic: StoryClient = {
+  key: 'clinic',
+  name: 'Клиника превентивной медицины «Превентика» 2025',
+  altName: 'клиники превентивной медицины «Превентика»',
+  // аватар клиники — первый кадр своей рубрики (логотипа отдельным файлом нет), см. storyAvatar()
+  avatar: clinicHighlights[0].cover,
+  highlights: clinicHighlights,
 };
 
 // ---------- Магазины (Тильда): content.json ----------
@@ -214,11 +289,11 @@ const ecoFur = shop('ecofur', 0, 'Магазин экошуб Moscowfur 2023', '
 const sneakers = shop('sneakers', 1, 'Магазин кроссовок MCROSS 2023', 'магазина кроссовок');
 // avatar у магазинов — по-рубрично (первый кадр своей рубрики), см. storyAvatar()
 
-export const STORY_CLIENTS: StoryClient[] = [aceCase, hrExpert, realtor, ecoFur, sneakers];
+export const STORY_CLIENTS: StoryClient[] = [aceCase, hrExpert, realtor, clinic, ecoFur, sneakers];
 
-/** Аватар в шапке просмотра: у магазинов, «Команды» и «Рекламы» — первый кадр рубрики, у остальных — аватар аккаунта */
+/** Аватар в шапке просмотра: у магазинов, клиники, «Команды» и «Рекламы» — первый кадр рубрики, у остальных — аватар аккаунта */
 export function storyAvatar(client: StoryClient, h: Highlight): string {
-  return ['ecofur', 'sneakers'].includes(client.key) || (client.key === 'hr-expert' && !h.date) ? h.cover : client.avatar;
+  return ['ecofur', 'sneakers', 'clinic'].includes(client.key) || (client.key === 'hr-expert' && !h.date) ? h.cover : client.avatar;
 }
 
 // ---------- Посты ----------

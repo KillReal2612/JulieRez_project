@@ -25,7 +25,11 @@ const text = variant === 'text';
     sizes={text ? '(min-width: 768px) 240px, 260px' : '(min-width: 1280px) 252px, (min-width: 768px) 221px, 260px'}
   >
     {text ? null : <div class="reel__shade" aria-hidden="true" />}
-    <span class="reel__dur glass-button t-body-s-medium"><span class="visually-hidden">Длительность </span><time datetime={reel.isoDur}>{reel.dur}</time></span>
+    {
+      reel.dur && reel.isoDur && (
+        <span class="reel__dur glass-button t-body-s-medium"><span class="visually-hidden">Длительность </span><time datetime={reel.isoDur}>{reel.dur}</time></span>
+      )
+    }
     {
       !text && (
         <div class="reel__caption">

@@ -1,7 +1,7 @@
 ---
 // Button / Close (44, r22), Button / Arrow (48, r24): стекло bg/glass-header + обводка белый 72 % + Liquid Glass/Button.
 interface Props {
-  icon: 'close' | 'prev' | 'next';
+  icon: 'close' | 'prev' | 'next' | 'up';
   label: string;
   size?: 44 | 48;
   class?: string;
@@ -16,7 +16,13 @@ const { icon, label, size = icon === 'close' ? 44 : 48, class: cls, ...rest } = 
     icon === 'close' ? (
       <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
     ) : (
-      <svg viewBox="0 0 8 16" width="8" height="16" aria-hidden="true" style={icon === 'prev' ? 'transform: scaleX(-1)' : undefined}>
+      <svg
+        viewBox="0 0 8 16"
+        width="8"
+        height="16"
+        aria-hidden="true"
+        style={icon === 'prev' ? 'transform: scaleX(-1)' : icon === 'up' ? 'transform: rotate(-90deg)' : undefined}
+      >
         <path d="M1 1l6 7-6 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
     )

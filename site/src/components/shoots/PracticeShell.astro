@@ -3,6 +3,7 @@
 // контент (слот), блок «Другие практики» с бенто (PracticeBento exclude=текущая практика).
 // Отступы по макету: desktop — сверху 152 (под шапкой fixed), gap 48, снизу 57; mobile — 88 / gap 24 / 40.
 import PracticeBento from '@/components/sections/PracticeBento.astro';
+import BackToTop from '@/components/ui/BackToTop.astro';
 
 interface Props {
   title: string;
@@ -26,6 +27,8 @@ const { title, exclude } = Astro.props;
     <PracticeBento exclude={exclude} />
   </section>
 </div>
+
+<BackToTop />
 
 <style>
   .shell {
