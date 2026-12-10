@@ -9,9 +9,13 @@ import { bindModalUrl } from './url-state';
 const pendingStart = new Map<string, 'first' | 'last'>();
 let urlApi: ReturnType<typeof bindModalUrl> | null = null;
 let inited = false;
+/** Подготовка просмотра соседней рубрики (подстановка кадров) — задаётся в initStories */
+let ensureViewer: ((dlg: HTMLDialogElement) => unknown) | null = null;
 
 const HOLD_MS = 220;
 const MOVE_TOLERANCE = 10;
+/** Минимальный горизонтальный сдвиг свайпа между рубриками, px */
+const SWIPE_MIN = 56;
 
 /** Подставить содержимое просмотра из <template> (один раз) и повесить обработчики */
 function initViewer(dlg: HTMLDialogElement) {
@@ -53,6 +57,7 @@ function initViewer(dlg: HTMLDialogElement) {
   };
 
   const goRubric = (id: string, start: 'first' | 'last') => {
+    if (window.jrModal?.busy()) return; // идёт переход — не оставляем «хвост» в pendingStart
     pendingStart.set(id, start);
     (urlApi ?? { swap: (a: string, b: string) => window.jrModal?.swap(a, b) }).swap(dlg.id, id);
   };
@@ -93,12 +98,20 @@ function initViewer(dlg: HTMLDialogElement) {
   const release = (e: PointerEvent, cancelled: boolean) => {
     window.clearTimeout(holdTimer);
     if (!start) return;
-    const moved = Math.hypot(e.clientX - start.x, e.clientY - start.y) > MOVE_TOLERANCE;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    const moved = Math.hypot(dx, dy) > MOVE_TOLERANCE;
     const wasHeld = held;
     held = false;
     setPaused('hold', false);
     const s = start;
     start = null;
+    // горизонтальный свайп — листание между рубриками клиента (как в Instagram): влево — следующая, вправо — предыдущая
+    if (!cancelled && !wasHeld && Math.abs(dx) > SWIPE_MIN && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      const id = dx < 0 ? nextId : prevId;
+      if (id) goRubric(id, 'first');
+      return;
+    }
     if (cancelled || wasHeld || moved) return;
     const rect = frame.getBoundingClientRect();
     if (s.x - rect.left < rect.width / 3) prev();
@@ -135,12 +148,30 @@ function initViewer(dlg: HTMLDialogElement) {
     }
   });
 
+  // Соседние рубрики готовим заранее: подставляем кадры и просим браузер скачать тот кадр, с которого они откроются
+  // (первый у следующей, последний у предыдущей) — переход между рубриками не «выпрыгивает» подгрузкой картинки.
+  const prewarmNeighbors = () => {
+    const run = () => {
+      for (const [id, which] of [[nextId, 'first'], [prevId, 'last']] as const) {
+        const d = id ? (document.getElementById(id) as HTMLDialogElement | null) : null;
+        if (!d) continue;
+        ensureViewer?.(d);
+        const imgs = d.querySelectorAll<HTMLImageElement>('[data-slide] img');
+        const img = which === 'first' ? imgs[0] : imgs[imgs.length - 1];
+        if (img) img.loading = 'eager';
+      }
+    };
+    if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 800 });
+    else setTimeout(run, 300);
+  };
+
   return () => {
     const how = pendingStart.get(dlg.id);
     pendingStart.delete(dlg.id);
     paused.clear();
     root.classList.remove('is-paused');
     show(how === 'last' ? slides.length - 1 : 0);
+    prewarmNeighbors();
   };
 }
 
@@ -155,6 +186,7 @@ export function initStories() {
     if (!openers.has(dlg)) openers.set(dlg, initViewer(dlg));
     return openers.get(dlg)!;
   };
+  ensureViewer = ensure;
   dialogs.forEach((dlg) => dlg.addEventListener('modal:open', () => ensure(dlg)()));
   const warmUp = (e: Event) => {
     const id = (e.target as HTMLElement).closest<HTMLElement>('[data-modal-open^="story-"]')?.dataset.modalOpen;

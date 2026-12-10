@@ -46,7 +46,7 @@ const ctaIcon = h.cta ? icon(h.cta.icon === 'telegram' ? telegram : instagram, h
     <!-- Кадры, превью и стрелки подставляются из template при первом наведении/открытии (stories.ts):
          картинки закрытой модалки не грузятся, SEO_SPEC §6.4 -->
     <template data-story-body>
-    <div class="sv__stage">
+    <div class="sv__stage" data-swap-slide data-swap-shift="100" data-swap-scale=".88">
       <IconButton
         icon="prev"
         label={index > 0 ? 'Предыдущий кадр или рубрика' : 'Предыдущий кадр'}
@@ -218,7 +218,7 @@ const ctaIcon = h.cta ? icon(h.cta.icon === 'telegram' ? telegram : instagram, h
     background: var(--bg-viewer);
     overflow: hidden;
     cursor: pointer;
-    touch-action: manipulation;
+    touch-action: pan-y; /* вертикаль — браузеру, горизонтальный свайп между рубриками — нам */
     -webkit-user-select: none;
     user-select: none;
     -webkit-tap-highlight-color: transparent;

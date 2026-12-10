@@ -75,6 +75,23 @@ const { id, labelledby, size = 'case', class: cls } = Astro.props;
     transform: none;
   }
 
+  /* Переключение на соседнюю модалку (swap): новая лежит поверх старой с прозрачным фоном и без собственного fade —
+     иначе фон/тень удваиваются и мигают; на финише класс снимается в тот же кадр, когда старая закрывается */
+  .modal.is-swapping::backdrop {
+    background: transparent;
+    transition: none;
+  }
+
+  .modal.is-swapping .modal__window {
+    background: transparent !important;
+    box-shadow: none !important;
+    transition: none;
+  }
+
+  /* уезжающее/приезжающее содержимое не должно давать горизонтальный скролл окна */
+  .modal.is-swapping .modal__window,
+  .modal[inert] .modal__window { overflow: hidden !important; }
+
   .modal.is-closing .modal__window,
   .modal.is-closing::backdrop {
     transition-duration: var(--dur-fast);

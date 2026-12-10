@@ -4,8 +4,10 @@ import { prefersReducedMotion } from './motion';
 type ModalApi = {
   open: (id: string, trigger?: HTMLElement | null) => void;
   close: (id?: string) => void;
-  /** Переключить на другую модалку без закрытия (соседние посты/сторис) */
-  swap: (fromId: string, toId: string) => void;
+  /** Плавно переключить на другую модалку без закрытия (соседние посты/сторис); dir: 1 — вперёд, −1 — назад (по умолчанию из порядка в DOM) */
+  swap: (fromId: string, toId: string, opts?: { dir?: 1 | -1 }) => void;
+  /** Идёт переход swap() — новые переключения игнорируются */
+  busy: () => boolean;
 };
 
 declare global {
@@ -36,14 +38,16 @@ function unlockScroll() {
 
 const triggers = new WeakMap<HTMLDialogElement, HTMLElement | null>();
 
-function open(id: string, trigger?: HTMLElement | null) {
+function open(id: string, trigger?: HTMLElement | null, opts: { instant?: boolean } = {}) {
   const dlg = document.getElementById(id) as HTMLDialogElement | null;
   if (!dlg || dlg.open) return;
   triggers.set(dlg, trigger ?? (document.activeElement as HTMLElement | null));
   lockScroll();
   dlg.showModal();
   dlg.classList.remove('is-closing');
-  requestAnimationFrame(() => requestAnimationFrame(() => dlg.classList.add('is-visible')));
+  // instant (переключение между соседними модалками): без fade/scale — «въезд» делает swap()
+  if (opts.instant) dlg.classList.add('is-visible');
+  else requestAnimationFrame(() => requestAnimationFrame(() => dlg.classList.add('is-visible')));
   dlg.querySelector<HTMLElement>('[data-modal-close]')?.focus();
   dlg.dispatchEvent(new CustomEvent('modal:open', { detail: { trigger } }));
 }
@@ -63,17 +67,81 @@ function close(id?: string, opts: { restoreFocus?: boolean; silent?: boolean } =
   }, FAST());
 }
 
-function swap(fromId: string, toId: string) {
+/** Длительность и кривая «листания» между модалками (UI_SPEC §3.3): как смена сторис/постов в Instagram */
+const SWAP_MS = () => (prefersReducedMotion() ? 0 : 360);
+const SWAP_EASE = 'cubic-bezier(.32, .72, 0, 1)';
+/** Максимум ожидания загрузки первого кадра новой модалки, мс (пока старая остаётся на месте) */
+const SWAP_WAIT_MS = 450;
+
+let swapBusy = false;
+
+/** Движущийся слой модалки: [data-swap-slide] (сторис — .sv__stage, посты — .pm__dialog), иначе всё окно */
+const slideOf = (dlg: HTMLDialogElement) =>
+  dlg.querySelector<HTMLElement>('[data-swap-slide]') ?? dlg.querySelector<HTMLElement>('.modal__window');
+
+/**
+ * Плавный переход к соседней модалке без закрытия и без перезагрузки: обе <dialog> открыты одновременно,
+ * содержимое старой уезжает в сторону, новой — приезжает (translateX + лёгкий scale + opacity).
+ * Фон и блокировка скролла не мигают: у новой окно прозрачное, пока идёт анимация (.is-swapping), счётчик блокировки не падает до 0.
+ * Направление — по порядку модалок в DOM (следующая → справа налево) или явно через opts.dir.
+ */
+function swap(fromId: string, toId: string, opts: { dir?: 1 | -1 } = {}) {
   const from = document.getElementById(fromId) as HTMLDialogElement | null;
   const to = document.getElementById(toId) as HTMLDialogElement | null;
-  if (!from || !to) return;
+  if (!to || from === to) return;
+  if (!from || !from.open) {
+    open(toId);
+    return;
+  }
+  if (swapBusy) return; // быстрые повторные клики игнорируем, пока идёт переход
+  swapBusy = true;
+
   const trigger = triggers.get(from) ?? null;
-  lockScroll(); // держим блокировку на время перехода
-  close(fromId, { restoreFocus: false, silent: true });
-  window.setTimeout(() => {
-    open(toId, trigger);
+  const dir = opts.dir ?? (from.compareDocumentPosition(to) & Node.DOCUMENT_POSITION_FOLLOWING ? 1 : -1);
+
+  to.classList.add('is-swapping');
+  open(toId, trigger, { instant: true }); // события modal:open → подставляют слайды, обновляют адрес
+  from.setAttribute('inert', '');
+
+  const a = slideOf(from);
+  const b = slideOf(to);
+  if (b) b.style.opacity = '0'; // пока новый кадр не готов, старый остаётся на экране
+
+  const finish = () => {
+    b?.style.removeProperty('opacity');
+    to.classList.remove('is-swapping');
+    from.close();
+    from.classList.remove('is-visible', 'is-closing');
+    from.style.removeProperty('--drag');
+    from.removeAttribute('inert');
     unlockScroll();
-  }, FAST());
+    swapBusy = false;
+  };
+
+  const run = async () => {
+    const dur = SWAP_MS();
+    if (!a || !b || dur === 0) return finish();
+
+    // ждём первый видимый кадр новой модалки (decode), но не дольше SWAP_WAIT_MS
+    const img = to.querySelector<HTMLImageElement>('[data-slide]:not([hidden]) img, .pm__slide img');
+    if (img && !(img.complete && img.naturalWidth > 0)) {
+      img.loading = 'eager';
+      await Promise.race([img.decode().catch(() => {}), new Promise((r) => window.setTimeout(r, SWAP_WAIT_MS))]);
+    }
+
+    const shift = Number(b.dataset.swapShift ?? 100);
+    const scale = Number(b.dataset.swapScale ?? 1);
+    const frame = (x: number, sc: number, o: number): Keyframe => ({ transform: `translateX(${x}%) scale(${sc})`, opacity: o });
+    const timing: KeyframeAnimationOptions = { duration: dur, easing: SWAP_EASE, fill: 'both' };
+    const out = a.animate([frame(0, 1, 1), frame(-dir * shift, scale, 0)], timing);
+    const into = b.animate([frame(dir * shift, scale, 0), frame(0, 1, 1)], timing);
+    b.style.removeProperty('opacity');
+    await Promise.allSettled([out.finished, into.finished]);
+    out.cancel();
+    into.cancel();
+    finish();
+  };
+  void run();
 }
 
 function initSwipe(dlg: HTMLDialogElement) {
@@ -115,7 +183,7 @@ function initSwipe(dlg: HTMLDialogElement) {
 
 export function initModals() {
   if (window.jrModal) return;
-  window.jrModal = { open, close, swap };
+  window.jrModal = { open, close, swap, busy: () => swapBusy };
 
   document.addEventListener('click', (e) => {
     const target = e.target as HTMLElement;

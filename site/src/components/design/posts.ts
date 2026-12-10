@@ -89,7 +89,27 @@ export function initPosts() {
     if (!openers.has(dlg)) openers.set(dlg, initPost(dlg));
     return openers.get(dlg)!;
   };
-  dialogs.forEach((dlg) => dlg.addEventListener('modal:open', () => ensure(dlg)()));
+  // Соседние посты готовим заранее (кадры + загрузка первого слайда), чтобы переход между ними не ждал картинку
+  const prewarmNeighbors = (dlg: HTMLDialogElement) => {
+    const post = dlg.querySelector<HTMLElement>('[data-post]');
+    const run = () => {
+      for (const id of [post?.dataset.prevId, post?.dataset.nextId]) {
+        const d = id ? (document.getElementById(id) as HTMLDialogElement | null) : null;
+        if (!d) continue;
+        ensure(d);
+        const img = d.querySelector<HTMLImageElement>('.pm__slide img');
+        if (img) img.loading = 'eager';
+      }
+    };
+    if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 800 });
+    else setTimeout(run, 300);
+  };
+  dialogs.forEach((dlg) =>
+    dlg.addEventListener('modal:open', () => {
+      ensure(dlg)();
+      prewarmNeighbors(dlg);
+    }),
+  );
   const warmUp = (e: Event) => {
     const id = (e.target as HTMLElement).closest<HTMLElement>('[data-modal-open^="post-"]')?.dataset.modalOpen;
     const dlg = id ? (document.getElementById(id) as HTMLDialogElement | null) : null;
