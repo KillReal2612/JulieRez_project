@@ -3,6 +3,7 @@
 // Desktop: 5 колонок по 252, шаг 20 / 36 (блок 06 — карточки-кейсы 660×459, 2 в ряд). Tablet 768: 3 колонки, кейсы — по одной.
 // Mobile: горизонтальная карусель на категорию (scroll-snap, карточка 260, шаг 12).
 import ReelCard from './ReelCard.astro';
+import GlassTabs from '@/components/ui/GlassTabs.astro';
 import type { ReelCategory } from './reels-data';
 
 interface Props {
@@ -41,22 +42,13 @@ const { intro, groups } = category;
   {
     groups ? (
       <div class="groups" data-reel-groups>
-        <div class="gtabs glass-header" role="tablist" aria-label="Формат Reels" hidden data-gtabs>
-          {groups.map((g, i) => (
-            <button
-              type="button"
-              role="tab"
-              class:list={['gtabs__tab', 't-body-s-medium', { 'is-active': i === 0 }]}
-              id={`${category.id}-${g.id}-tab`}
-              aria-controls={`${category.id}-${g.id}`}
-              aria-selected={i === 0 ? 'true' : 'false'}
-              tabindex={i === 0 ? 0 : -1}
-              data-group={g.id}
-            >
-              {g.label}
-            </button>
-          ))}
-        </div>
+        <GlassTabs
+          items={groups.map((g) => ({ key: g.id, label: g.label, id: `${category.id}-${g.id}-tab`, controls: `${category.id}-${g.id}` }))}
+          active={groups[0].id}
+          label="Формат Reels"
+          hidden
+          data-gtabs
+        />
         {groups.map((g) => (
           <div class="group" id={`${category.id}-${g.id}`} role="tabpanel" aria-labelledby={`${category.id}-${g.id}-tab`} data-group-panel={g.id}>
             <h3 class="group__title t-body-l-semi-bold">{g.label}</h3>
@@ -166,43 +158,6 @@ const { intro, groups } = category;
   .groups.is-tabs .group__title { display: none; }
   .groups.is-tabs .group[hidden] { display: none; }
 
-  .gtabs {
-    --glass-fill: var(--bg-glass-header);
-    align-self: flex-start;
-    display: flex;
-    padding: 5px; /* + 1 px обводки = 6 как в Figma */
-    border: 1px solid transparent;
-    border-radius: var(--radius-pill);
-    background:
-      linear-gradient(var(--glass-fill), var(--glass-fill)) padding-box,
-      linear-gradient(180deg, rgb(255 255 255 / .9) 0%, rgb(255 255 255 / .08) 50%, rgb(255 255 255 / .35) 100%) border-box;
-  }
-
-  .gtabs[hidden] { display: none; }
-
-  .gtabs__tab {
-    padding: 10px 21px;
-    border: 1px solid transparent;
-    border-radius: var(--radius-pill);
-    background: none;
-    color: var(--text-secondary);
-    cursor: pointer;
-    transition: color var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out);
-  }
-
-  .gtabs__tab:hover { color: var(--text-primary); }
-
-  .gtabs__tab.is-active {
-    --glass-fill: var(--bg-surface-glass);
-    color: var(--text-primary);
-    background:
-      linear-gradient(var(--glass-fill), var(--glass-fill)) padding-box,
-      var(--glass-rim) border-box;
-    -webkit-backdrop-filter: blur(var(--glass-blur-button)) saturate(150%);
-    backdrop-filter: blur(var(--glass-blur-button)) saturate(150%);
-    box-shadow: var(--glass-shadow-button);
-  }
-
   @media (min-width: 768px) {
     .intro { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
     .intro__card { padding: 24px; }
@@ -260,29 +215,29 @@ const { intro, groups } = category;
     const tabsEl = root.querySelector<HTMLElement>('[data-gtabs]');
     if (!tabsEl) return;
     const tabs = [...tabsEl.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    // вид и «капля» — общий GlassTabs (следит за aria-selected)
     const panels = [...root.querySelectorAll<HTMLElement>('[data-group-panel]')];
     tabsEl.hidden = false;
     root.classList.add('is-tabs');
 
     const select = (id: string, focus = false) => {
       tabs.forEach((t) => {
-        const on = t.dataset.group === id;
-        t.classList.toggle('is-active', on);
+        const on = t.dataset.tab === id;
         t.setAttribute('aria-selected', String(on));
         t.tabIndex = on ? 0 : -1;
         if (on && focus) t.focus();
       });
       panels.forEach((p) => (p.hidden = p.dataset.groupPanel !== id));
     };
-    select(tabs[0].dataset.group!);
+    select(tabs[0].dataset.tab!);
 
     tabs.forEach((t, i) => {
-      t.addEventListener('click', () => select(t.dataset.group!));
+      t.addEventListener('click', () => select(t.dataset.tab!));
       t.addEventListener('keydown', (e) => {
         const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
         if (!step) return;
         e.preventDefault();
-        select(tabs[(i + step + tabs.length) % tabs.length].dataset.group!, true);
+        select(tabs[(i + step + tabs.length) % tabs.length].dataset.tab!, true);
       });
     });
   });

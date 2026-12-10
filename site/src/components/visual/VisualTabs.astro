@@ -1,127 +1,16 @@
 ---
 // Tabs / Визуал (+ Mobile) — сегмент-контрол Liquid Glass (Figma 2118:18592 / 2118:18819, UI_SPEC §3.6).
-// Капсула r999 (стекло bg/glass-header + блик), стеклянный индикатор «перетекает» к выбранной вкладке
-// (transform, --spring-tabs). Контент переключается без перезагрузки, URL ?tab=producing (по умолчанию — первая вкладка).
-// role=tablist/tab, aria-selected, ←/→ переключают вкладки. Mobile: на всю ширину, подписи в 2 строки.
+// Оформление и «капля» при переключении — общий ui/GlassTabs. Контент переключается без перезагрузки (nav.ts),
+// URL ?tab=producing (по умолчанию — первая вкладка). role=tablist/tab, aria-selected, ←/→ переключают вкладки.
+// Mobile: на всю ширину, подписи в 2 строки.
+import GlassTabs from '@/components/ui/GlassTabs.astro';
+
 export type VisualTab = 'concepts' | 'producing';
 interface Props {
   tabs: { key: VisualTab; label: string }[];
 }
 const { tabs } = Astro.props;
+const items = tabs.map((t) => ({ key: t.key, label: t.label, id: `tab-${t.key}`, controls: `panel-${t.key}` }));
 ---
 
-<div class="vtabs glass-header" role="tablist" aria-label="Раздел практики «Визуал»" data-vtabs>
-  <span class="vtabs__ind glass-button" aria-hidden="true" data-vtabs-ind></span>
-  {
-    tabs.map((t, i) => (
-      <button
-        type="button"
-        role="tab"
-        class="vtabs__tab t-body-s-medium"
-        id={`tab-${t.key}`}
-        aria-controls={`panel-${t.key}`}
-        aria-selected={i === 0 ? 'true' : 'false'}
-        tabindex={i === 0 ? 0 : -1}
-        data-tab={t.key}
-      >
-        {t.label}
-      </button>
-    ))
-  }
-</div>
-
-<style>
-  .vtabs {
-    --glass-fill: var(--bg-glass-header);
-    --pad: 5px;
-    position: relative;
-    display: inline-grid;
-    grid-auto-flow: column;
-    grid-auto-columns: auto;
-    padding: var(--pad);
-    border: 1px solid transparent;
-    border-radius: var(--radius-pill);
-    background:
-      linear-gradient(var(--bg-glass-header), var(--bg-glass-header)) padding-box,
-      linear-gradient(180deg, rgb(255 255 255 / .9) 0%, rgb(255 255 255 / .08) 50%, rgb(255 255 255 / .35) 100%) border-box;
-    isolation: isolate;
-  }
-
-  .vtabs__ind {
-    --glass-fill: var(--bg-surface-glass);
-    position: absolute;
-    z-index: -1;
-    top: var(--pad);
-    left: var(--pad);
-    width: var(--ind-w, 242px);
-    height: var(--ind-h, 44px);
-    border: 1px solid transparent;
-    border-radius: var(--radius-pill);
-    background:
-      linear-gradient(var(--bg-surface-glass), var(--bg-surface-glass)) padding-box,
-      var(--glass-rim) border-box;
-    transform: translateX(var(--ind-x, 0px)) scaleX(var(--ind-k, 1));
-    transform-origin: left center;
-  }
-
-  :global(.vtabs.is-ready) .vtabs__ind {
-    transition: transform var(--dur-spring-tabs) var(--spring-tabs);
-  }
-
-  .vtabs__tab {
-    padding: 11px 22px;
-    border-radius: var(--radius-pill);
-    color: var(--text-secondary);
-    white-space: nowrap;
-    text-align: center;
-    transition: color var(--dur-hover) var(--ease-out);
-  }
-
-  .vtabs__tab[aria-selected='true'] { color: var(--text-primary); }
-
-  .vtabs__tab:focus-visible { outline-offset: -2px; }
-
-  @media (max-width: 767px) {
-    .vtabs {
-      display: grid;
-      grid-auto-flow: row;
-      grid-template-columns: 1fr 1fr;
-      width: 100%;
-      box-sizing: border-box;
-      --ind-h: 56px;
-      --ind-w: calc(50% - var(--pad));
-    }
-    .vtabs__tab {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 56px;
-      padding: 8px 10px;
-      white-space: normal;
-    }
-  }
-</style>
-
-<script>
-  // Индикатор: translateX + scaleX относительно первой вкладки.
-  // Положение выставляется сразу и без анимации; анимация включается после первого кадра (is-ready).
-  const root = document.querySelector<HTMLElement>('[data-vtabs]');
-  if (root) {
-    const ind = root.querySelector<HTMLElement>('[data-vtabs-ind]')!;
-    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role=tab]')];
-
-    const place = () => {
-      const active = tabs.find((t) => t.getAttribute('aria-selected') === 'true') ?? tabs[0];
-      const first = tabs[0];
-      ind.style.setProperty('--ind-w', `${first.offsetWidth}px`);
-      ind.style.setProperty('--ind-h', `${first.offsetHeight}px`);
-      ind.style.setProperty('--ind-x', `${active.offsetLeft - first.offsetLeft}px`);
-      ind.style.setProperty('--ind-k', String(active.offsetWidth / first.offsetWidth));
-    };
-    place();
-    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('is-ready')));
-    new ResizeObserver(place).observe(root);
-    document.fonts?.ready.then(place);
-    root.addEventListener('vtabs:change', place);
-  }
-</script>
+<GlassTabs items={items} active={tabs[0].key} label="Раздел практики «Визуал»" fill data-vtabs />

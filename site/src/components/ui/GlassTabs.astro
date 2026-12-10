@@ -1,0 +1,201 @@
+---
+// Tabs / Liquid Glass — единый сегмент-контрол сайта (UI_SPEC §3.6): капсула bg/glass-header + блик, активная вкладка —
+// стеклянный индикатор (surface-glass + блик). При смене вкладки индикатор «перетекает» каплей — тот же gooey-эффект,
+// что у пункта меню в шапке (две капли с задержкой, SVG-фильтр #goo, пружина SPRING_NAV); см. scripts/glass-tabs.ts.
+// Два режима:
+//   • вкладки-ссылки (у всех элементов есть href) — <nav>, aria-current="page"; смена вкладки = переход на другую страницу,
+//     капля проигрывается на новой странице (как в меню): откуда идём, запоминается в sessionStorage;
+//   • вкладки-кнопки — role=tablist/tab, aria-selected; скрипт следит за атрибутами, поэтому логике страницы достаточно
+//     выставить aria-selected — анимация запустится сама.
+// Без JS активная вкладка подсвечивается собственным стеклом (фолбэк), с JS — индикатором.
+export interface GlassTabItem {
+  key: string;
+  label: string;
+  href?: string;
+  /** id кнопки-вкладки (для aria-labelledby панели) */
+  id?: string;
+  /** id панели (aria-controls) */
+  controls?: string;
+}
+interface Props {
+  items: GlassTabItem[];
+  active: string;
+  /** aria-label группы */
+  label: string;
+  /** на mobile — на всю ширину, две равные колонки, подписи в 2 строки (Визуал) */
+  fill?: boolean;
+  /** скрыть до включения скриптом страницы (прогрессивное улучшение) */
+  hidden?: boolean;
+  class?: string;
+  [key: `data-${string}`]: string | boolean | undefined;
+}
+const { items, active, label, fill = false, hidden = false, class: cls, ...rest } = Astro.props;
+const asLinks = items.every((i) => i.href);
+const classes = ['gt', 'glass-header', { 'gt--fill': fill }, cls];
+---
+
+{
+  asLinks ? (
+    <nav class:list={classes} aria-label={label} data-glass-tabs hidden={hidden} {...rest}>
+      <span class="gt__ind" aria-hidden="true" />
+      <ul class="gt__list" role="list">
+        {items.map((i) => (
+          <li>
+            <a
+              class="gt__tab t-body-s-medium"
+              href={i.href}
+              aria-current={i.key === active ? 'page' : undefined}
+              data-tab={i.key}
+            >
+              {i.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  ) : (
+    <div class:list={classes} role="tablist" aria-label={label} data-glass-tabs hidden={hidden} {...rest}>
+      <span class="gt__ind" aria-hidden="true" />
+      {items.map((i) => (
+        <button
+          type="button"
+          role="tab"
+          class="gt__tab t-body-s-medium"
+          id={i.id}
+          aria-controls={i.controls}
+          aria-selected={i.key === active ? 'true' : 'false'}
+          tabindex={i.key === active ? 0 : -1}
+          data-tab={i.key}
+        >
+          {i.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+<style>
+  .gt {
+    --pad: 5px;
+    position: relative;
+    isolation: isolate;
+    align-self: flex-start;
+    display: inline-flex;
+    padding: var(--pad);
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    background:
+      linear-gradient(var(--bg-glass-header), var(--bg-glass-header)) padding-box,
+      linear-gradient(180deg, rgb(255 255 255 / .9) 0%, rgb(255 255 255 / .08) 50%, rgb(255 255 255 / .35) 100%) border-box;
+  }
+
+  .gt[hidden] { display: none; }
+
+  .gt__list {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .gt__tab {
+    position: relative;
+    z-index: 1;
+    display: block;
+    padding: 11px 22px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    text-align: center;
+    cursor: pointer;
+    transition: color var(--dur-hover) var(--ease-out);
+  }
+
+  .gt__tab:hover { color: var(--text-primary); }
+
+  .gt__tab[aria-selected='true'],
+  .gt__tab[aria-current='page'] { color: var(--text-primary); }
+
+  .gt__tab:focus-visible {
+    outline: 2px solid var(--accent-sage-strong);
+    outline-offset: -2px;
+  }
+
+  /* Индикатор активной вкладки: surface-glass + блик 1 px, как у пункта меню. Положение задаёт скрипт (px, без transition) */
+  .gt__ind {
+    position: absolute;
+    z-index: 0;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    border: 1px solid transparent;
+    border-radius: var(--radius-pill);
+    background:
+      linear-gradient(var(--bg-surface-glass), var(--bg-surface-glass)) padding-box,
+      var(--glass-rim) border-box;
+    box-shadow: var(--glass-shadow-button);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  :global(.gt.is-ready) .gt__ind { opacity: 1; }
+  :global(.gt.is-flowing) .gt__ind { opacity: 0; }
+
+  /* Фолбэк без JS: активная вкладка сама рисует стекло */
+  :global(.gt:not(.is-ready)) .gt__tab[aria-selected='true'],
+  :global(.gt:not(.is-ready)) .gt__tab[aria-current='page'] {
+    background:
+      linear-gradient(var(--bg-surface-glass), var(--bg-surface-glass)) padding-box,
+      var(--glass-rim) border-box;
+    box-shadow: var(--glass-shadow-button);
+  }
+
+  /* Gooey-капля (создаётся скриптом) — те же цвет, непрозрачность и фильтр, что у .nav__goo в шапке */
+  :global(.gt__goo) {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    filter: url(#goo);
+    opacity: .72;
+    pointer-events: none;
+  }
+
+  :global(.gt__blob) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: var(--radius-pill);
+    background: #fff;
+    transform-origin: left center;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.gt__goo) { display: none !important; }
+  }
+
+  /* mobile: на всю ширину, две равные колонки */
+  @media (max-width: 767px) {
+    .gt--fill {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .gt--fill .gt__tab {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 56px;
+      padding: 8px 10px;
+      white-space: normal;
+    }
+  }
+</style>
+
+<script>
+  import '@/scripts/glass-tabs';
+</script>

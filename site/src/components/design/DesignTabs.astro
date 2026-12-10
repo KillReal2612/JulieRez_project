@@ -1,144 +1,17 @@
 ---
-// Tabs / Segmented «Stories / Посты» (UI_SPEC §3.6, SEO_SPEC §1.2): две ссылки между страницами
-// /practice/design и /practice/design/posts, у активной aria-current="page".
-// Стекло Liquid Glass/Header, активная вкладка — стеклянный индикатор (Liquid Glass/Button + блик).
-// Индикатор «перетекает» к выбранной вкладке (--spring-tabs) перед переходом по ссылке.
+// Tabs «Stories / Посты» (UI_SPEC §3.6, SEO_SPEC §1.2): две ссылки между страницами /practice/design и /practice/design/posts,
+// у активной aria-current="page". Оформление и «капля» при смене вкладки — общий ui/GlassTabs (Liquid Glass, как пункты меню).
+import GlassTabs from '@/components/ui/GlassTabs.astro';
 import { ROUTES } from '@/data/site';
 
 interface Props {
   active: 'stories' | 'posts';
 }
 const { active } = Astro.props;
-const tabs = [
+const items = [
   { key: 'stories', label: 'Stories', href: ROUTES.design },
   { key: 'posts', label: 'Посты', href: ROUTES.posts },
-] as const;
+];
 ---
 
-<nav class="tabs glass-header" aria-label="Разделы дизайна" data-design-tabs>
-  <ul class="tabs__list" role="list">
-    {
-      tabs.map((t) => (
-        <li>
-          <a
-            class:list={['tabs__tab', 't-body-s-medium', { 'is-active': t.key === active }]}
-            href={t.href}
-            aria-current={t.key === active ? 'page' : undefined}
-            data-tab={t.key}
-          >
-            {t.label}
-          </a>
-        </li>
-      ))
-    }
-  </ul>
-</nav>
-
-<style>
-  .tabs {
-    --glass-fill: var(--bg-glass-header);
-    position: relative;
-    align-self: flex-start;
-    padding: 5px; /* + 1 px обводки = 6 как в Figma */
-    border: 1px solid transparent;
-    border-radius: var(--radius-pill);
-    background:
-      linear-gradient(var(--glass-fill), var(--glass-fill)) padding-box,
-      linear-gradient(180deg, rgb(255 255 255 / .9) 0%, rgb(255 255 255 / .08) 50%, rgb(255 255 255 / .35) 100%) border-box;
-  }
-
-  .tabs__list {
-    display: flex;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .tabs__tab {
-    position: relative;
-    z-index: 1;
-    display: block;
-    padding: 10px 21px; /* + 1 px прозрачной обводки (под блик активной) = 11/22 */
-    border: 1px solid transparent;
-    border-radius: var(--radius-pill);
-    color: var(--text-secondary);
-    transition: color var(--dur-hover) var(--ease-out);
-  }
-
-  .tabs__tab:hover { color: var(--text-primary); }
-
-  .tabs__tab.is-active {
-    --glass-fill: var(--bg-surface-glass);
-    color: var(--text-primary);
-    background:
-      linear-gradient(var(--glass-fill), var(--glass-fill)) padding-box,
-      var(--glass-rim) border-box;
-    -webkit-backdrop-filter: blur(var(--glass-blur-button)) saturate(150%);
-    backdrop-filter: blur(var(--glass-blur-button)) saturate(150%);
-    box-shadow: var(--glass-shadow-button);
-  }
-
-  /* Пока индикатор летит к соседней вкладке — собственный фон активной убираем */
-  .tabs.is-flowing .tabs__tab.is-active:not(.is-target) {
-    background: none;
-    box-shadow: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-    color: var(--text-secondary);
-  }
-
-  .tabs.is-flowing .tabs__tab.is-target { color: var(--text-primary); }
-
-  :global(.tabs__flow) {
-    position: absolute;
-    z-index: 0;
-    top: 0;
-    left: 0;
-    border: 1px solid transparent;
-    border-radius: var(--radius-pill);
-    background:
-      linear-gradient(var(--bg-surface-glass), var(--bg-surface-glass)) padding-box,
-      var(--glass-rim) border-box;
-    -webkit-backdrop-filter: blur(var(--glass-blur-button)) saturate(150%);
-    backdrop-filter: blur(var(--glass-blur-button)) saturate(150%);
-    box-shadow: var(--glass-shadow-button);
-    transition:
-      transform var(--dur-spring-tabs) var(--spring-tabs),
-      width var(--dur-spring-tabs) var(--spring-tabs);
-    pointer-events: none;
-  }
-</style>
-
-<script>
-  // «Перетекание» индикатора к выбранной вкладке, затем обычный переход по ссылке
-  // (при reduced-motion и с модификаторами клика — сразу, без задержки).
-  const nav = document.querySelector<HTMLElement>('[data-design-tabs]');
-  if (nav) {
-    nav.addEventListener('click', (e) => {
-      const target = (e.target as HTMLElement).closest<HTMLAnchorElement>('a.tabs__tab');
-      if (!target || target.classList.contains('is-active')) return;
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const current = nav.querySelector<HTMLElement>('.tabs__tab.is-active');
-      if (!current) return;
-      e.preventDefault();
-      const box = nav.getBoundingClientRect();
-      const from = current.getBoundingClientRect();
-      const to = target.getBoundingClientRect();
-      const flow = document.createElement('span');
-      flow.className = 'tabs__flow';
-      flow.setAttribute('aria-hidden', 'true');
-      flow.style.cssText = `width:${from.width}px;height:${from.height}px;transform:translate(${from.left - box.left - 1}px,${from.top - box.top - 1}px)`;
-      nav.append(flow);
-      target.classList.add('is-target');
-      nav.classList.add('is-flowing');
-      requestAnimationFrame(() => {
-        flow.style.width = `${to.width}px`;
-        flow.style.transform = `translate(${to.left - box.left - 1}px,${to.top - box.top - 1}px)`;
-      });
-      window.setTimeout(() => {
-        location.href = target.href;
-      }, 220);
-    });
-  }
-</script>
+<GlassTabs items={items} active={active} label="Разделы дизайна" data-design-tabs />

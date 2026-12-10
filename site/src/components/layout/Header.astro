@@ -11,7 +11,7 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
 
 <header class="site-header" data-header data-active-index={activeIndex}>
   <!-- Desktop -->
-  <div class="hd glass-header">
+  <div class="hd">
     <a class="hd__logo" href={ROUTES.home} aria-label="Юлия Резниченко — на главную">
       <Img src="local:avatar.jpg" alt="" decorative sizes="53px" widths={[106, 159]} priority class="hd__avatar" />
     </a>
@@ -155,6 +155,30 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
   .hd,
   .mh {
     pointer-events: auto;
+  }
+
+  /* Стекло шапки (Liquid Glass/Header) нарисовано отдельным слоем, а не на самом .hd: дропдаун «Кейсы» лежит внутри .hd,
+     а backdrop-filter у вложенного элемента не видит страницу позади предка с backdrop-filter — панель выходила
+     неразмытой и «прозрачной». Слой-сосед позволяет панели иметь то же стекло, что и бар (одинаковые заливка и размытие). */
+  .hd::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--bg-glass-header);
+    -webkit-backdrop-filter: blur(var(--glass-blur-header)) saturate(160%);
+    backdrop-filter: blur(var(--glass-blur-header)) saturate(160%);
+    box-shadow: var(--glass-shadow-header);
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .hd::before {
+      background: var(--bg-surface);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
   }
 
   /* ---------- Desktop ---------- */
