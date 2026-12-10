@@ -1,10 +1,9 @@
 ---
 // «Съемки» /practice/shoots — Figma desktop 2060:4030, mobile 2060:5279 (модалки «Modal / Съемки / …» 2060:3890…4000, mobile 2060:5174…5256).
-// UI_SPEC §3.3–3.5, SEO_SPEC §1.2 (якоря #shoots, #product-photo), §2.2–2.3, §3.5, §3.6.
+// UI_SPEC §3.3–3.5, SEO_SPEC §2.2–2.3, §3.5, §3.6. Якорных чипов («Съемки», «Предметные фото») на странице нет (убраны по просьбе автора 2026-12-11).
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import IconButton from '@/components/ui/IconButton.astro';
 import PracticeShell from '@/components/shoots/PracticeShell.astro';
-import AnchorChips from '@/components/shoots/AnchorChips.astro';
 import ShootCard from '@/components/shoots/ShootCard.astro';
 import ShootModal from '@/components/shoots/ShootModal.astro';
 import { shoots, SHOOTS_URL } from '@/components/shoots/shoots-data';
@@ -15,10 +14,6 @@ const DESCRIPTION =
   'Съемки для портфолио визажиста и личного блога, предметные фото для гончарной мастерской Глин\'Ка, магазина кроссовок и крема Cosworker. Смотреть работы.';
 
 const items = shoots.map((s) => ({ shoot: s, modalId: `shoot-${s.slug}` }));
-const chips = [
-  { label: 'Съемки', href: '#shoots' },
-  { label: 'Предметные фото', href: '#product-photo' },
-];
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -57,8 +52,6 @@ const jsonLd = {
 
   <PracticeShell title="Съемки" exclude="shoots">
     <div class="content">
-      <AnchorChips label="Разделы страницы «Съемки»" items={chips} />
-
       <div class="carousel" data-carousel>
         <IconButton icon="prev" label="Предыдущие съёмки" class="carousel__arrow carousel__arrow--prev" data-carousel-prev disabled />
         <ul class="carousel__track" role="list" data-carousel-track>
