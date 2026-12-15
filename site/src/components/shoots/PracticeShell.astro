@@ -1,5 +1,5 @@
 ---
-// Каркас страницы практики (Съемки 2060:4031, Reels 2060:4167; mobile 2060:5280, 2060:5396): плашка «03 / ПРАКТИКА» + H1,
+// Каркас страницы практики (Съемки 2060:4031, Reels 2060:4167; mobile 2060:5280, 2060:5396): плашка «03 / КОНТЕНТ» + H1,
 // контент (слот), блок «Другие практики» с бенто (PracticeBento exclude=текущая практика).
 // Отступы по макету: desktop — сверху 152 (под шапкой fixed), gap 48, снизу 57; mobile — 88 / gap 24 / 40.
 import PracticeBento from '@/components/sections/PracticeBento.astro';
@@ -14,7 +14,7 @@ const { title, exclude } = Astro.props;
 
 <div class="shell container">
   <header class="shell__head">
-    <p class="badge t-body-l-bold">03 / ПРАКТИКА</p>
+    <p class="badge t-body-l-bold">03 / КОНТЕНТ</p>
     <h1 class="t-heading-h1">{title}</h1>
   </header>
 
@@ -23,7 +23,7 @@ const { title, exclude } = Astro.props;
   </div>
 
   <section class="shell__others" aria-labelledby="other-practices">
-    <h2 class="badge t-body-l-bold" id="other-practices">Другие практики</h2>
+    <h2 class="badge t-body-l-bold" id="other-practices">Другой контент</h2>
     <PracticeBento exclude={exclude} />
   </section>
 </div>

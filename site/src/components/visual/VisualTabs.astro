@@ -13,4 +13,4 @@ const { tabs } = Astro.props;
 const items = tabs.map((t) => ({ key: t.key, label: t.label, id: `tab-${t.key}`, controls: `panel-${t.key}` }));
 ---
 
-<GlassTabs items={items} active={tabs[0].key} label="Раздел практики «Визуал»" fill data-vtabs />
+<GlassTabs items={items} active={tabs[0].key} label="Раздел «Контент»: Визуал" fill data-vtabs />
