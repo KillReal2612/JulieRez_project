@@ -1,0 +1,92 @@
+---
+// Список карточек категории + кнопка «Смотреть все» / «Свернуть» (правка автора 2026-12-11).
+// Desktop/tablet (≥ 768, сетка): по умолчанию виден только первый ряд, остальные ролики раскрываются здесь же, без перехода.
+// Mobile (< 768): карусель без изменений — кнопка скрыта, показываются все карточки.
+// Количество колонок зависит от ширины (3 / 4 / 5, у блока-кейсов 1 / 2): правила скрытия — по брейкпоинтам в CSS,
+// видимость кнопки решает скрипт по фактическому числу колонок. Порядок, обложки, подписи и плеер не меняются.
+import ReelCard from './ReelCard.astro';
+import type { Reel } from './reels-data';
+
+interface Props {
+  reels: Reel[];
+  variant: 'compact' | 'text';
+  /** уникальный id списка (aria-controls) */
+  id: string;
+}
+const { reels, variant, id } = Astro.props;
+const text = variant === 'text';
+---
+
+<div class:list={['rl', { 'rl--text': text }]} data-rl>
+  <ul class:list={['rsec__list', { 'rsec__list--text': text }]} role="list" id={id} data-rl-list>
+    {reels.map((reel) => <ReelCard reel={reel} variant={variant} />)}
+  </ul>
+  <button type="button" class="rl__btn btn-accent t-body-s-medium" aria-expanded="false" aria-controls={id} hidden data-rl-btn>
+    Смотреть все
+  </button>
+</div>
+
+<style>
+  .rl { display: flex; flex-direction: column; align-items: stretch; min-width: 0; }
+  .rl__btn { align-self: center; margin-top: 20px; }
+
+  /* Свёрнуто (только сетка ≥ 768): скрываем всё после первого ряда */
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .rl:not(.is-open) .rsec__list:not(.rsec__list--text) > :global(li:nth-child(n + 4)) { display: none; }
+  }
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    .rl:not(.is-open) .rsec__list:not(.rsec__list--text) > :global(li:nth-child(n + 5)) { display: none; }
+  }
+  @media (min-width: 1280px) {
+    .rl:not(.is-open) .rsec__list:not(.rsec__list--text) > :global(li:nth-child(n + 6)) { display: none; }
+  }
+  @media (min-width: 768px) and (max-width: 1279px) {
+    .rl:not(.is-open) .rsec__list--text > :global(li:nth-child(n + 2)) { display: none; }
+  }
+  @media (min-width: 1280px) {
+    .rl:not(.is-open) .rsec__list--text > :global(li:nth-child(n + 3)) { display: none; }
+  }
+</style>
+
+<script>
+  // Кнопка показывается, только если в сетке больше карточек, чем помещается в один ряд (≥ 768)
+  const roots = [...document.querySelectorAll<HTMLElement>('[data-rl]')];
+  const cols = (list: HTMLElement) => getComputedStyle(list).gridTemplateColumns.split(' ').filter(Boolean).length;
+
+  const sync = () => {
+    const grid = matchMedia('(min-width: 768px)').matches;
+    roots.forEach((root) => {
+      const list = root.querySelector<HTMLElement>('[data-rl-list]')!;
+      const btn = root.querySelector<HTMLButtonElement>('[data-rl-btn]')!;
+      if (list.offsetParent === null) return; // вкладка скрыта — пересчитаем при показе (resize / клик)
+      const more = grid && list.children.length > cols(list);
+      btn.hidden = !more;
+      if (!grid) root.classList.remove('is-open');
+      btn.textContent = root.classList.contains('is-open') ? 'Свернуть' : 'Смотреть все';
+      btn.setAttribute('aria-expanded', String(root.classList.contains('is-open')));
+    });
+  };
+
+  roots.forEach((root) => {
+    const list = root.querySelector<HTMLElement>('[data-rl-list]')!;
+    const btn = root.querySelector<HTMLButtonElement>('[data-rl-btn]')!;
+    btn.addEventListener('click', () => {
+      const open = root.classList.toggle('is-open');
+      sync();
+      if (open) {
+        // фокус — на первую новую карточку (она сразу после первого ряда)
+        const first = list.children[cols(list)] as HTMLElement | undefined;
+        first?.querySelector<HTMLElement>('a, button')?.focus({ preventScroll: true });
+      } else {
+        // при сворачивании возвращаем к началу категории, чтобы не потерять место на странице
+        root.closest('section')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        btn.focus({ preventScroll: true });
+      }
+    });
+  });
+
+  sync();
+  addEventListener('resize', sync, { passive: true });
+  // после переключения вкладки «Короткие / Разговорные» пересчитать видимые списки
+  document.addEventListener('click', (e) => (e.target as HTMLElement).closest('[role=tab]') && requestAnimationFrame(sync));
+</script>

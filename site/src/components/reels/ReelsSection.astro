@@ -2,7 +2,7 @@
 // Секция категории Reels (Figma «Section / 0N. …»): плашка-название sage + подзаголовок + сетка карточек.
 // Desktop: 5 колонок по 252, шаг 20 / 36 (блок 06 — карточки-кейсы 660×459, 2 в ряд). Tablet 768: 3 колонки, кейсы — по одной.
 // Mobile: горизонтальная карусель на категорию (scroll-snap, карточка 260, шаг 12).
-import ReelCard from './ReelCard.astro';
+import ReelsList from './ReelsList.astro';
 import GlassTabs from '@/components/ui/GlassTabs.astro';
 import type { ReelCategory } from './reels-data';
 
@@ -28,14 +28,21 @@ const { intro, groups } = category;
 
   {
     intro && (
-      <ul class="intro" role="list">
-        {intro.map((b) => (
-          <li class="intro__card">
-            <h3 class="intro__title t-body-l-bold">{b.title}</h3>
-            {b.text.map((t) => <p class="intro__text t-body-s-regular">{t}</p>)}
-          </li>
-        ))}
-      </ul>
+      <div class="intro-wrap" data-intro>
+        <ul class="intro" role="list" data-intro-track aria-label="Задача, условия и вклад">
+          {intro.map((b, i) => (
+            <li class="intro__card" aria-label={`${i + 1} из ${intro.length}`}>
+              <span class="intro__n t-body-s-bold" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+              <h3 class="intro__title t-body-l-bold">{b.title}</h3>
+              {b.text.map((t) => <p class="intro__text t-body-s-regular">{t}</p>)}
+            </li>
+          ))}
+        </ul>
+        <!-- mobile: индикатор страниц слайдера -->
+        <div class="intro__dots" aria-hidden="true" data-intro-dots>
+          {intro.map((_, i) => <span class:list={['intro__dot', { 'is-active': i === 0 }]} />)}
+        </div>
+      </div>
     )
   }
 
@@ -53,16 +60,12 @@ const { intro, groups } = category;
           <div class="group" id={`${category.id}-${g.id}`} role="tabpanel" aria-labelledby={`${category.id}-${g.id}-tab`} data-group-panel={g.id}>
             <h3 class="group__title t-body-l-semi-bold">{g.label}</h3>
             {g.note && <p class="group__note t-body-s-regular">{g.note}</p>}
-            <ul class="rsec__list" role="list">
-              {g.reels.map((reel) => <ReelCard reel={reel} variant="compact" />)}
-            </ul>
+            <ReelsList reels={g.reels} variant="compact" id={`${category.id}-${g.id}-list`} />
           </div>
         ))}
       </div>
     ) : (
-      <ul class:list={['rsec__list', { 'rsec__list--text': text }]} role="list">
-        {category.reels.map((reel) => <ReelCard reel={reel} variant={text ? 'text' : 'compact'} />)}
-      </ul>
+      <ReelsList reels={category.reels} variant={text ? 'text' : 'compact'} id={`${category.id}-list`} />
     )
   }
 </section>
@@ -105,37 +108,73 @@ const { intro, groups } = category;
   }
 
   /* Вступление: три плашки разного вида — акцентная, белая, тёмная */
+  /* mobile (< 768): горизонтальный слайдер — один смысловой блок на слайд, соседний виден краем (правка автора 2026-12-11) */
+  .intro-wrap { min-width: 0; }
+
   .intro {
-    display: grid;
+    display: flex;
     gap: 12px;
-    margin: 0;
-    padding: 0;
+    margin: 0 calc(var(--gutter) * -1);
+    padding: 0 var(--gutter);
     list-style: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
   }
 
+  .intro::-webkit-scrollbar { display: none; }
+
+  .intro__dots {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 12px;
+  }
+
+  .intro__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--neutral-300, #d0d0d0);
+    transition: width var(--dur-hover) var(--ease-out), background-color var(--dur-hover) var(--ease-out);
+  }
+
+  .intro__dot.is-active { width: 24px; background: var(--accent-sage-strong); }
+
+  /* Три светлые карточки с номерами 01–03 (вариант A п. 18, выбран автором 2026-12-11; чёрной карточки больше нет) */
   .intro__card {
+    flex: 0 0 84%;
+    scroll-snap-align: start;
     display: flex;
     flex-direction: column;
     gap: 10px;
     padding: 20px;
     border-radius: var(--radius-card);
-    box-shadow: inset 0 0 0 1px var(--border-glass-soft);
+    box-shadow: var(--glass-shadow-card);
     background: var(--bg-surface);
     color: var(--text-body);
   }
 
-  .intro__card:nth-child(1) { background: var(--accent-sage); }
+  .intro__card:nth-child(1) { background: var(--accent-sage-tint-50); box-shadow: none; }
 
-  .intro__card:nth-child(3) {
-    background: var(--text-primary);
-    box-shadow: none;
-    color: var(--text-on-dark);
+  .intro__n {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 6px;
+    border-radius: 50%;
+    background: var(--accent-sage);
+    color: var(--text-primary);
   }
+
+  .intro__card:nth-child(1) .intro__n { background: var(--bg-surface); }
 
   .intro__title,
   .intro__text { margin: 0; }
-
-  .intro__card:nth-child(3) .intro__title { color: var(--text-on-dark); }
 
   /* Группы (Короткие / Разговорные). Без JS показываются обе подряд с заголовками; с JS — переключатель */
   .groups {
@@ -159,12 +198,22 @@ const { intro, groups } = category;
   .groups.is-tabs .group[hidden] { display: none; }
 
   @media (min-width: 768px) {
-    .intro { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+    .intro {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      margin: 0;
+      padding: 0;
+      overflow: visible;
+      scroll-snap-type: none;
+    }
+    .intro__card { flex: none; }
+    .intro__dots { display: none; }
     .intro__card { padding: 24px; }
     .groups { gap: 24px; }
   }
 
-  .rsec__list {
+  :global(.rsec__list) {
     display: flex;
     align-items: flex-start;
     gap: 12px;
@@ -177,14 +226,14 @@ const { intro, groups } = category;
     scrollbar-width: none;
   }
 
-  .rsec__list::-webkit-scrollbar { display: none; }
+  :global(.rsec__list)::-webkit-scrollbar { display: none; }
 
   @media (min-width: 768px) {
     .rsec { gap: 20px; }
     .rsec__head { gap: 10px; }
     .rsec__badge { padding: 12px 27px; }
 
-    .rsec__list {
+    :global(.rsec__list) {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 36px 20px;
@@ -192,20 +241,20 @@ const { intro, groups } = category;
       scroll-snap-type: none;
     }
 
-    .rsec__list--text {
+    :global(.rsec__list--text) {
       grid-template-columns: minmax(0, 1fr);
       gap: 20px;
     }
   }
 
   @media (min-width: 1024px) {
-    .rsec__list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .rsec__list--text { grid-template-columns: minmax(0, 1fr); }
+    :global(.rsec__list) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    :global(.rsec__list--text) { grid-template-columns: minmax(0, 1fr); }
   }
 
   @media (min-width: 1280px) {
-    .rsec__list { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-    .rsec__list--text { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    :global(.rsec__list) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    :global(.rsec__list--text) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 </style>
 
@@ -240,5 +289,27 @@ const { intro, groups } = category;
         select(tabs[(i + step + tabs.length) % tabs.length].dataset.tab!, true);
       });
     });
+  });
+</script>
+
+<script>
+  // Индикатор страниц слайдера «Задача / Условия / Вклад» (mobile): активная точка по ближайшей карточке
+  document.querySelectorAll<HTMLElement>('[data-intro]').forEach((root) => {
+    const track = root.querySelector<HTMLElement>('[data-intro-track]')!;
+    const cards = [...track.children] as HTMLElement[];
+    const dots = [...root.querySelectorAll<HTMLElement>('.intro__dot')];
+    const update = () => {
+      let best = 0;
+      let min = Infinity;
+      cards.forEach((c, i) => {
+        const d = Math.abs(c.offsetLeft - track.scrollLeft - (parseFloat(getComputedStyle(track).paddingLeft) || 0));
+        if (d < min) {
+          min = d;
+          best = i;
+        }
+      });
+      dots.forEach((d, i) => d.classList.toggle('is-active', i === best));
+    };
+    track.addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
   });
 </script>
