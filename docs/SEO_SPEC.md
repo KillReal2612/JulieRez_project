@@ -633,13 +633,13 @@ CSS, JS, шрифты и изображения не закрываем. Тес�
 
 ### 5.3. Favicon и иконки — из аватара в шапке (`Logo / Avatar`)
 
-Источник — круглый аватар из `Header / Liquid Glass`: исходное фото с тем же кадром, экспорт из Figma в 2× или из оригинала. Фото не ретушируем и не перерисовываем.
+Источник — аватар из `Header / Liquid Glass`. Для иконки вкладки берём квадрат со скруглениями в пропорции 12/53, как в шапке. Фото не ретушируем и не перерисовываем.
 
 | Файл | Размер | Как сделать |
 |---|---|---|
-| `favicon.ico` | 16, 32, 48 (мультиразмер) | круглый кроп аватара на прозрачном фоне |
-| `icon.svg` | вектор | `<svg viewBox="0 0 64 64">` с `<clipPath>` круга и `<image href="data:image/webp;base64,…">` 64×64 (≤ 8 КБ). Без векторизации фото |
-| `favicon-120.png` | 120×120 | для выдачи Яндекса, круг на прозрачном фоне |
+| `favicon.ico` | 16, 32, 48 (мультиразмер) | скруглённый квадрат на прозрачном фоне |
+| `icon.svg` | вектор | `<svg viewBox="0 0 64 64">` с маской скруглённого квадрата и `<image href="data:image/webp;base64,…">` 64×64 (≤ 8 КБ). Без векторизации фото |
+| `favicon-120.png` | 120×120 | для выдачи Яндекса, скруглённый квадрат на прозрачном фоне |
 | `apple-touch-icon.png` | 180×180 | **без прозрачности** (iOS заливает прозрачное чёрным): аватар на фоне `#F5F5F7`, поля 12 px |
 | `icon-192.png`, `icon-512.png` | 192, 512 | круг на прозрачном фоне |
 | `icon-512-maskable.png` | 512×512 | аватар в безопасной зоне (круг Ø 410) на фоне акцента `#CED9B5` |
@@ -647,9 +647,9 @@ CSS, JS, шрифты и изображения не закрываем. Тес�
 На 16×16 фото становится неразличимым. Это осознанный выбор заказчика; проверить читаемость во вкладке и в выдаче Яндекса.
 
 ```html
-<link rel="icon" href="/favicon.ico" sizes="48x48">
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="icon" href="/favicon-120.png" type="image/png" sizes="120x120">
+<link rel="icon" href="/favicon.ico?v=2" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/icon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="/favicon-120.png?v=2" type="image/png" sizes="120x120">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta name="theme-color" content="#F5F5F7">
