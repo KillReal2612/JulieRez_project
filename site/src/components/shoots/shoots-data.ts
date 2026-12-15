@@ -8,6 +8,10 @@ export interface ShootImage {
   ratio: number;
   width: number;
   height: number;
+  /** подпись-плашка на кадре («До» / «После» в сравнении каталога) */
+  label?: string;
+  /** индивидуальное alt (галерея ретуши: имя модели и номер кадра) */
+  alt?: string;
 }
 
 export interface Shoot {
@@ -16,6 +20,9 @@ export interface Shoot {
   category: 'Съемки' | 'Предметные фото';
   /** текст в модалке (только Cosworker), переносы строк сохраняются */
   text: string;
+  /** фото со съёмки (бэкстейдж) рядом с текстом и строка после него («Зато какой результат! ↘») — только каталог кроссовок */
+  backstage?: { src: string; alt: string; ratio: number };
+  textAfter?: string;
   images: ShootImage[];
   cover: ShootImage;
   coverIndex: number;
@@ -30,6 +37,8 @@ export const shoots: Shoot[] = content.projects.map((p, i, all) => {
     ratio: im.size[0] / im.size[1],
     width: im.size[0],
     height: im.size[1],
+    label: (im as { label?: string }).label,
+    alt: (im as { alt?: string }).alt,
   }));
   const category = p.category as Shoot['category'];
   const firstOfGroup = all.findIndex((x) => x.category === p.category) === i;
@@ -38,6 +47,14 @@ export const shoots: Shoot[] = content.projects.map((p, i, all) => {
     title: p.title,
     category,
     text: p.text,
+    backstage: (p as { backstage?: { file: string; size: number[]; alt: string } }).backstage
+      ? {
+          src: (p as any).backstage.file.replace(/^assets\//, ''),
+          alt: (p as any).backstage.alt,
+          ratio: (p as any).backstage.size[0] / (p as any).backstage.size[1],
+        }
+      : undefined,
+    textAfter: (p as { text_after?: string }).text_after,
     images,
     cover: images[p.cover_index],
     coverIndex: p.cover_index,

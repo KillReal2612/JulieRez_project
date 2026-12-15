@@ -12,61 +12,557 @@
    "text": "",
    "images": [
     {
-     "file": "assets/shoots/makeup-portfolio/01.jpg",
-     "url": "https://static.tildacdn.pub/tild3136-3137-4431-a235-393531353936/IMG_4287_3.JPG",
+     "file": "assets/shoots/makeup-retouch/01.jpg",
+     "url": "",
      "size": [
-      1680,
-      2986
+      1350,
+      2400
      ],
-     "figmaHash": "a000b51a75577eff64ab8e132cbac2ebdf003fd9"
+     "alt": "Съёмка для портфолио визажиста: Алена, кадр 1",
+     "src_name": "Алена (1).jpg"
     },
     {
-     "file": "assets/shoots/makeup-portfolio/02.jpg",
-     "url": "https://static.tildacdn.pub/tild6163-6437-4462-a632-343062383131/IMG_5837.JPG",
+     "file": "assets/shoots/makeup-retouch/02.jpg",
+     "url": "",
      "size": [
-      1680,
-      2240
+      1350,
+      2400
      ],
-     "figmaHash": "038d873dab73a72eaac9a49ed60282d0ec6357ab"
+     "alt": "Съёмка для портфолио визажиста: Алена, кадр 2",
+     "src_name": "Алена (2).jpg"
     },
     {
-     "file": "assets/shoots/makeup-portfolio/03.jpg",
-     "url": "https://static.tildacdn.pub/tild6231-3161-4339-b862-643036663736/IMG_7603.JPG",
+     "file": "assets/shoots/makeup-retouch/03.jpg",
+     "url": "",
      "size": [
-      1680,
-      2240
+      1350,
+      2400
      ],
-     "figmaHash": "160ad0fd5aea68216675c1c083fe1436929d3847"
+     "alt": "Съёмка для портфолио визажиста: Алена, кадр 3",
+     "src_name": "Алена (3).jpg"
     },
     {
-     "file": "assets/shoots/makeup-portfolio/04.jpg",
-     "url": "https://static.tildacdn.pub/tild3730-3465-4031-a661-383762646334/IMG_8658_4.JPG",
+     "file": "assets/shoots/makeup-retouch/04.jpg",
+     "url": "",
      "size": [
-      1680,
-      2240
+      1350,
+      2400
      ],
-     "figmaHash": "640ee922d8d255087f12cc6b9442e759daa84e1a"
+     "alt": "Съёмка для портфолио визажиста: Алена, кадр 4",
+     "src_name": "Алена (4).jpg"
     },
     {
-     "file": "assets/shoots/makeup-portfolio/05.jpg",
-     "url": "https://static.tildacdn.pub/tild6339-3432-4936-b134-653261643666/IMG_7567.JPG",
+     "file": "assets/shoots/makeup-retouch/05.jpg",
+     "url": "",
      "size": [
-      1680,
-      2240
+      1350,
+      2400
      ],
-     "figmaHash": "accfedf0576356c658c7c4023d9003134bf2ce5e"
+     "alt": "Съёмка для портфолио визажиста: Алена, кадр 5",
+     "src_name": "Алена (5).jpg"
     },
     {
-     "file": "assets/shoots/makeup-portfolio/06.jpg",
-     "url": "https://static.tildacdn.pub/tild3133-3264-4236-a632-366364316137/IMG_6426.JPG",
+     "file": "assets/shoots/makeup-retouch/06.jpg",
+     "url": "",
      "size": [
-      1680,
-      2100
+      1350,
+      2400
      ],
-     "figmaHash": "deda03e4112b723c08e4aa964e44bd7f981ceaab"
+     "alt": "Съёмка для портфолио визажиста: Алена, кадр 6",
+     "src_name": "Алена (6).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/07.jpg",
+     "url": "",
+     "size": [
+      1350,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Алена, кадр 7",
+     "src_name": "Алена (7).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/08.jpg",
+     "url": "",
+     "size": [
+      1920,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Вика, красные смоки, кадр 1",
+     "src_name": "Вика, красные смоки (1).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/09.jpg",
+     "url": "",
+     "size": [
+      1920,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Вика, красные смоки, кадр 3",
+     "src_name": "Вика, красные смоки (3).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/10.jpg",
+     "url": "",
+     "size": [
+      1714,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Вика, красные смоки, кадр 4",
+     "src_name": "Вика, красные смоки (4).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/11.jpg",
+     "url": "",
+     "size": [
+      1920,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Вика, красные смоки, кадр 5",
+     "src_name": "Вика, красные смоки (5).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/12.jpg",
+     "url": "",
+     "size": [
+      1350,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Вика, красные смоки, кадр 6",
+     "src_name": "Вика, красные смоки (6).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/13.jpg",
+     "url": "",
+     "size": [
+      1920,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Вика, красные смоки, кадр 7",
+     "src_name": "Вика, красные смоки (7).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/14.jpg",
+     "url": "",
+     "size": [
+      1800,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Вика, стразы стрелы, кадр 10",
+     "src_name": "Вика, стразы стрелы (10).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/15.jpg",
+     "url": "",
+     "size": [
+      1919,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Карина, кадр 2",
+     "src_name": "Карина (2).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/16.jpg",
+     "url": "",
+     "size": [
+      1800,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Карина, кадр 3",
+     "src_name": "Карина (3).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/17.jpg",
+     "url": "",
+     "size": [
+      1800,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Карина, кадр 4",
+     "src_name": "Карина (4).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/18.jpg",
+     "url": "",
+     "size": [
+      1800,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Карина, кадр 5",
+     "src_name": "Карина (5).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/19.jpg",
+     "url": "",
+     "size": [
+      1800,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Карина, кадр 6",
+     "src_name": "Карина (6).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/20.jpg",
+     "url": "",
+     "size": [
+      1800,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Катя, нижняя стрелка, коричневый, кадр 1",
+     "src_name": "Катя, нижняя стрелка, коричневый (1).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/21.jpg",
+     "url": "",
+     "size": [
+      1350,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Катя, нижняя стрелка, коричневый, кадр 2",
+     "src_name": "Катя, нижняя стрелка, коричневый (2).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/22.jpg",
+     "url": "",
+     "size": [
+      1800,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Катя, нижняя стрелка, коричневый, кадр 3",
+     "src_name": "Катя, нижняя стрелка, коричневый (3).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/23.jpg",
+     "url": "",
+     "size": [
+      1350,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Катя, нижняя стрелка, коричневый, кадр 4",
+     "src_name": "Катя, нижняя стрелка, коричневый (4).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/24.jpg",
+     "url": "",
+     "size": [
+      1350,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Катя, нижняя стрелка, коричневый, кадр 7",
+     "src_name": "Катя, нижняя стрелка, коричневый (7).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/25.jpg",
+     "url": "",
+     "size": [
+      1799,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Катя, нижняя стрелка, коричневый, кадр 10",
+     "src_name": "Катя, нижняя стрелка, коричневый (10).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/26.jpg",
+     "url": "",
+     "size": [
+      1800,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Катя роскошь, кадр 1",
+     "src_name": "Катя роскошь (1).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/27.jpg",
+     "url": "",
+     "size": [
+      1919,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Катя роскошь, кадр 2",
+     "src_name": "Катя роскошь (2).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/28.jpg",
+     "url": "",
+     "size": [
+      1920,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Катя роскошь, кадр 3",
+     "src_name": "Катя роскошь (3).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/29.jpg",
+     "url": "",
+     "size": [
+      1800,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Катя роскошь, кадр 4",
+     "src_name": "Катя роскошь (4).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/30.jpg",
+     "url": "",
+     "size": [
+      1350,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Ксюша, двойная стрелка, кадр 2",
+     "src_name": "Ксюша, двойная стрелка (2).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/31.jpg",
+     "url": "",
+     "size": [
+      1800,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Ксюша, двойная стрелка, кадр 6",
+     "src_name": "Ксюша, двойная стрелка (6).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/32.jpg",
+     "url": "",
+     "size": [
+      1800,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Ксюша, двойная стрелка, кадр 10",
+     "src_name": "Ксюша, двойная стрелка (10).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/33.jpg",
+     "url": "",
+     "size": [
+      1350,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Ксюша, двойная стрелка, кадр 11",
+     "src_name": "Ксюша, двойная стрелка (11).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/34.jpg",
+     "url": "",
+     "size": [
+      1800,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Ксюша, экзамен (стрелка с голубым акцентом), кадр 3",
+     "src_name": "Ксюша, экзамен (стрелка с голубым акцентом) (3).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/35.jpg",
+     "url": "",
+     "size": [
+      1349,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Ксюша, экзамен (стрелка с голубым акцентом), кадр 6",
+     "src_name": "Ксюша, экзамен (стрелка с голубым акцентом) (6).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/36.jpg",
+     "url": "",
+     "size": [
+      1799,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Ксюша, экзамен (стрелка с голубым акцентом), кадр 8",
+     "src_name": "Ксюша, экзамен (стрелка с голубым акцентом) (8).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/37.jpg",
+     "url": "",
+     "size": [
+      1920,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Маша, стрелы, кадр 1",
+     "src_name": "Маша, стрелы (1).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/38.jpg",
+     "url": "",
+     "size": [
+      1800,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Маша, стрелы, кадр 2",
+     "src_name": "Маша, стрелы (2).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/39.jpg",
+     "url": "",
+     "size": [
+      1919,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Маша, стрелы, кадр 3",
+     "src_name": "Маша, стрелы (3).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/40.jpg",
+     "url": "",
+     "size": [
+      1800,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Маша, стрелы, кадр 7",
+     "src_name": "Маша, стрелы (7).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/41.jpg",
+     "url": "",
+     "size": [
+      1800,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Маша, стрелы, кадр 9",
+     "src_name": "Маша, стрелы (9).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/42.jpg",
+     "url": "",
+     "size": [
+      1800,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Маша, стрелы, кадр 10",
+     "src_name": "Маша, стрелы (10).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/43.jpg",
+     "url": "",
+     "size": [
+      1920,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Настя, стрелка из страз, кадр 9",
+     "src_name": "Настя, стрелка из страз (9).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/44.jpg",
+     "url": "",
+     "size": [
+      1349,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Настя, стрелка из страз, кадр 10",
+     "src_name": "Настя, стрелка из страз (10).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/45.jpg",
+     "url": "",
+     "size": [
+      1350,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Настя, стрелка из страз, кадр 11",
+     "src_name": "Настя, стрелка из страз (11).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/46.jpg",
+     "url": "",
+     "size": [
+      1350,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Таня, кадр 1",
+     "src_name": "Таня (1).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/47.jpg",
+     "url": "",
+     "size": [
+      1350,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Таня, кадр 2",
+     "src_name": "Таня (2).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/48.jpg",
+     "url": "",
+     "size": [
+      1350,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Таня, кадр 3",
+     "src_name": "Таня (3).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/49.jpg",
+     "url": "",
+     "size": [
+      1350,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Таня, кадр 4",
+     "src_name": "Таня 4).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/50.jpg",
+     "url": "",
+     "size": [
+      1350,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Таня, лиловый, кадр 1",
+     "src_name": "Таня, лиловый (1).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/51.jpg",
+     "url": "",
+     "size": [
+      1350,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Таня, лиловый, кадр 2",
+     "src_name": "Таня, лиловый (2).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/52.jpg",
+     "url": "",
+     "size": [
+      1350,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Таня, лиловый, кадр 3",
+     "src_name": "Таня, лиловый (3).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/53.jpg",
+     "url": "",
+     "size": [
+      1350,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Таня, лиловый, кадр 4",
+     "src_name": "Таня, лиловый (4).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/54.jpg",
+     "url": "",
+     "size": [
+      1350,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: Таня, лиловый, кадр 5",
+     "src_name": "Таня, лиловый (5).jpg"
+    },
+    {
+     "file": "assets/shoots/makeup-retouch/55.jpg",
+     "url": "",
+     "size": [
+      1800,
+      2400
+     ],
+     "alt": "Съёмка для портфолио визажиста: образ с белой розой",
+     "src_name": "IMG_9487.HEIC"
     }
    ],
-   "cover_index": 0
+   "cover_index": 7
   },
   {
    "slug": "spring-blog",
@@ -264,8 +760,26 @@
    "title": "Каталог для магазина кроссовок",
    "category": "Предметные фото",
    "tilda_page": "https://julierez.tilda.ws/page45699051.html",
-   "text": "",
+   "text": "Передо мной стояла задача полностью обновить визуал товарного каталога магазина кроссовок: единая стилистика, нейтральный фон и максимум внимания к продукту.\n\nВесь процесс был на мне — от разработки визуальной концепции и подбора реквизита до самой съёмки и финальной ретуши.\n\nМуд 65 пар спустя был таков и не каков больше...",
    "images": [
+    {
+     "file": "assets/shoots/product-sneakers/before.jpg",
+     "url": "https://julierez.tilda.ws/page45699051.html",
+     "size": [
+      999,
+      1515
+     ],
+     "label": "До"
+    },
+    {
+     "file": "assets/shoots/product-sneakers/after.jpg",
+     "url": "https://julierez.tilda.ws/page45699051.html",
+     "size": [
+      999,
+      1515
+     ],
+     "label": "После"
+    },
     {
      "file": "assets/shoots/product-sneakers/01.jpg",
      "url": "https://static.tildacdn.pub/tild3537-3235-4230-a636-323663326434/Dunk_Off-White__1.jpg",
@@ -312,7 +826,16 @@
      "figmaHash": "881f5ab1df3a5c101f9f5e14c274b4bc1229a9ce"
     }
    ],
-   "cover_index": 0
+   "cover_index": 2,
+   "backstage": {
+    "file": "assets/shoots/product-sneakers/backstage.jpg",
+    "size": [
+     2560,
+     2598
+    ],
+    "alt": "Бэкстейдж съёмки каталога: Юлия среди коробок и 65 пар кроссовок перед съёмкой"
+   },
+   "text_after": "Зато какой результат! ↘"
   },
   {
    "slug": "product-cosworker",

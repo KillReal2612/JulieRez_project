@@ -27,7 +27,19 @@ const n = shoot.images.length;
       </div>
       <p class="shoot-modal__badge t-body-l-bold">{shoot.category}</p>
     </header>
-    {hasText && <p class="shoot-modal__text t-body-l-regular">{shoot.text}</p>}
+    {
+      hasText && (
+        <div class:list={['shoot-modal__intro', { 'shoot-modal__intro--photo': shoot.backstage }]}>
+          <p class="shoot-modal__text t-body-l-regular">{shoot.text}</p>
+          {shoot.backstage && (
+            <figure class="shoot-modal__backstage">
+              <Img src={shoot.backstage.src} alt={shoot.backstage.alt} sizes="(min-width: 768px) 240px, 60vw" widths={[320, 480, 640]} />
+            </figure>
+          )}
+        </div>
+      )
+    }
+    {shoot.textAfter && <p class="shoot-modal__after t-body-l-bold">{shoot.textAfter}</p>}
     <div class="strip" data-carousel role="region" aria-roledescription="карусель" aria-label={`${shoot.title}: фото`}>
       <ul class="strip__track" role="list" tabindex="0" data-carousel-track>
         {
@@ -35,10 +47,11 @@ const n = shoot.images.length;
             <li class="strip__item" style={`--r:${im.ratio.toFixed(4)}`} aria-label={`${i + 1} из ${n}`}>
               <Img
                 src={im.src}
-                alt={`${shoot.title}: фото ${i + 1} из ${n}`}
+                alt={im.alt ?? (im.label ? `${shoot.title}: каталог ${im.label.toLowerCase()} съёмки` : `${shoot.title}: фото ${i + 1} из ${n}`)}
                 sizes={`(min-width: 768px) ${Math.round((hasText ? 440 : 520) * im.ratio)}px, ${Math.round(420 * im.ratio)}px`}
                 class="strip__img"
               />
+              {im.label && <span class="strip__tag glass-button t-body-s-bold">{im.label}</span>}
             </li>
           ))
         }
@@ -83,6 +96,39 @@ const n = shoot.images.length;
   .shoot-modal__badge--accent { background: var(--accent-sage); }
   .shoot-modal__badge h2 { margin: 0; }
 
+  .shoot-modal__intro {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .shoot-modal__backstage {
+    margin: 0;
+    overflow: hidden;
+    border-radius: var(--radius-button);
+    background: var(--bg-section-muted);
+  }
+
+  .shoot-modal__backstage :global(picture),
+  .shoot-modal__backstage :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .shoot-modal__after { margin: 0; color: var(--text-primary); }
+
+  @media (min-width: 768px) {
+    /* текст слева, фото со съёмки справа (в макете — первый кадр «текст и бэкстейдж») */
+    .shoot-modal__intro--photo {
+      flex-direction: row;
+      align-items: flex-start;
+      gap: 32px;
+    }
+    .shoot-modal__intro--photo .shoot-modal__text { flex: 1; }
+    .shoot-modal__backstage { flex: none; width: 220px; }
+  }
+
   .shoot-modal__text {
     margin: 0;
     color: var(--text-body);
@@ -114,7 +160,19 @@ const n = shoot.images.length;
 
   .strip__track::-webkit-scrollbar { display: none; }
 
+  .strip__tag {
+    --glass-fill: var(--bg-surface-glass);
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    padding: 6px 14px;
+    border-radius: var(--radius-pill);
+    color: var(--text-primary);
+    pointer-events: none;
+  }
+
   .strip__item {
+    position: relative;
     flex: none;
     height: 100%;
     aspect-ratio: var(--r);
