@@ -86,14 +86,27 @@
   gap: 26px;
 }
 
+.lb-start__col {
+  display: contents; /* mobile: карточка, «Моя роль», затем плашка (order) */
+}
+
+/* «Главная цель» — тёмная плашка (вариант C, правка 2026-12-11) */
 .lb-callout {
-  position: relative;
-  z-index: 2;
-  margin: -18px 0 0;
-  padding: 17px 16px;
-  border-radius: var(--radius-button);
-  background: var(--accent-sage);
-  color: var(--text-body);
+  order: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 20px 22px 24px;
+  border-radius: var(--radius-card);
+  background: var(--text-primary);
+  color: var(--text-on-dark);
+}
+
+.lb-callout__eyebrow {
+  color: var(--accent-sage);
+  letter-spacing: .08em;
+  text-transform: uppercase;
 }
 
 @media (min-width: 768px) {
@@ -107,6 +120,15 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 24px;
   }
+
+  .lb-start__col {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+
+  .lb-callout { order: 0; }
 }
 
 @media (min-width: 1024px) {
@@ -134,13 +156,19 @@
 
   .lb-start__row {
     column-gap: 52px;
+    align-items: start;
+  }
+
+  .lb-start__col {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
   }
 
   .lb-callout {
-    width: 659px;
-    max-width: calc(100% - 291px);
-    margin: -18px 0 0 291px;
-    padding: 23px 17px 23px 27px;
+    order: 0;
+    padding: 22px 28px 28px;
   }
 }
 
@@ -311,6 +339,31 @@
   margin: 0;
 }
 
+.lb-team__side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.lb-team__photo {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--bg-surface);
+}
+
+.lb-team__photo picture,
+.lb-team__photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .lb-total {
   padding: 17px;
   border-radius: var(--radius-card);
@@ -346,6 +399,23 @@
 
   .lb-team__cards {
     display: contents;
+  }
+
+  .lb-team__side {
+    height: 100%;
+    justify-content: flex-end;
+  }
+
+  .lb-team__photo {
+    position: relative;
+    aspect-ratio: auto;
+  }
+
+  /* фото заполняет оставшуюся высоту колонки и не растягивает ряд (иначе выступает над карточками) */
+  .lb-team__photo picture,
+  .lb-team__photo img {
+    position: absolute;
+    inset: 0;
   }
 
   .lb-total {
