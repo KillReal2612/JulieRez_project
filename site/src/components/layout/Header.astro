@@ -523,11 +523,21 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
     background: var(--bg-surface-glass);
   }
 
+  /* Кнопка «Обсудить задачу» в мобильном меню (правка автора 2026-12-11): на всю ширину строки меню, высота 52 как у пунктов,
+     отступы по сетке меню — слева/справа 10 (как у строк), снизу 10 (+6 отступ панели = 16, как слева/справа); радиус как у капсулы пункта */
   .mm__actions {
     padding: 16px 10px 10px;
   }
 
   .mm__cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 52px;
+    padding: 0 16px;
+    border-radius: var(--radius-menu);
     font-size: 17px;
     line-height: 22px;
     font-weight: 500;
