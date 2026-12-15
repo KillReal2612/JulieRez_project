@@ -3,6 +3,7 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Hero from '@/components/services/Hero.astro';
 import Formats from '@/components/services/Formats.astro';
+import MatchSection from '@/components/sections/MatchSection.astro';
 import { SITE_URL } from '@/data/site';
 
 const title = 'Аудит, SMM- и контент-стратегия, сопровождение | Юлия Резниченко';
@@ -45,4 +46,5 @@ const jsonLd = {
   <script type="application/ld+json" slot="head" set:html={JSON.stringify(jsonLd)} />
   <Hero />
   <Formats />
+  <MatchSection />
 </BaseLayout>

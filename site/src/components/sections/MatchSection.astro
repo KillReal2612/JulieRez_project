@@ -273,7 +273,7 @@ import MatchCard from '@/components/match/MatchCard.astro';
     top: 0;
     z-index: 2;
     width: calc(316.62px * var(--k));
-    height: calc(511.44px * var(--k));
+    height: calc((511.44px + var(--xh, 0px)) * var(--k));
     border-radius: calc(28px * var(--k));
     transform-origin: 0 0;
     touch-action: pan-y;
@@ -286,13 +286,16 @@ import MatchCard from '@/components/match/MatchCard.astro';
       visibility 0s linear;
   }
 
+  /* --xh: добавочная высота карточки (новые тексты автора 2026-12-11 длиннее макета); сдвигает и нижний ряд действий */
   .match-card--no {
+    --xh: 48px;
     transform: matrix(0.9986, -0.0523, 0.0523, 0.9986, 46, 30);
     --card-fill: var(--accent-sand-tint-20);
   }
 
   .match-card--yes {
-    height: calc(421.91px * var(--k));
+    --xh: 170px;
+    height: calc((421.91px + var(--xh)) * var(--k));
     transform: matrix(0.9986, 0.0523, -0.0523, 0.9986, 60, 120);
     --card-fill: var(--accent-sage-tint-10);
   }
@@ -388,12 +391,12 @@ import MatchCard from '@/components/match/MatchCard.astro';
     height: calc(53px * var(--k));
   }
 
-  .match-card--no .match-card__act--nope { left: calc(28px * var(--k)); top: calc(443px * var(--k)); }
-  .match-card--no .match-card__act--like { left: calc(233px * var(--k)); top: calc(441px * var(--k)); }
-  .match-card--no .match-card__act--match { left: calc(123px * var(--k)); top: calc(414px * var(--k)); }
-  .match-card--yes .match-card__act--nope { left: calc(37px * var(--k)); top: calc(349px * var(--k)); }
-  .match-card--yes .match-card__act--like { left: calc(217px * var(--k)); top: calc(349px * var(--k)); }
-  .match-card--yes .match-card__act--match { left: calc(122px * var(--k)); top: calc(322px * var(--k)); }
+  .match-card--no .match-card__act--nope { left: calc(28px * var(--k)); top: calc((443px + var(--xh)) * var(--k)); }
+  .match-card--no .match-card__act--like { left: calc(233px * var(--k)); top: calc((441px + var(--xh)) * var(--k)); }
+  .match-card--no .match-card__act--match { left: calc(123px * var(--k)); top: calc((414px + var(--xh)) * var(--k)); }
+  .match-card--yes .match-card__act--nope { left: calc(37px * var(--k)); top: calc((349px + var(--xh)) * var(--k)); }
+  .match-card--yes .match-card__act--like { left: calc(217px * var(--k)); top: calc((349px + var(--xh)) * var(--k)); }
+  .match-card--yes .match-card__act--match { left: calc(122px * var(--k)); top: calc((322px + var(--xh)) * var(--k)); }
 
   /* Плашка «0 % / 98 %» */
   .match-card__badge {
@@ -411,6 +414,8 @@ import MatchCard from '@/components/match/MatchCard.astro';
     box-shadow: var(--glass-shadow-card);
     pointer-events: none;
   }
+
+  .match-card__badge { translate: 0 calc(var(--xh, 0px) * var(--k)); }
 
   .match-card--no .match-card__badge {
     width: calc(55.17px * var(--k));
@@ -517,7 +522,7 @@ import MatchCard from '@/components/match/MatchCard.astro';
 
     .match__viewport {
       width: min(100%, 1440px);
-      height: calc(775px * var(--s));
+      height: calc(920px * var(--s)); /* макет 775; +145 под удлинённые тексты карточек (2026-12-11) */
       margin-inline: auto;
     }
 
@@ -526,7 +531,7 @@ import MatchCard from '@/components/match/MatchCard.astro';
       left: 0;
       top: 0;
       width: 1440px;
-      height: 775px;
+      height: 920px;
       transform: scale(var(--s));
       transform-origin: 0 0;
     }
@@ -546,7 +551,7 @@ import MatchCard from '@/components/match/MatchCard.astro';
       position: absolute;
       inset: 0;
       width: 1440px;
-      height: 775px;
+      height: 920px;
       margin: 0;
       overflow: visible;
     }
