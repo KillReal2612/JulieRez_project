@@ -85,6 +85,13 @@ function initCarousel(root: HTMLElement) {
   update();
 
   if (root.querySelector('[data-dot]')) {
+    // Клик по точке — к своей карточке (дубль стрелок для мыши; для клавиатуры есть стрелки)
+    root.querySelectorAll<HTMLElement>('[data-dot]').forEach((dot, i) => {
+      dot.addEventListener('click', () => {
+        const item = items[i];
+        if (item) track.scrollTo({ left: item.offsetLeft - items[0].offsetLeft, behavior: behavior() });
+      });
+    });
     const io = new IntersectionObserver(
       (entries) => {
         const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];

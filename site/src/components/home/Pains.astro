@@ -1,221 +1,431 @@
 ---
-// Главная → «Когда ко мне приходят» (Figma 9:133 desktop, 2029:2125 mobile). SEO_SPEC §2.3: H2 + 6 <li>.
-// desktop ≥ 1360: белая стеклянная панель 988 + фото 347 (gap 29), блок шире контейнера как в макете (x 33–1397);
-// tablet: карточки в 2 колонки, фото под панелью; mobile: карточки столбиком, фото 358×420.
+// Главная → «Когда ко мне приходят» — вариант «Мессенджер» (правка автора 2026-12-15):
+// desktop Figma 2418:5437 (исходящие сообщения + фото + строка «Посмотреть, чем могу помочь»),
+// mobile Figma 2418:5699 «Стрелки и точки» (горизонтальный слайдер сообщений 280×200, стрелки, пагинация).
+// SEO_SPEC §2.3: H2 + 6 <li>. Время и галочки — декор (aria-hidden).
 import Img from '@/components/ui/Img.astro';
-import HomeButton from './HomeButton.astro';
+import Dots from '@/components/ui/Dots.astro';
 import { ROUTES } from '@/data/site';
 
-// lead — жирное начало, rest — обычный текст (разрыв строки после lead — как в макете)
+// lead — жирное начало, rest — обычный текст (с новой строки, как в макете); time — «время отправки» в пузыре
 const pains = [
-  { lead: 'Запускаем бренд с нуля.', rest: 'Есть хороший продукт, но ещё нет понятной системы: кому, что, где и зачем говорить.', cls: 'a' },
+  { lead: 'Запускаем бренд с нуля.', rest: 'Есть хороший продукт, но ещё нет понятной системы: кому, что, где и зачем говорить.', time: '09:09' },
   {
     lead: 'Есть сильный продукт, но его ценность не получается нормально объяснить.',
     rest: 'Вы классные, а никто этого не замечает? Вопрос часто не в продукте, а в том, как вы доносите его смыслы.',
-    cls: 'b',
+    time: '10:10',
   },
   {
     lead: 'Что-то уже делаем, но сами не очень понимаем зачем.',
     rest: 'Контент выходит, площадки ведутся, деньги тратятся — общей логики нет.',
-    cls: 'c',
+    time: '11:11',
   },
   {
     lead: 'Бренд вырос, а коммуникация за ним не успела.',
     rest: 'Продукт и цена уже на одном уровне, а выглядит и разговаривает бренд как школьник.',
-    cls: 'd',
+    time: '12:12',
   },
-  { lead: 'Соцсети есть. Результат от них — загадка.', rest: 'Непонятно, какие показатели важны, что работает и как это связано с бизнесом.', cls: 'e' },
+  { lead: 'Соцсети есть. Результат от них — загадка.', rest: 'Непонятно, какие показатели важны, что работает и как это связано с бизнесом.', time: '13:13' },
   {
     lead: 'Нужно решить одну конкретную задачу.',
     rest: 'Если пока непонятно какую – это база, найдем вместе, что именно не так и где решение.',
-    cls: 'f',
+    time: '14:14',
   },
 ];
 ---
 
 <section class="pains" aria-labelledby="pains-title">
   <div class="container">
-    <div class="pains__row">
-      <div class="pains__panel">
-        <h2 id="pains-title" class="pains__title t-heading-h1">Когда ко мне<br class="br-m" /> приходят:</h2>
-        <ul class="pains__list" role="list">
-          {
-            pains.map((p) => (
-              <li class={`pain pain--${p.cls}`}>
-                <p class="t-body-l-regular">
-                  <strong class="t-body-l-bold">{p.lead}</strong>
-                  <br />
-                  {p.rest}
-                </p>
-              </li>
-            ))
-          }
-        </ul>
+    <div class="pains__panel">
+      <h2 id="pains-title" class="pains__title t-heading-h1">Когда ко мне приходят:</h2>
+
+      <div class="pains__row">
+        <div class="pains__chat" data-carousel>
+          <ul class="pains__list" role="list" data-carousel-track>
+            {
+              pains.map((p) => (
+                <li class="msg">
+                  <p class="msg__text">
+                    <strong>{p.lead}</strong>
+                    <br />
+                    {p.rest}
+                  </p>
+                  <span class="msg__meta" aria-hidden="true">
+                    <span class="msg__time">{p.time}</span>
+                    <svg class="msg__check" width="17" height="17" viewBox="0 0 17 17" fill="none">
+                      <path d="M12.75 4.25 4.96 12.04 1.42 8.5" />
+                      <path d="M15.58 7.08 10.27 12.4 9.21 11.33" />
+                    </svg>
+                  </span>
+                  <svg class="msg__tail" width="13" height="15" viewBox="0 0 13 15" aria-hidden="true">
+                    <path d="M0 0H4C4.2 6.1 7.6 10.1 13 13.5C8.9 15.2 4.2 15.2 0 11.9V0Z" />
+                  </svg>
+                </li>
+              ))
+            }
+          </ul>
+
+          <div class="pains__nav">
+            <button class="nav-btn" type="button" data-carousel-prev aria-label="Предыдущая ситуация">
+              <svg width="9" height="17" viewBox="0 0 9 17" fill="none" aria-hidden="true"><path d="M7.19 1.06 0.81 8.5l6.38 7.44" /></svg>
+            </button>
+            <Dots count={pains.length} label="Ситуации" />
+            <button class="nav-btn" type="button" data-carousel-next aria-label="Следующая ситуация">
+              <svg width="9" height="17" viewBox="0 0 9 17" fill="none" aria-hidden="true"><path d="M1.31 1.06 7.69 8.5l-6.38 7.44" /></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="pains__photo">
+          <Img
+            src="figma/image-36b2c16cf884.jpg"
+            alt="Руки с ноутбуком и телефоном: рабочий процесс"
+            sizes="(min-width: 1440px) 392px, (min-width: 1024px) 28vw, 240px"
+            widths={[400, 640, 800]}
+          />
+        </div>
       </div>
-      <div class="pains__photo">
-        <Img
-          src="figma/image-36b2c16cf884.jpg"
-          alt="Руки с ноутбуком и телефоном: рабочий процесс"
-          sizes="(min-width: 1440px) 529px, (min-width: 1024px) 37vw, (min-width: 768px) 92vw, calc(100vw - 32px)"
-          widths={[640, 960, 1200]}
-        />
-      </div>
-    </div>
-    <div class="pains__more">
-      <HomeButton href={ROUTES.services} kind="solid" size="m">Чем могу помочь ↗</HomeButton>
+
+      <a class="pains__link" href={ROUTES.services}>
+        <span class="pains__field">Посмотреть, чем могу помочь</span>
+        <span class="pains__send" aria-hidden="true">
+          <svg width="23" height="23" viewBox="0 0 23 23" fill="none">
+            <path d="M21.08 1.92 14.38 21.08 10.54 12.46 1.92 8.63 21.08 1.92Z" />
+            <path d="M21.08 1.92 10.54 12.46" />
+          </svg>
+        </span>
+      </a>
     </div>
   </div>
 </section>
 
 <style>
   .pains {
-    container-type: inline-size;
-    padding-top: 24px;
-    padding-bottom: 40px;
+    padding: 24px 0 40px;
   }
 
-  /* ===== mobile (< 768) ===== */
-  .pains__row {
-    display: grid;
-    gap: 17px;
-  }
+  /* ===== mobile (< 768): Figma 2418:5699 — панель 358, r24, отступы 20/16, gap 16 ===== */
   .pains__panel {
-    padding: 16px;
-    border-radius: var(--radius-button);
-    background: var(--bg-surface-glass);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px 16px;
+    border: 1px solid #ededed;
+    border-radius: 24px;
+    background: var(--bg-surface);
   }
+
   .pains__title {
+    max-width: 290px; /* mobile: перенос «Когда ко мне / приходят:» как в макете */
+    margin: 0;
     color: var(--text-primary);
-    margin-bottom: 12px;
   }
+
+  .pains__chat {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  /* Лента: карточки 280×200, gap 12, прокрутка со snap внутри панели */
   .pains__list {
-    display: grid;
+    display: flex;
     gap: 12px;
     margin: 0;
-  }
-  .pain {
-    padding: 14px 16px 16px;
-    border-radius: var(--radius-button);
-    background: var(--accent-sage);
-    color: var(--text-body);
-  }
-  .pain p {
-    margin: 0;
-  }
-  .pains__photo {
-    position: relative;
-    height: 420px;
-    overflow: hidden;
-    border-radius: var(--radius-button);
-    background: var(--bg-surface-glass);
-  }
-  .pains__photo :global(img) {
-    position: absolute;
-    left: 0;
-    top: -28px;
-    width: 100%;
-    height: calc(100% + 57px);
-    max-width: none;
-    object-fit: cover;
-  }
-  .pains__more {
-    margin-top: 24px;
-  }
-  .br-m {
-    display: inline;
+    padding: 0 8px 0 0;
+    list-style: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
   }
 
-  /* ===== tablet (768–1359) ===== */
-  @media (min-width: 768px) {
-    .br-m {
-      display: none;
+  .pains__list::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Исходящее сообщение: sage, r 18/18/8/18, хвостик справа внизу */
+  .msg {
+    position: relative;
+    flex: 0 0 280px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-height: 200px;
+    padding: 14px 15px 11px;
+    border-radius: 18px 18px 8px 18px;
+    background: var(--accent-sage);
+    color: var(--text-primary);
+    scroll-snap-align: start;
+  }
+
+  .msg__text {
+    margin: 0;
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  .msg__text strong {
+    font-weight: 600;
+  }
+
+  .msg__meta {
+    display: flex;
+    align-items: center;
+    align-self: flex-end;
+    gap: 6px;
+    margin-top: auto;
+    color: var(--text-secondary, #585858);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+  }
+
+  .msg__check {
+    width: 15px;
+    height: 15px;
+    stroke: #596544;
+    stroke-width: 1.49;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .msg__tail {
+    position: absolute;
+    right: -7px;
+    bottom: 0;
+    fill: var(--accent-sage);
+  }
+
+  /* Пагинация: стрелки 48 (стекло: градиент #EBEBEB → #F7F7F7, обводка белая 82 %) + точки */
+  .pains__nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 4px;
+  }
+
+  .nav-btn {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 1px solid rgb(255 255 255 / 0.82);
+    border-radius: 50%;
+    background: linear-gradient(#ebebeb, #f7f7f7);
+    box-shadow: 0 4px 9px rgb(0 0 0 / 0.035);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: opacity var(--dur-hover) var(--ease-out);
+  }
+
+  .nav-btn svg {
+    stroke: currentColor;
+    stroke-width: 2.13;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .nav-btn:disabled {
+    opacity: 0.46;
+    box-shadow: none;
+    cursor: default;
+  }
+
+  .pains__photo {
+    display: none;
+  }
+
+  /* Строка-ссылка как поле ввода мессенджера + кнопка «отправить» */
+  .pains__link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-primary);
+    text-decoration: none;
+  }
+
+  .pains__field {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    height: 48px;
+    padding: 0 14px;
+    border-radius: 24px;
+    background: var(--bg-page);
+    color: #585858;
+    font-size: 14px;
+    line-height: 20px;
+    transition: background-color var(--dur-hover) var(--ease-out);
+  }
+
+  .pains__send {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--accent-sage-strong);
+    transition: transform var(--dur-hover) var(--ease-out);
+  }
+
+  .pains__send svg {
+    stroke: #fff;
+    stroke-width: 1.77;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  @media (hover: hover) {
+    .pains__link:hover .pains__field {
+      background: #ededed;
     }
+
+    .pains__link:hover .pains__send {
+      transform: translateX(2px) rotate(-8deg);
+    }
+  }
+
+  /* ===== tablet / desktop (≥ 768): сообщения столбиком, фото справа ===== */
+  @media (min-width: 768px) {
     .pains {
-      padding-top: 24px;
       padding-bottom: 56px;
     }
+
+    .pains__title {
+      max-width: none;
+    }
+
     .pains__panel {
-      padding: 24px;
+      gap: 28px;
+      padding: 32px 28px;
+      border-radius: var(--radius-card);
     }
+
+    .pains__row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 240px;
+      gap: 24px;
+    }
+
     .pains__list {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      flex-direction: column;
+      gap: 12px;
+      padding: 0;
+      overflow: visible;
+      scroll-snap-type: none;
+    }
+
+    .msg {
+      flex: none;
+      flex-direction: row;
+      align-items: flex-end;
       gap: 16px;
+      min-height: 0;
+      padding: 12px 20px 12px 24px;
+      border-radius: 23px 23px 9px 23px;
     }
+
+    .msg__text {
+      flex: 1;
+      font-size: 17px;
+      line-height: 25px;
+    }
+
+    .msg__meta {
+      align-self: auto;
+      margin-top: 0;
+      font-size: 13px;
+      line-height: 18px;
+    }
+
+    .msg__check {
+      width: 17px;
+      height: 17px;
+    }
+
+    .pains__nav {
+      display: none;
+    }
+
     .pains__photo {
-      height: auto;
-      aspect-ratio: 704 / 380;
+      display: block;
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--radius-menu);
+      background: var(--bg-section-muted);
     }
+
+    .pains__photo :global(picture) {
+      position: absolute;
+      inset: 0;
+    }
+
     .pains__photo :global(img) {
-      top: 0;
+      width: 100%;
       height: 100%;
+      object-fit: cover;
+      object-position: 100% 0;
+    }
+
+    .pains__link {
+      gap: 12px;
+      width: calc(100% - 264px);
+    }
+
+    .pains__field,
+    .pains__send {
+      height: 56px;
+    }
+
+    .pains__field {
+      padding: 0 24px;
+      border-radius: 28px;
+      font-size: 17px;
+      line-height: 22px;
+    }
+
+    .pains__send {
+      width: 56px;
     }
   }
 
-  /* ===== desktop (≥ 1360): Когда ко мне приходят 1440×776 ===== */
-  @media (min-width: 1360px) {
-    .pains .container {
-      --u: calc(min(100cqw, 1440px) / 1440);
-    }
+  /* ===== desktop (≥ 1024): Figma 2418:5437 — панель r28, отступы 36/40, сообщения 940 + фото 392, gap 28 ===== */
+  @media (min-width: 1024px) {
     .pains {
-      padding-top: 19px;
-      padding-bottom: 0;
+      padding: 24px 0 60px;
     }
-    .pains__row {
-      grid-template-columns: calc(988 * var(--u)) calc(347 * var(--u));
-      gap: 0 calc(29 * var(--u));
-      width: calc(1364 * var(--u));
-      margin-left: calc(-17 * var(--u));
-      align-items: stretch;
+
+    .pains .container {
+      max-width: calc(var(--container) + 2 * var(--gutter));
     }
+
+    /* Панель во всю ширину макета (1440, поля 1 px), контент 41…1399 — как во фрейме 2418:5437 */
     .pains__panel {
-      padding: 17px calc(44 * var(--u)) 58px 17px;
+      padding: 36px 40px;
+      margin-inline: calc(41px - var(--gutter) - 40px);
     }
-    .pains__title {
-      margin-bottom: 26px;
+
+    .pains__row {
+      grid-template-columns: minmax(0, 940fr) minmax(0, 392fr);
+      gap: 28px;
     }
-    .pains__list {
-      grid-template-columns: repeat(2, calc(450 * var(--u)));
-      column-gap: calc(27 * var(--u));
-      row-gap: 23px;
-      align-items: stretch;
+
+    .msg__text {
+      font-size: 19px;
+      line-height: 27px;
     }
-    .pain {
-      padding: 12px 0 12px 16px;
-      overflow: visible;
-    }
-    .pain p {
-      width: calc(449 * var(--u));
-    }
-    .pain--c {
-      min-height: 161px;
-    }
-    .pain--d p {
-      width: calc(366 * var(--u));
-    }
-    .pain--f p {
-      width: calc(419 * var(--u));
-    }
-    .pains__photo {
-      height: auto;
-      aspect-ratio: auto;
-      min-height: 100%;
-    }
-    .pains__photo :global(img) {
-      left: calc(-182 * var(--u));
-      top: calc(-12 * var(--u));
-      width: calc(529 * var(--u));
-      height: calc(100% + 50 * var(--u));
-      object-position: 100% 24%;
-      aspect-ratio: auto;
-    }
-    .pains__more {
-      width: calc(988 * var(--u));
-      margin-top: 54px;
-      margin-left: calc(-17 * var(--u));
-      display: flex;
-      justify-content: flex-end;
-      box-sizing: content-box;
-      padding-left: 0;
+
+    .pains__link {
+      width: calc((100% - 28px) * 940 / 1332);
     }
   }
 </style>
+
+<script>
+  import { initCarousels } from '@/scripts/gallery';
+  initCarousels();
+</script>
