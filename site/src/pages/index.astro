@@ -4,7 +4,6 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import Hero from '@/components/home/Hero.astro';
 import Stats from '@/components/home/Stats.astro';
 import Pains from '@/components/home/Pains.astro';
-import KeyCases from '@/components/sections/KeyCases.astro';
 import MatchSection from '@/components/sections/MatchSection.astro';
 import { SITE_URL, CONTACTS } from '@/data/site';
 
@@ -63,8 +62,5 @@ const jsonLd = {
   <Hero />
   <Stats />
   <Pains />
-  <div id="cases">
-    <KeyCases variant="home" />
-  </div>
   <MatchSection />
 </BaseLayout>

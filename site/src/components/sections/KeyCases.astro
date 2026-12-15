@@ -10,13 +10,22 @@ import { KEY_CASES, KEY_CASES_LABEL, type KeyCaseVariant } from '@/components/sh
 
 interface Props {
   variant: KeyCaseVariant;
+  /** Без плашки-заголовка (Главная: блок стоит сразу после фразы «Я люблю пруфы, поэтому:») */
+  hideHeading?: boolean;
+  /** id внешнего заголовка секции, если собственный скрыт */
+  labelledby?: string;
 }
-const { variant } = Astro.props;
+const { variant, hideHeading = false, labelledby } = Astro.props;
 ---
 
-<section class="kc" data-variant={variant} id={variant === 'cases' ? 'key-cases' : undefined} aria-labelledby={`kc-title-${variant}`}>
+<section
+  class:list={['kc', { 'kc--no-heading': hideHeading }]}
+  data-variant={variant}
+  id={variant === 'cases' ? 'key-cases' : undefined}
+  aria-labelledby={hideHeading ? labelledby : `kc-title-${variant}`}
+>
   <div class="container">
-    <h2 class="badge t-body-l-bold" id={`kc-title-${variant}`}>{KEY_CASES_LABEL[variant]}</h2>
+    {hideHeading ? null : <h2 class="badge t-body-l-bold" id={`kc-title-${variant}`}>{KEY_CASES_LABEL[variant]}</h2>}
     <div class="carousel" data-carousel>
       <ul class="track" role="list" data-carousel-track>
         {
@@ -105,6 +114,11 @@ const { variant } = Astro.props;
     }
   }
 
+  /* Без заголовка: блок продолжает фразу над ним */
+  .kc--no-heading {
+    padding-block-start: 16px;
+  }
+
   /* Desktop: 3 колонки, поля страницы */
   @media (min-width: 1024px) {
     .kc {
@@ -113,6 +127,10 @@ const { variant } = Astro.props;
 
     .kc[data-variant='cases'] {
       padding-block-start: 24px;
+    }
+
+    .kc.kc--no-heading {
+      padding-block: 24px 40px;
     }
 
     .track {
