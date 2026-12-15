@@ -86,27 +86,49 @@
   gap: 26px;
 }
 
-.lb-start__col {
-  display: contents; /* mobile: карточка, «Моя роль», затем плашка (order) */
+/* «Главная цель» — вариант A (Figma 2373:5374): полоса на всю ширину под карточками, sage, r28,
+   белый круг 64 со стрелкой, надзаголовок Medium 15/20 sage-strong, текст Bold 21/30 */
+.lb-callout {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 24px 0 0;
+  padding: 18px 16px;
+  border-radius: var(--radius-card);
+  background: var(--accent-sage);
+  color: var(--text-primary);
 }
 
-/* «Главная цель» — тёмная плашка (вариант C, правка 2026-12-11) */
-.lb-callout {
-  order: 1;
+.lb-callout__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.lb-callout__body {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 20px 22px 24px;
-  border-radius: var(--radius-card);
-  background: var(--text-primary);
-  color: var(--text-on-dark);
+  gap: 4px;
 }
 
 .lb-callout__eyebrow {
-  color: var(--accent-sage);
-  letter-spacing: .08em;
-  text-transform: uppercase;
+  color: var(--accent-sage-strong);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+}
+
+.lb-callout__text {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 700;
 }
 
 @media (min-width: 768px) {
@@ -120,15 +142,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: 24px;
   }
-
-  .lb-start__col {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    min-width: 0;
-  }
-
-  .lb-callout { order: 0; }
 }
 
 @media (min-width: 1024px) {
@@ -156,19 +169,24 @@
 
   .lb-start__row {
     column-gap: 52px;
-    align-items: start;
-  }
-
-  .lb-start__col {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    min-width: 0;
   }
 
   .lb-callout {
-    order: 0;
-    padding: 22px 28px 28px;
+    gap: 26px;
+    min-height: 120px;
+    margin-top: 28px;
+    padding: 22px 32px;
+  }
+
+  .lb-callout__icon {
+    width: 64px;
+    height: 64px;
+    font-size: 32px;
+  }
+
+  .lb-callout__text {
+    font-size: 21px;
+    line-height: 30px;
   }
 }
 
