@@ -242,11 +242,11 @@ const hrExpert: Project = {
     { file: 'visual/hr-expert/05.png', type: 'аккаунт после, визуал 2', caption: 'Аккаунт после — визуал 2' },
   ],
   vh: 536,
+  // Обложка обновлена по актуальному макету (Figma 2105:16563, правка автора 2026-12-11): лента 418×840, в рамке 317×530 видна
+  // часть без искажений (пропорции сохраняются: ширина 100 %, высота 120,2 %, сдвиг вверх 13,76 %)
   cover: {
-    file: 'visual/hr-expert/05.png',
-    crop: { sx: 0.841, ox: 0.079, sy: 0.887, oy: 0.17 },
-    // на mobile в Figma у этой обложки FILL (без кадрирования)
-    cropMobile: { sx: 1, ox: 0, sy: 1, oy: 0, fill: false },
+    file: 'visual/hr-expert/cover.png',
+    crop: { sx: 1, ox: 0, sy: 0.832, oy: 0.1145 },
   },
 };
 
