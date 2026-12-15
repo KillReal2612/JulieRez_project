@@ -98,16 +98,15 @@ const label = (t: string) => t.replace(/^\d+\.\s*/, '');
       </div>
     </div>
 
-    <div class="note t-body-l-regular">
-      <p>
-        <strong>Любой бизнес или ситуация в маркетинге</strong> – похожи на снежинки. Вроде бы об одном и том же, и инструменты одинаковые, но <strong
-          >не существует двух идентичных.</strong
-        ><br /><br /><strong>Поэтому состав работ определяю после погружения в задачу.</strong>
-      </p>
-      <p>ps Если проблема решается одной таблицей, я не буду продавать вам стратегию на 150 страниц.<br />Люблю деньги, но не делать лишнюю бессмысленную работу люблю еще больше.</p>
-    </div>
-
-    <div class="cta">
+    <div class="formats__closing">
+      <div class="note t-body-l-regular">
+        <p>
+          <strong>Любой бизнес или ситуация в маркетинге</strong> – похожи на снежинки. Вроде бы об одном и том же, и инструменты одинаковые, но <strong
+            >не существует двух идентичных.</strong
+          ><br /><br /><strong>Поэтому состав работ определяю после погружения в задачу.</strong>
+        </p>
+        <p>ps Если проблема решается одной таблицей, я не буду продавать вам стратегию на 150 страниц.<br />Люблю деньги, но не делать лишнюю бессмысленную работу люблю еще больше.</p>
+      </div>
       <a class="cta__btn btn-accent link-arrow" href={ROUTES.approach}>Мой подход <span class="arrow arrow--up" aria-hidden="true">↗</span></a>
     </div>
   </div>
@@ -124,7 +123,8 @@ const label = (t: string) => t.replace(/^\d+\.\s*/, '');
     margin-bottom: 20px;
   }
 
-  .formats__content {
+  .formats__content,
+  .formats__closing {
     display: flex;
     flex-direction: column;
     gap: 27px;
@@ -143,15 +143,11 @@ const label = (t: string) => t.replace(/^\d+\.\s*/, '');
     font-weight: 700;
   }
 
-  .cta {
-    display: flex;
-  }
-
   .cta__btn {
-    min-width: 192px;
+    align-self: flex-start;
+    width: fit-content;
     min-height: 44px;
-    padding: 12px 28px 12px 11px;
-    justify-content: flex-start;
+    padding: 12px 14px;
     font-weight: 400;
   }
   .cta__btn :global(.arrow) {
@@ -166,10 +162,19 @@ const label = (t: string) => t.replace(/^\d+\.\s*/, '');
     .formats__title {
       margin-bottom: 46px;
     }
-    .formats__content {
+    .formats__content,
+    .formats__closing {
       gap: 45px;
     }
     .note { max-width: 1078px; }
+  }
+
+  @media (min-width: 1024px) {
+    .formats__closing {
+      flex-direction: row;
+      gap: 24px;
+    }
+    .cta__btn { flex: none; }
   }
 
   /* ───── Подбор формата ───── */
