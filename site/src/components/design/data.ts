@@ -5,6 +5,7 @@
 import shopStories from '../../../../assets/stories/content.json';
 import aceCasePosts from '../../../../assets/design/acecase/posts.json';
 import anastasiaPosts from '../../../../assets/design/anastasia2/posts.json';
+import { HR_INSTAGRAM_HANDLE, HR_INSTAGRAM_URL } from '@/data/site';
 
 /** Все файлы сторис/постов (ключи glob — пути в assets-optimized), только имена — без загрузки самих картинок */
 const KEYS = Object.keys(
@@ -152,7 +153,7 @@ const hrExpert: StoryClient = {
     return {
       slug: `hr-expert-${i + 1}`,
       title: d.title,
-      viewerTitle: plain ? d.title : 'anastasia_shh',
+      viewerTitle: plain ? d.title : HR_INSTAGRAM_HANDLE,
       date: d.date,
       cover: d.slides[0],
       slides: d.slides,
@@ -162,7 +163,7 @@ const hrExpert: StoryClient = {
             title: 'Больше моих сторителлингов — в аккаунте эксперта',
             text: 'Все истории собраны в разделе «Актуальные».',
             label: 'Смотреть в Instagram*',
-            href: 'https://www.instagram.com/anastasia_shh/',
+            href: HR_INSTAGRAM_URL,
             icon: 'instagram' as const,
             note: 'Мои работы по сторис — с 1 сентября 2024 до 31 марта 2026 года.',
             background: 'edits-1208/an-cta-bg.jpg',
@@ -333,7 +334,7 @@ export const POST_CLIENTS: PostClient[] = [
   {
     key: 'anastasia',
     name: 'Личный бренд Анастасия HR',
-    handle: 'anastacia_shh',
+    handle: HR_INSTAGRAM_HANDLE,
     avatar: 'figma/image-a25415edcf53.jpg',
     fit: 'cover',
     posts: anastasiaPosts.map((p) => ({

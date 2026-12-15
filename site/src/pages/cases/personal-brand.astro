@@ -9,6 +9,7 @@ import Strip from '@/components/case/Strip.astro';
 import NextCases from '@/components/case/NextCases.astro';
 import YolibaGallery from '@/components/case/YolibaGallery.astro';
 import VkVideo from '@/components/media/VkVideo.astro';
+import { HR_INSTAGRAM_URL } from '@/data/site';
 import '@/components/case/lb.css';
 
 const F = 'figma/image-';
@@ -42,7 +43,9 @@ const H = 'visual/hr-expert/';
       </div>
       <div class="lb-hero__media">
         <CropImg src={`${F}a25415edcf53.jpg`} alt="Анастасия, HR-эксперт, в чёрном жакете на светлом диване" w={645} h={723} crop={[1, 0.7487, 0, 0.1912]} priority sizes="(min-width: 1024px) 645px, calc(100vw - 32px)" />
-        <span class="lb-hero__ig"><CropImg src={`${F}4cb6a7d5006c.png`} alt="" decorative w={59} h={59} sizes="59px" /></span>
+        <a class="lb-hero__ig" href={HR_INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label="Instagram* Анастасии (откроется в новой вкладке)">
+          <CropImg src={`${F}4cb6a7d5006c.png`} alt="" decorative w={59} h={59} sizes="59px" />
+        </a>
       </div>
     </div>
 

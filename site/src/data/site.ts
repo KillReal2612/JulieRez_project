@@ -3,6 +3,9 @@
 export const SITE_URL = 'https://julierez.ru';
 export const SITE_NAME = 'Юлия Резниченко';
 
+export const HR_INSTAGRAM_HANDLE = 'anastacia_shh';
+export const HR_INSTAGRAM_URL = `https://www.instagram.com/${HR_INSTAGRAM_HANDLE}/`;
+
 /** Все маршруты сайта (SEO_SPEC §1.2) — единый источник для ссылок */
 export const ROUTES = {
   home: '/',
