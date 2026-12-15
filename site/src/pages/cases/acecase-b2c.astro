@@ -1,20 +1,32 @@
 ---
-// Кейс AceCase B2C. Figma: desktop 2001:10, mobile 2029:3516. Цифры не менять (HANDOFF §8.7): в макете «+98,2 тыс.» в заголовке и «98,4 тыс.» в тексте.
+// Кейс AceCase B2C. Figma: desktop 2001:10, mobile 2029:3516. Суммарная аудитория — 98,4 тыс. везде (правка автора 2026-12-11, раньше в заголовке было 98,2).
 import CaseShell from '@/components/case/CaseShell.astro';
 import CaseHead from '@/components/case/CaseHead.astro';
 import CaseBlock from '@/components/case/CaseBlock.astro';
 import CropImg from '@/components/case/CropImg.astro';
 import Strip from '@/components/case/Strip.astro';
+import SocialIcon from '@/components/case/SocialIcon.astro';
 import NextCases from '@/components/case/NextCases.astro';
 import '@/components/case/b2c.css';
 
 const F = 'figma/image-';
+
+/** Аккаунты бренда: названия и иконки кликабельны (новая вкладка) — ссылки из ТЗ автора 2026-12-11 */
+const SOCIALS: { name: string; note?: string; icon: 'instagram' | 'telegram' | 'tiktok' | 'youtube' | 'vk' | 'max'; count: string; href: string }[] = [
+  { name: 'Instagram*', note: 'основной аккаунт', icon: 'instagram', count: '21,3\u00a0тыс.', href: 'https://www.instagram.com/acecase_ru/' },
+  { name: 'Instagram*', note: 'второй аккаунт', icon: 'instagram', count: '7\u00a0тыс.', href: 'https://www.instagram.com/acecase_russia/' },
+  { name: 'Telegram', icon: 'telegram', count: '20,9\u00a0тыс.', href: 'https://t.me/acecase_ru' },
+  { name: 'TikTok', icon: 'tiktok', count: '19,6\u00a0тыс.', href: 'https://www.tiktok.com/@acecase.ru' },
+  { name: 'YouTube', icon: 'youtube', count: '19,2\u00a0тыс.', href: 'https://youtube.com/@acecase_ru' },
+  { name: 'VK', icon: 'vk', count: '7,8\u00a0тыс.', href: 'https://vk.ru/acecase_ru' },
+  { name: 'MAX', icon: 'max', count: '2,6\u00a0тыс.', href: 'https://max.ru/id632130744419_biz' },
+];
 ---
 
 <CaseShell
   page="b2c"
   title="Кейс AceCase B2C: 119,5 млн просмотров с нуля | Юлия Резниченко"
-  description="B2C-бренд с нуля: 119,5 млн просмотров коротких видео за 7 месяцев, +98,2 тыс. подписчиков, ×200+ брендовых запросов, +30,4% к среднему чеку. Читать кейс."
+  description="B2C-бренд с нуля: 119,5 млн просмотров коротких видео за 7 месяцев, +98,4 тыс. подписчиков, ×200+ брендовых запросов, +30,4% к среднему чеку. Читать кейс."
   path="/cases/acecase-b2c"
   headline="AceCase B2C: построение розничного бренда с нуля"
   crumb="AceCase B2C"
@@ -54,7 +66,7 @@ const F = 'figma/image-';
   </div>
 
   <!-- Развитие площадок -->
-  <CaseBlock title="Развитие площадок" bw={356} class="b2c-s3" cardClass="tb1" cardStyle="--pb:0px">
+  <CaseBlock title="Развитие площадок" bw={356} class="b2c-s3" cardClass="tb1" cardStyle="--pb:28px">
     <p>С нуля развивали присутствие AceCase в Instagram*, TikTok, YouTube, VK, Telegram и Pinterest. С Instagram* получилось особенно весело.</p>
     <p class="g">Первый аккаунт успел пережить внезапный наплыв индийской аудитории после нескольких залетевших не туда Reels. Что делать, если алгоритмы привели вообще не вашу ЦА, мы теперь знаем. Как это постепенно выправлять — тоже.</p>
   </CaseBlock>
@@ -100,38 +112,44 @@ const F = 'figma/image-';
     </div>
   </Strip>
 
-  <!-- +98,2 тыс. подписчиков -->
-  <CaseBlock title="+98,2 тыс. подписчиков" bw={493} class="b2c-s9 b2c-narrow" cardClass="tb3 tbd0" cardStyle="--pb:24px">
+  <!-- +98,4 тыс. подписчиков -->
+  <CaseBlock title="+98,4 тыс. подписчиков" bw={493} class="b2c-s9 b2c-narrow" cardClass="tb3 tbd0" cardStyle="--pb:24px">
     <p class="b2c-narrow__t">Параллельно росла и собственная аудитория бренда:</p>
   </CaseBlock>
 
-  <Strip w={1319} k={0.8} pl={19} gap={16} bleed={20} label="Подписчики по площадкам, листайте по горизонтали" class="b2c-s10">
-    <div class="sc" style="--w:283;--pt:11">
+  <!-- Подписчики по площадкам: сетка 4 колонки с общей верхней линией; список площадок растянут по высоте (правка автора 2026-12-11) -->
+  <div class="b2c-soc b2c-s10" role="group" aria-label="Подписчики по площадкам, листайте по горизонтали" data-strip>
+    <div class="b2c-soc__col">
       <div class="b2c-ig t-body-l-regular">
         <ul class="b2c-ig__list" role="list">
-          <li>Instagram* — 21,3&nbsp;тыс. + 7&nbsp;тыс.</li>
-          <li>Telegram — 20,9&nbsp;тыс.</li>
-          <li>TikTok — 19,6&nbsp;тыс.</li>
-          <li>YouTube — 19,2&nbsp;тыс.</li>
-          <li>VK — 7,8&nbsp;тыс.</li>
-          <li>MAX — 2,6&nbsp;тыс.</li>
+          {
+            SOCIALS.map((so) => (
+              <li>
+                <a class="b2c-ig__link" href={so.href} target="_blank" rel="noopener noreferrer" aria-label={`${so.name}${so.note ? ` (${so.note})` : ''}: открыть аккаунт AceCase`}>
+                  <SocialIcon name={so.icon} />
+                  <strong class="b2c-ig__name">{so.name}</strong>
+                </a>
+                <span class="b2c-ig__count">— {so.count}</span>
+              </li>
+            ))
+          }
         </ul>
       </div>
     </div>
-    <div class="sc" style="--w:328;--g:13;--pt:6">
-      <CropImg strip src={`${F}286ef95a1b8d.jpg`} alt="Сообщество AceCase ВКонтакте: 7,8 тыс. подписчиков" w={327} h={194} crop={[1, 0.7159, 0, 0.2841]} />
-      <CropImg strip src={`${F}893d3ace7195.jpg`} alt="Канал AceCase на YouTube: 19,2 тыс. подписчиков, 411 видео" w={328} h={231} crop={[1, 1.0221, 0, -0.0221]} />
+    <div class="b2c-soc__col">
+      <div class="b2c-soc__card"><CropImg src={`${F}286ef95a1b8d.jpg`} alt="Сообщество AceCase ВКонтакте: 7,8 тыс. подписчиков" w={327} h={194} crop={[1, 0.7159, 0, 0.2841]} r={0} sizes="(min-width: 1024px) 300px, 300px" /></div>
+      <div class="b2c-soc__card"><CropImg src={`${F}893d3ace7195.jpg`} alt="Канал AceCase на YouTube: 19,2 тыс. подписчиков, 411 видео" w={328} h={231} crop={[1, 1.0221, 0, -0.0221]} r={0} sizes="(min-width: 1024px) 300px, 300px" /></div>
     </div>
-    <div class="sc" style="--w:319;--g:30;--pt:7;--pl:1">
-      <CropImg strip src={`${F}d49243c93c3f.png`} alt="Первый аккаунт AceCase в Instagram*: 21,3 тыс. подписчиков, 159 публикаций" w={318} h={206} crop={[1, 0.299, 0, 0.0579]} />
-      <CropImg strip src={`${F}178e741b1070.png`} alt="Второй аккаунт AceCase в Instagram*: 7 041 подписчик, 308 публикаций" w={314} h={201} crop={[0.9644, 0.2854, 0, 0.0465]} />
+    <div class="b2c-soc__col">
+      <div class="b2c-soc__card"><CropImg src={`${F}d49243c93c3f.png`} alt="Первый аккаунт AceCase в Instagram*: 21,3 тыс. подписчиков, 159 публикаций" w={318} h={206} crop={[1, 0.299, 0, 0.0579]} r={0} sizes="(min-width: 1024px) 300px, 300px" /></div>
+      <div class="b2c-soc__card"><CropImg src={`${F}178e741b1070.png`} alt="Второй аккаунт AceCase в Instagram*: 7 041 подписчик, 308 публикаций" w={314} h={201} crop={[0.9644, 0.2854, 0, 0.0465]} r={0} sizes="(min-width: 1024px) 300px, 300px" /></div>
     </div>
-    <div class="sc" style="--w:341;--g:29;--pt:7;--pl:10">
-      <CropImg strip src={`${F}e10ab0592398.jpg`} alt="Аккаунт AceCase в TikTok: 19,6 тыс. подписчиков, 1,3 млн лайков" w={328} h={173} crop={[0.9709, 0.651, 0.0146, 0.3344]} />
-      <CropImg strip src={`${F}29da4f7af3f7.jpg`} alt="Канал AceCase в MAX: 2 572 подписчика" w={328} h={75} crop={[1, 0.2737, 0, 0.2774]} />
-      <CropImg strip class="b2c-tg" src={`${F}94f3b33e3ec7.jpg`} alt="Канал AceCase в Telegram: 20 923 подписчика" w={329} h={131} />
+    <div class="b2c-soc__col">
+      <div class="b2c-soc__card"><CropImg src={`${F}e10ab0592398.jpg`} alt="Аккаунт AceCase в TikTok: 19,6 тыс. подписчиков, 1,3 млн лайков" w={328} h={173} crop={[0.9709, 0.651, 0.0146, 0.3344]} r={0} sizes="(min-width: 1024px) 300px, 300px" /></div>
+      <div class="b2c-soc__card"><CropImg src={`${F}29da4f7af3f7.jpg`} alt="Канал AceCase в MAX: 2 572 подписчика" w={328} h={75} crop={[1, 0.2737, 0, 0.2774]} r={0} sizes="(min-width: 1024px) 300px, 300px" /></div>
+      <div class="b2c-soc__card"><CropImg src={`${F}94f3b33e3ec7.jpg`} alt="Канал AceCase в Telegram: 20 923 подписчика" w={329} h={131} r={0} sizes="(min-width: 1024px) 300px, 300px" /></div>
     </div>
-  </Strip>
+  </div>
 
   <div class="cs-card cs-text t-body-l-regular b2c-total tb1 tbd0">
     <p>Суммарно — <strong>98,4 тыс. подписчиков на семи аккаунтах в шести социальных сетях</strong>.</p>
@@ -152,7 +170,11 @@ const F = 'figma/image-';
   <!-- Pinterest -->
   <div class="b2c-pin">
     <CaseBlock title="Не только короткие видео" bw={493} cardClass="b2c-pin__card" cardStyle="--pb:67px">
-      <p>Pinterest развивали с командой с нуля и без постоянной платной поддержки получили порядка 90–100 тыс. органических просмотров ежемесячно.</p>
+      <p>
+        <a class="b2c-pin__link" href="https://ru.pinterest.com/acecase_official/" target="_blank" rel="noopener noreferrer" aria-label="Pinterest: открыть аккаунт AceCase">
+          <SocialIcon name="pinterest" /><strong>Pinterest</strong>
+        </a> развивали с командой с нуля и без постоянной платной поддержки получили порядка 90–100 тыс. органических просмотров ежемесячно.
+      </p>
       <p class="g">Цифры ежемесячно держатся на этом уровне даже спустя 4 месяца после остановки публикации контента.</p>
     </CaseBlock>
     <Strip w={699} k={0.8} gap={12} label="Профиль AceCase в Pinterest, листайте по горизонтали" class="b2c-pin__strip">
@@ -166,8 +188,9 @@ const F = 'figma/image-';
     <div class="b2c-site__l">
       <CaseBlock title="От узнаваемости — к собственному каналу продаж" bw={543} cardClass="tb1 b2c-site__card" cardStyle="--pb:40px">
         <p>Когда AceCase начал развивать прямые B2C-продажи, моя работа вышла далеко за пределы соцсетей.</p>
-        <p class="g"><strong>Я участвовала в создании интернет-магазина с нуля:</strong> разрабатывала его структуру и маркетинговую логику, продумывала пользовательский путь, писала тексты и контент для сайта, помогала собирать логику ключевых страниц и сценарий от первого знакомства с брендом до выбора товара и оформления заказа.</p>
+        <p class="g"><strong>Я участвовала в создании интернет-магазина с нуля:</strong> разрабатывала его структуру и маркетинговую логику, продумывала пользовательский путь, писала тексты и контент для сайта — от первого знакомства с брендом до оформления заказа.</p>
         <p class="g">После запуска работа не закончилась — наоборот, появилось много данных, в которых можно было копаться :)</p>
+        <p class="g">Я занималась настройкой Яндекс Метрики и целей, выстраивала отчётность, анализировала поведение пользователей и воронку продаж. На основе этих данных искала точки роста, разрабатывала и приоритизировала гипотезы по улучшению пользовательского пути, конверсии и среднего чека.</p>
       </CaseBlock>
       <CropImg src={`${F}88e518b341b7.png`} alt="Интернет-магазин AceCase: карточки чехлов, совместимых с iPhone 17" w={624} h={490} crop={[0.7282, 1, 0.012, 0]} sizes="(min-width: 1024px) 624px, calc(100vw - 32px)" class="b2c-site__p1" />
     </div>
@@ -177,9 +200,10 @@ const F = 'figma/image-';
   <CaseBlock title="CJM AceCase" tone="gray" bw={457} class="b2c-cjm" cardClass="b2c-flat">
     <Strip w={1354} k={0.8} bleed={20} label="CJM AceCase, листайте по горизонтали" class="b2c-cjm__strip">
       <div class="cjm">
-        <CropImg strip class="cjm__i" src={`${F}09d57827b9e9.png`} alt="CJM AceCase: путь покупателя от первого знакомства с брендом до заказа" w={1341} h={327} r={0} />
+        <CropImg strip class="cjm__i" src={`${F}71669efb3084.png`} alt="CJM AceCase: путь покупателя от первого знакомства с брендом до повторной покупки — персона, этапы, действия и ответственные" w={1320} h={344} crop={[0.9645, 0.8747, 0.017, 0.0613]} r={0} />
       </div>
     </Strip>
+    <a class="b2c-cjm__full" href="/cases/cjm-acecase.png" target="_blank" rel="noopener">Открыть CJM в полном размере ↗</a>
   </CaseBlock>
 
   <div class="cs-pair b2c-pair2" style="--pgap:22px">

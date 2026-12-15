@@ -259,28 +259,109 @@
   padding-left: calc(var(--pl, 0) * var(--u));
 }
 
+/* Подписчики по площадкам (правка 2026-12-11): колонки одной ширины, общая верхняя линия, единые отступы;
+   mobile/tablet — горизонтальная лента, desktop — сетка 4 колонки */
+.b2c-soc {
+  display: flex;
+  gap: 12px;
+  margin-inline: calc(var(--gutter) * -1);
+  padding: 4px var(--gutter);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--gutter);
+  scrollbar-width: none;
+}
+
+.b2c-soc::-webkit-scrollbar { display: none; }
+
+.b2c-soc__col {
+  flex: 0 0 min(78vw, 300px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scroll-snap-align: start;
+}
+
+@media (min-width: 1024px) {
+  .b2c-soc {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-inline: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .b2c-soc__col {
+    flex: none;
+    min-width: 0;
+    gap: 16px;
+  }
+}
+
+/* карточка-скриншот: одна ширина колонки, одинаковые радиус и поля; нижняя карточка колонки растягивается, низ выровнен */
+.b2c-soc__card {
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--bg-surface);
+}
+
+.b2c-soc__col > :last-child {
+  flex: 1;
+}
+
 .b2c-ig {
   box-sizing: border-box;
-  width: 100%;
-  height: calc(433 * var(--u));
-  padding: calc(17 * var(--u)) calc(23 * var(--u)) 0; /* правое поле = левому: площадки не рвутся посреди «20,9 тыс.» */
-  border-radius: calc(28 * var(--u));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+  min-height: 300px;
+  padding: 24px 24px;
+  border-radius: 20px;
   background: var(--bg-surface);
   color: var(--text-body);
-  font-size: calc(19 * var(--u));
-  line-height: calc(27 * var(--u));
 }
 
 .b2c-ig__list {
+  display: grid;
+  gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* Каждая площадка — отдельной строкой, между строками 5px (правка 2026-12-10) */
-.b2c-ig__list li + li {
-  margin-top: 5px;
+.b2c-ig__list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
 }
+
+/* иконка + название — одна ссылка в новой вкладке; название полужирным */
+.b2c-ig__link,
+.b2c-pin__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: opacity var(--dur-hover) var(--ease-out);
+}
+
+.b2c-ig__link:hover,
+.b2c-pin__link:hover { opacity: .72; }
+
+.b2c-ig__link:focus-visible,
+.b2c-pin__link:focus-visible {
+  outline: 2px solid var(--accent-sage-strong);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+.b2c-pin__link { vertical-align: middle; }
+.b2c-pin__link .soc-icon { width: 28px; height: 28px; }
 
 .cimg.b2c-tg {
   margin-left: calc(2 * var(--u));
@@ -365,8 +446,8 @@
 
 .cjm__i {
   position: absolute;
-  top: calc(30 * var(--u));
-  left: calc(8 * var(--u));
+  top: calc(13 * var(--u)); /* Figma 2364:5147: картинка 1320×344 в карточке 1354×370, поля 13 */
+  left: calc(13 * var(--u));
 }
 
 .case--b2c .cs-card.b2c-total {
@@ -384,4 +465,13 @@
   .b2c-pair2 {
     gap: 17px;
   }
+}
+
+/* CJM: ссылка на изображение в полном размере (читаемость мелкого текста) */
+.b2c-cjm__full {
+  display: inline-block;
+  margin: 12px 0 0 13px;
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
