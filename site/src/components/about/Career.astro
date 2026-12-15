@@ -1,9 +1,10 @@
 ---
 // Блок «Проф путь» (id="career") — кадр 60:150 (desktop), 2029:3133 (mobile): «Профессиональный путь», «Обучение»,
 // «Немного гордостей». Одна страница /about: блок лежит в HTML сразу (hidden="until-found"), раскрывается
-// кнопкой «Подробнее ↗» (aria-expanded, --dur-base, UI_SPEC §3.11) или переходом на /about#career.
+// кнопкой «Читать всю ветку» (aria-expanded, --dur-base, UI_SPEC §3.11) или переходом на /about#career.
 import Photo from './Photo.astro';
 import TabBlock from './TabBlock.astro';
+import VkVideo from '@/components/media/VkVideo.astro';
 ---
 
 <div class="career" data-career-reveal>
@@ -78,7 +79,7 @@ import TabBlock from './TabBlock.astro';
         </div>
       </div>
 
-      <!-- «Немного гордостей»: плашка во всю ширину, текст + три фото + мем -->
+      <!-- «Немного гордостей»: награждение, фото и мем -->
       <section class="prides" aria-labelledby="career-prides-title">
         <h2 class="prides__badge t-body-l-bold" id="career-prides-title">Немного гордостей</h2>
         <div class="prides__row prides__row--top">
@@ -90,12 +91,13 @@ import TabBlock from './TabBlock.astro';
             </div>
           </div>
           <div class="prides__photos">
-            <Photo
-              src="figma/image-697067252add.jpg"
-              alt="Церемония награждения: на экране за сценой имя Юлии Резниченко"
-              ratio="347 / 434"
+            <VkVideo
+              embed="https://vk.com/video_ext.php?oid=-243850647&id=456239134&hd=2"
+              clipUrl="https://vk.ru/clip-243850647_456239134"
+              poster="figma/image-697067252add.jpg"
+              title="Награждение Юлии Резниченко на премии визуала 2024"
               sizes="(min-width: 1024px) 347px, calc(50vw - 20px)"
-              widths={[320, 640]}
+              fullPoster
             />
             <Photo
               src="figma/image-5f20cb57e34e.jpg"
@@ -198,6 +200,8 @@ import TabBlock from './TabBlock.astro';
     color: var(--text-body);
   }
   .prides__photos {
+    --vk-ratio: 4 / 5;
+    --vk-radius: var(--radius-media);
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
@@ -288,17 +292,15 @@ import TabBlock from './TabBlock.astro';
 
     .prides {
       gap: 15px;
-      max-width: 1209px;
+      width: 100%;
+      max-width: 1207px;
+      /* Начало блока совпадает с краем шапки при внутреннем отступе секции 26 px. */
+      margin-left: calc(var(--gutter) - 26px);
       padding-top: 77px;
     }
     .prides__badge {
       width: 100%;
-      margin-left: 2px;
-      width: calc(100% - 2px);
-      padding: 12px 16px 12px 27px;
-    }
-    .prides__row {
-      padding-left: 2px;
+      padding-inline: 18px;
     }
     .prides__row--top {
       display: grid;
@@ -317,7 +319,7 @@ import TabBlock from './TabBlock.astro';
     .prides__photos {
       display: contents;
     }
-    .prides__photos > :global(.photo:first-child) {
+    .prides__photos > :global(.vk) {
       margin-left: 8px;
     }
     .prides__row--bottom {
@@ -330,7 +332,7 @@ import TabBlock from './TabBlock.astro';
 </style>
 
 <script>
-  // Раскрытие блока «Профессиональный путь» (id="career"): кнопка «Подробнее ↗», переход /about#career,
+  // Раскрытие блока «Профессиональный путь» (id="career"): кнопка «Читать всю ветку», переход /about#career,
   // поиск по странице (beforematch). aria-expanded, --dur-base; без JS блок остаётся в DOM (hidden="until-found").
   const wrap = document.querySelector<HTMLElement>('[data-career-reveal]');
   const panel = document.querySelector<HTMLElement>('[data-career-panel]');
@@ -349,6 +351,7 @@ import TabBlock from './TabBlock.astro';
       if (scroll) scrollToPanel();
     };
     const close = () => {
+      panel.dispatchEvent(new Event('vk:stop', { bubbles: true }));
       wrap.dataset.open = 'false';
       toggle.setAttribute('aria-expanded', 'false');
       const d = parseFloat(getComputedStyle(wrap).transitionDuration) * 1000 || 0;

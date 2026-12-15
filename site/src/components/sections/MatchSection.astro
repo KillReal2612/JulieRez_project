@@ -1,156 +1,163 @@
 ---
-// «Случится ли у нас мэтч?» — новые карточки-анкеты (правка автора 2026-12-15, Figma «Главная» → Section 7 2408:5426,
-// наборы 2407:5604 / 2407:5754). Используется на /, /approach, /services, /about. UI_SPEC §3.10.
-//
-// Раскладка:
-//  · desktop ≥ 1200 — композиция 1440×1091 из Figma: карточка «0 %» (поворот −6,86°) и «96 %» (+3,38°),
-//    масштабируется целиком (--s) при ширине < 1440;
-//  · < 1200 — ВРЕМЕННО горизонтальная лента карточек со snap и точками: мобильный вариант на согласовании у автора
-//    (варианты в Figma, зона вариантов «Главной»). После выбора — заменить.
-// Клик по описанию раскрывает текст (match.ts).
+// Desktop 2467:8873 / 2467:9063, мобильная карусель C 2427:6450 / 2427:6605.
 import TwinbyCard from '@/components/match/TwinbyCard.astro';
-import Dots from '@/components/ui/Dots.astro';
+import Arrow from '@/assets/match-direction.svg';
+import Incoming from '@/assets/bubble-in.svg';
+import Outgoing from '@/assets/bubble-out.svg';
 ---
 
-<section class="match" id="match" aria-labelledby="match-title">
-  <div class="match__viewport">
-    <div class="match__frame">
-      <h2 class="match__title t-heading-h1" id="match-title">Случится ли у нас мэтч?</h2>
-
-      <div class="match__stage" data-carousel>
-        <ul class="match__track" role="list" data-carousel-track>
-          <li class="match__slot match__slot--no">
-            <TwinbyCard variant="no" id="match-no" />
-          </li>
-          <li class="match__slot match__slot--yes">
-            <TwinbyCard variant="yes" id="match-yes" />
-          </li>
-        </ul>
-        <div class="match__dots"><Dots count={2} label="Карточки" /></div>
+<section class="match" id="match" aria-labelledby="match-title" data-match data-current="0">
+  <div class="match__frame">
+    <div class="match__intro">
+      <h2 class="match__title t-heading-h1" id="match-title">Случится ли <br />у нас мэтч?</h2>
+      <div class="match__messages">
+        <p>Нам бы просто 60 рилсов,<br />как у конкурентов. Сможете к пятнице?<time>09:09</time><Incoming aria-hidden="true" /></p>
+        <p>Давайте разберёмся, что<br />работает. Покажу наши цифры.<time>10:10</time><Outgoing aria-hidden="true" /></p>
       </div>
     </div>
+
+    <div class="match__progress" role="group" aria-label="Выбрать анкету">
+      <button type="button" aria-label="Скорее нет, 0 %" aria-pressed="true" data-select="0"></button>
+      <button type="button" aria-label="Скорее да, 96 %" aria-pressed="false" data-select="1"></button>
+    </div>
+    <div class="match__deck" data-deck>
+      <div class="match__slot match__no" data-slot>
+        <TwinbyCard variant="no" id="match-no" />
+      </div>
+      <div class="match__slot match__yes" data-slot>
+        <TwinbyCard variant="yes" id="match-yes" />
+      </div>
+    </div>
+    <button class="match__hint" type="button" data-flip aria-label="Показать вторую анкету, 96 %">
+      <span class="match__swipe">← свайп →</span>
+      <span class="match__drag">
+        <Arrow aria-hidden="true" />
+        <span data-direction>Потяни влево</span>
+      </span>
+    </button>
+    <span class="visually-hidden" data-match-status aria-live="polite"></span>
   </div>
 </section>
 
 <script>
   import { initMatch } from '@/components/match/match';
-  import { initCarousels } from '@/scripts/gallery';
   initMatch();
-  initCarousels();
 </script>
 
 <style>
   .match {
-    position: relative;
-    padding-block: 40px 24px;
-    overflow-x: clip;
-    container-type: inline-size;
-  }
-
-  .match__title {
-    margin: 0;
-    padding-inline: var(--gutter);
+    overflow: clip;
+    padding: 24px 0 42px;
     color: var(--text-primary);
   }
-
-  /* ── < 1200: лента карточек (временно) ── */
-  .match__stage {
-    margin-top: 24px;
-  }
-
-  .match__track {
+  .match__frame { max-width: 430px; margin-inline: auto; }
+  .match__title { padding-inline: var(--gutter); }
+  .match__messages, .match__drag, .match__title br { display: none; }
+  .match__progress {
     display: flex;
-    gap: 16px;
-    margin: 0;
-    padding: 8px var(--gutter) 16px;
-    list-style: none;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: var(--gutter);
-    scrollbar-width: none;
+    gap: 6px;
+    justify-content: center;
+    margin: 10px 0 -12px;
   }
-
-  .match__track::-webkit-scrollbar {
-    display: none;
+  .match__progress button { padding: 20px 0; }
+  .match__progress button::before {
+    content: '';
+    display: block;
+    width: 60px;
+    height: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-sage);
   }
-
+  .match__progress [aria-pressed="true"]::before { background: var(--accent-sage-strong); }
+  .match__deck {
+    position: relative;
+    aspect-ratio: 390 / 570;
+    container-type: inline-size;
+    isolation: isolate;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+  }
   .match__slot {
-    flex: 0 0 min(320px, 82vw);
-    scroll-snap-align: start;
+    position: absolute;
+    transform-origin: top left;
+    width: 76.923%;
+    transform: translate(var(--x), var(--y)) rotate(var(--angle));
+    transition: transform 450ms cubic-bezier(.22,.74,.24,1);
   }
+  .match__slot :global(img) { pointer-events: none; }
+  .match__slot:has([inert]) { cursor: pointer; }
+  .match__no { --x: 5.13cqw; --y: 5.13cqw; --angle: -3deg; }
+  .match__yes { --x: 74.87cqw; --y: 14.87cqw; --angle: 6deg; }
+  [data-current="1"] .match__no { --x: -54.36cqw; --y: 6.67cqw; --angle: -6deg; }
+  [data-current="1"] .match__yes { --x: 16.92cqw; --y: 9.23cqw; --angle: 3deg; }
+  [data-current="0"] .match__no, [data-current="1"] .match__yes { z-index: 1; }
+  .match__slot.dragging { cursor: grabbing; }
+  .match__hint { display: block; min-height: 48px; margin: 0 auto; padding-inline: 20px; }
+  .match__swipe { color: rgb(17 17 17 / .42); font-size: 14px; font-weight: 500; }
 
-  .match__dots {
-    margin-top: 4px;
+  @media (min-width: 431px) and (max-width: 899px) {
+    .match__deck { overflow: clip; }
+    .match__title { text-align: center; padding-inline: 8px; }
   }
-
-  /* ── desktop ≥ 1200: композиция Section 7, 1440×1091 ── */
-  @media (min-width: 1200px) {
-    .match {
-      --s: min(1, tan(atan2(100cqw, 1440px)));
-      padding: 0;
-    }
-
-    .match__viewport {
-      height: calc(1091px * var(--s));
-    }
-
+  @media (min-width: 900px) {
+    .match { padding: 24px var(--gutter) 50px; }
     .match__frame {
-      position: relative;
-      width: 1440px;
-      height: 1091px;
-      margin-inline: auto;
-      transform: scale(var(--s));
-      transform-origin: 0 0;
+      max-width: var(--container);
+      display: grid;
+      grid-template-columns: 460fr 664fr 216fr;
+      align-items: center;
     }
-
-    @container (max-width: 1439.98px) {
-      .match__frame {
-        margin-inline: 0;
-      }
-    }
-
     .match__title {
-      position: absolute;
-      left: 50px;
-      top: 20px;
       padding: 0;
-      font-size: 38px;
-      line-height: 56px;
+      text-align: center;
+      font-size: clamp(32px, 3.35vw, 48px);
+      line-height: 1.125;
+      letter-spacing: -.045em;
     }
-
-    .match__stage {
-      margin: 0;
+    .match__title br { display: inline; }
+    .match__messages {
+      display: grid;
+      margin-top: 32px;
+      gap: 16px;
+      font-size: clamp(15px, 1.24vw, 18px);
+      line-height: 1.333;
+      font-weight: 500;
+      letter-spacing: -.022em;
     }
-
-    .match__track {
-      display: block;
-      padding: 0;
-      overflow: visible;
+    .match__messages p {
+      position: relative;
+      padding: 15px 20px;
+      background: var(--bg-surface);
+      border-radius: 22px;
+      width: min(386px, 100%);
     }
-
-    .match__slot {
-      position: absolute;
-      width: 500px;
-      transform-origin: 0 0;
+    .match__messages p + p { justify-self: end; width: min(314px, 90%); background: var(--accent-sage); }
+    .match__messages time { display: block; text-align: right; margin-top: 4px; font-size: 13px; line-height: 17px; color: var(--text-secondary); }
+    .match__messages :global(svg) { position: absolute; bottom: 0; left: -5px; }
+    .match__messages p + p :global(svg) { left: auto; right: -5px; }
+    .match__progress, .match__swipe { display: none; }
+    .match__hint { padding: 0; }
+    .match__drag { display: grid; justify-items: center; gap: 5px; font-size: clamp(15px, 1.25vw, 18px); color: var(--text-secondary); }
+    [data-current="1"] .match__drag :global(svg) { transform: scaleX(-1); }
+    .match__deck {
+      width: min(100%, max(520px, calc((100svh - 162px) * 1.147)));
+      aspect-ratio: 664 / 579;
+      justify-self: center;
     }
-
-    /* Figma: 96 % — x 767,9 y 92, поворот −3,38° (по часовой); 0 % — x 173 y 201,6, поворот 6,86° (против), лежит сверху */
-    .match__slot--yes {
-      left: 767.9px;
-      top: 92px;
-      transform: rotate(3.38deg);
-    }
-
-    .match__slot--no {
-      z-index: 1;
-      left: 173px;
-      top: 201.6px;
-      transform: rotate(-6.86deg);
-    }
-
-    .match__dots {
-      display: none;
-    }
+    .match__slot { width: 48.193%; }
+    .match__no { --x: 23.34cqw; --y: 5.87cqw; --angle: -2deg; }
+    .match__yes { --x: 48.34cqw; --y: 0px; --angle: 7deg; }
+    [data-current="1"] .match__no { --x: 15.96cqw; --y: 6.02cqw; --angle: -7deg; }
+    [data-current="1"] .match__yes { --x: 42.17cqw; --y: 3.92cqw; --angle: 2deg; }
+  }
+  @media (min-width: 900px) and (max-width: 1100px) {
+    .match__frame { grid-template-columns: 40fr 60fr; }
+    .match__hint { grid-column: 2; margin-top: 10px; }
+    .match__drag { display: flex; align-items: center; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .match__slot { transition: none; }
   }
 </style>

@@ -36,7 +36,7 @@ const descId = `${id}-desc`;
 <article class="tw" data-variant={variant} aria-labelledby={`${id}-name`} data-tw>
   <div class="tw__in">
     <div class="tw__photo">
-      <Img src={d.photo} alt={d.alt} sizes="(min-width: 1200px) 500px, 300px" widths={[320, 640, 1000]} />
+      <Img src={d.photo} alt={d.alt} sizes="(min-width: 900px) 320px, (min-width: 430px) 331px, 77vw" widths={[320, 640, 1000]} />
     </div>
     <span class="tw__shade tw__shade--top" aria-hidden="true"></span>
     <span class="tw__shade tw__shade--bottom" aria-hidden="true"></span>
@@ -52,13 +52,12 @@ const descId = `${id}-desc`;
         </span>
         <span class="tw__chip tw__chip--km">
           <svg width="27" height="28" viewBox="0 0 27 28" fill="none" style="--w:27;--h:28"><path transform="translate(3.4 1.5)" d="M10.1 24.6C7.6 22.5 0 15.7 0 10.1a10.1 10.1 0 0 1 20.2 0c0 5.6-7.6 12.4-10.1 14.5Z" stroke-width="2" /><circle cx="13.5" cy="11.6" r="3.7" stroke-width="2" /></svg>
-          1 km
+          1000 км
         </span>
         <span class="tw__chip">
           <svg width="28" height="28" viewBox="0 0 28 28" fill="none" style="--w:28;--h:28"><path d="M14 14h.01M18.67 7V4.67a2.33 2.33 0 0 0-2.34-2.34h-4.66a2.33 2.33 0 0 0-2.34 2.34V7M25.67 15.17a21.17 21.17 0 0 1-23.34 0" stroke-width="1.98" /><rect x="2.33" y="7" width="23.33" height="16.33" rx="2.33" stroke-width="1.98" /></svg>
           Работа
         </span>
-        <svg class="tw__hand" width="31" height="31" viewBox="0 0 31 31" fill="none" style="--w:31;--h:31"><path transform="translate(2.72 1.48)" d="M4.88 16.13v-8c0-2.6 3.5-2.8 3.5 0v5.5V3.83c0-2.8 3.6-2.8 3.6 0v9V2.03c0-2.7 3.5-2.7 3.5 0v11.2v-7.9c0-2.5 3.5-2.5 3.5 0v9.1v-5.5c0-2.4 3.5-2.5 3.5 0v9.3c0 6.1-3.1 9.4-8.1 9.4h-1.6c-3.7 0-5.4-1.5-7.3-4.1l-5.1-7.3c-1.2-1.7.7-3.6 2.3-2.5l4.8 4.5" stroke-width="1.9" /></svg>
       </div>
     </div>
 
@@ -273,10 +272,6 @@ const descId = `${id}-desc`;
     stroke: #f6f5f5;
     stroke-linecap: round;
     stroke-linejoin: round;
-  }
-
-  .tw__hand {
-    margin-left: auto;
   }
 
   /* ── Сердце по центру (стекло: белый 50 % / 60 % + мягкая тень) ── */

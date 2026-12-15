@@ -15,9 +15,11 @@ interface Props {
   clipUrl: string;
   /** sizes постера */
   sizes?: string;
+  /** Запуск по всей площади постера, если на нём нет других действий. */
+  fullPoster?: boolean;
   class?: string;
 }
-const { embed, poster, title, clipUrl, sizes = '(min-width: 1024px) 252px, 260px', class: cls } = Astro.props;
+const { embed, poster, title, clipUrl, sizes = '(min-width: 1024px) 252px, 260px', fullPoster = false, class: cls } = Astro.props;
 const src = embed + (embed.includes('?') ? '&' : '?') + 'autoplay=1';
 ---
 
@@ -26,8 +28,10 @@ const src = embed + (embed.includes('?') ? '&' : '?') + 'autoplay=1';
   <div class="vk__overlay" data-vk-overlay>
     <slot />
   </div>
-  <a class="vk__play" href={clipUrl} target="_blank" rel="noopener" aria-label={`Смотреть «${title}»`} data-vk-play>
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+  <a class={fullPoster ? 'vk__cover' : 'vk__play'} href={clipUrl} target="_blank" rel="noopener" aria-label={`Смотреть «${title}»`} data-vk-play>
+    <span class:list={{ vk__play: fullPoster }}>
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+    </span>
   </a>
   <a class="vk__fallback t-body-s-medium" href={clipUrl} target="_blank" rel="noopener" hidden data-vk-fallback>Открыть в VK</a>
 </div>
@@ -35,7 +39,7 @@ const src = embed + (embed.includes('?') ? '&' : '?') + 'autoplay=1';
 <style>
   .vk {
     position: relative;
-    aspect-ratio: 9 / 16;
+    aspect-ratio: var(--vk-ratio, 9 / 16);
     border-radius: var(--vk-radius, var(--radius-card));
     overflow: hidden;
     background: var(--bg-viewer);
@@ -59,11 +63,21 @@ const src = embed + (embed.includes('?') ? '&' : '?') + 'autoplay=1';
   }
 
   .vk.is-playing .vk__overlay,
+  .vk.is-playing .vk__cover,
   .vk.is-playing .vk__play,
   .vk.is-playing :global(picture) {
     opacity: 0;
     pointer-events: none;
   }
+
+  .vk__cover {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: inherit;
+    outline-offset: -3px;
+  }
+  .vk.is-playing .vk__cover { visibility: hidden; }
 
   .vk :global(iframe) {
     position: absolute;
@@ -96,7 +110,8 @@ const src = embed + (embed.includes('?') ? '&' : '?') + 'autoplay=1';
     transition: transform var(--dur-hover) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
   }
 
-  .vk__play:hover { transform: scale(1.06); }
+  .vk__play:hover,
+  .vk__cover:hover .vk__play { transform: scale(1.06); }
 
   .vk__fallback {
     position: absolute;

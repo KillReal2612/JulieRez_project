@@ -3,9 +3,13 @@
 // Поведение — UI_SPEC §3.12, поля и валидация — SEO_SPEC §8. Отправка: POST /api/leads (Symfony, docs/HANDOFF.md §11.3).
 import Img from '@/components/ui/Img.astro';
 import { ROUTES } from '@/data/site';
+
+interface Props { modal?: boolean }
+const { modal = false } = Astro.props;
+const prefix = modal ? 'dialog-' : '';
 ---
 
-<section class="contact" id="form" aria-labelledby="form-title" data-contact>
+<section class:list={["contact", { "contact--modal": modal }]} id={prefix + 'form'} aria-labelledby={prefix + 'form-title'} data-contact>
   <div class="contact__content" data-contact-default>
     <div class="contact__photo">
       <Img
@@ -17,22 +21,22 @@ import { ROUTES } from '@/data/site';
     </div>
     <div class="contact__card">
       <div class="contact__heading">
-        <h2 class="contact__title t-heading-h1" id="form-title">Что у вас здесь происходит?</h2>
+        <h2 class="contact__title t-heading-h1" id={prefix + 'form-title'}>Что у вас здесь происходит?</h2>
         <p class="contact__subtitle t-body-l-regular">Расскажите в форме ниже. Разберёмся.</p>
       </div>
       <form class="contact__form" action="/api/leads" method="post" novalidate data-contact-form>
         <div class="contact__fields">
           <div class="field">
             <span class="field__step t-body-s-medium" aria-hidden="true">1</span>
-            <label class="visually-hidden" for="f-name">Имя</label>
-            <input class="field__input t-body-l-regular" id="f-name" name="name" autocomplete="name" required maxlength="80" placeholder="Имя" />
+            <label class="visually-hidden" for={prefix + 'f-name'}>Имя</label>
+            <input class="field__input t-body-l-regular" id={prefix + 'f-name'} name="name" autocomplete="name" required maxlength="80" placeholder="Имя" />
           </div>
           <div class="field">
             <span class="field__step t-body-s-medium" aria-hidden="true">2</span>
-            <label class="visually-hidden" for="f-contact">Как с вами связаться</label>
+            <label class="visually-hidden" for={prefix + 'f-contact'}>Как с вами связаться</label>
             <textarea
               class="field__input field__input--auto t-body-l-regular"
-              id="f-contact"
+              id={prefix + 'f-contact'}
               name="contact"
               required
               minlength="3"
@@ -43,10 +47,10 @@ import { ROUTES } from '@/data/site';
           </div>
           <div class="field field--message">
             <span class="field__step t-body-s-medium" aria-hidden="true">3</span>
-            <label class="visually-hidden" for="f-msg">О проекте</label>
+            <label class="visually-hidden" for={prefix + 'f-msg'}>О проекте</label>
             <textarea
               class="field__input field__textarea t-body-l-regular"
-              id="f-msg"
+              id={prefix + 'f-msg'}
               name="message"
               maxlength="3000"
               placeholder={'Поделитесь подробностями о проекте и сути задач\nМожно без маркетинговых терминов :)'}></textarea>
@@ -61,7 +65,7 @@ import { ROUTES } from '@/data/site';
             </span>
             <span>Даю согласие на <a href={ROUTES.consent} target="_blank" rel="noopener">обработку данных</a></span>
           </label>
-          <p class="contact__error t-body-s-regular" id="consent-error" hidden data-consent-error>Отметьте согласие, чтобы отправить форму</p>
+          <p class="contact__error t-body-s-regular" id={prefix + 'consent-error'} hidden data-consent-error>Отметьте согласие, чтобы отправить форму</p>
         </div>
 
         <input class="hp" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" />
@@ -417,13 +421,61 @@ import { ROUTES } from '@/data/site';
       aspect-ratio: 318 / 181;
     }
   }
+
+  :global(dialog.contact-dialog .modal__window) {
+    width: min(1240px, calc(100vw - 48px));
+    max-height: calc(100dvh - 48px);
+    background: var(--bg-page);
+  }
+
+  :global(dialog.contact-dialog .modal__body) {
+    height: auto;
+    max-height: inherit;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .contact--modal { padding: 12px; }
+  .contact--modal .contact__content {
+    grid-template-columns: minmax(0, 1fr) minmax(460px, 1.12fr);
+    gap: 12px;
+  }
+  .contact--modal .contact__photo {
+    position: relative;
+    aspect-ratio: auto;
+    min-height: 0;
+  }
+  .contact--modal .contact__photo :global(picture) { position: absolute; inset: 0; }
+  .contact--modal .contact__photo :global(img) { object-position: 63% 45%; }
+  .contact--modal .contact__card {
+    min-width: 0;
+    padding: clamp(24px, 2.5vw, 36px);
+    box-shadow: none;
+  }
+  .contact--modal .contact__heading { padding-right: 36px; }
+  .contact--modal .contact__title { font-size: clamp(24px, 3vw, 34px); line-height: 1.15; }
+
+  @media (max-width: 767px) {
+    :global(dialog.contact-dialog .modal__window) {
+      width: 100%;
+      max-height: calc(100dvh - 24px);
+      overflow: hidden;
+    }
+    .contact--modal { padding: 0; background: var(--bg-surface); }
+    .contact--modal .contact__content { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .contact--modal .contact__photo { height: clamp(120px, 23dvh, 220px); border-radius: 0; }
+    .contact--modal .contact__card { padding: 20px 20px max(24px, env(safe-area-inset-bottom)); }
+    .contact--modal .contact__heading { padding-right: 0; }
+  }
 </style>
 
 <script>
-  const root = document.querySelector<HTMLElement>('[data-contact]');
-  const form = root?.querySelector<HTMLFormElement>('[data-contact-form]');
-
-  if (root && form) {
+  document.querySelectorAll<HTMLElement>('[data-contact]').forEach((root) => {
+    const dialog = root.closest('dialog');
+    dialog?.addEventListener('modal:open', () => {
+      dialog.querySelector('.modal__body')?.scrollTo({ top: 0, behavior: 'instant' });
+    });
+    const form = root.querySelector<HTMLFormElement>('[data-contact-form]')!;
     const consent = form.querySelector<HTMLInputElement>('[data-consent]')!;
     const consentError = form.querySelector<HTMLElement>('[data-consent-error]')!;
     const submit = form.querySelector<HTMLButtonElement>('[data-submit]')!;
@@ -459,7 +511,7 @@ import { ROUTES } from '@/data/site';
       }
       if (!consent.checked) {
         consentError.hidden = false;
-        consent.setAttribute('aria-describedby', 'consent-error');
+        consent.setAttribute('aria-describedby', consentError.id);
         consent.focus();
         return;
       }
@@ -490,12 +542,12 @@ import { ROUTES } from '@/data/site';
     });
 
     function showSuccess() {
-      root!.querySelector<HTMLElement>('[data-contact-default]')!.hidden = true;
-      const success = root!.querySelector<HTMLElement>('[data-contact-success]')!;
+      root.querySelector<HTMLElement>('[data-contact-default]')!.hidden = true;
+      const success = root.querySelector<HTMLElement>('[data-contact-success]')!;
       success.hidden = false;
       success.querySelector<HTMLElement>('[data-success-title]')?.focus();
       // цель Метрики — если счётчик подключён
       (window as unknown as { ym?: (...a: unknown[]) => void }).ym?.(0, 'reachGoal', 'lead');
     }
-  }
+  });
 </script>

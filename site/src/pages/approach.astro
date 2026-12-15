@@ -1,12 +1,12 @@
 ---
 // «Как я работаю» `/approach` — Figma 2001:5 (desktop) / 2029:2512 (mobile). SEO_SPEC §2.2–2.3, §3.6.
-// Структура: H1 → 01 Разобраться + цепочка → фото + 02 Результат → 03 Практика (#practice, бенто) → фото + 04 Внедрение
+// Структура: H1 → 01 Разобраться + лента стратегии + 02 Результат → 03 Практика (#practice, бенто) → фото + 04 Внедрение
 // → Ключевые кейсы → Мэтч → форма (в BaseLayout).
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import StepBlock from '@/components/approach/StepBlock.astro';
 import StepTitle from '@/components/approach/StepTitle.astro';
 import PhotoFrame from '@/components/approach/PhotoFrame.astro';
-import Chain from '@/components/approach/Chain.astro';
+import StrategyFeed from '@/components/approach/StrategyFeed.astro';
 import KeyCases from '@/components/sections/KeyCases.astro';
 import MatchSection from '@/components/sections/MatchSection.astro';
 import PracticeBento from '@/components/sections/PracticeBento.astro';
@@ -44,18 +44,8 @@ const breadcrumbs = {
               – Где проблема на самом деле, а где только её симптом?
             </p>
           </StepBlock>
-          <Chain />
-        </div>
-
-        <div class="row row--2">
-          <PhotoFrame
-            src="figma/image-50b8d9ddbcf3.jpg"
-            alt="Белые тюльпаны и смартфон на рабочем столе"
-            sizes="(min-width: 1440px) 649px, (min-width: 768px) 50vw, calc(100vw - 32px)"
-            pos="50% 43.2%"
-            hm={122}
-          />
-          <StepBlock id="step-2" badge="02 / РЕЗУЛЬТАТ" overlap={25} minH={196} pad="38px 57px 20px 20px">
+          <StrategyFeed />
+          <StepBlock id="step-2" badge="02 / РЕЗУЛЬТАТ" overlap={25} minH={196} pad="38px 25px 20px 26px">
             <StepTitle id="step-2" eyebrow="02 / Результат">Смотрю на бизнес-показатели</StepTitle>
             <p class="t-body-l-regular">
               У меня есть практический опыт работы не только с просмотрами, но с воронкой интернет-магазина, средним чеком, выручкой, KPI и бюджетами.
@@ -141,6 +131,11 @@ const breadcrumbs = {
     gap: 24px;
     min-width: 0;
   }
+  .row--1 :global(.step__badge) { align-self: stretch; }
+  @media (max-width: 767px) {
+    .row--1 :global(.step-title) { margin-bottom: 12px; }
+    .row--1 :global(.step__card p) { line-height: 22px; }
+  }
   .practice {
     display: flex;
     flex-direction: column;
@@ -177,10 +172,13 @@ const breadcrumbs = {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       align-items: stretch;
     }
-    .row--1,
-    .row--2 {
+    .row--1 {
+      grid-template-rows: auto auto;
+      align-content: space-between;
       padding-top: 8px;
     }
+    .row--1 :global(.feed) { grid-area: 1 / 2 / 3; }
+    .row--1 :global(.step__card) { flex: 1; }
     .approach :global(.step__card p + p) {
       margin-top: 27px;
     }
@@ -220,13 +218,10 @@ const breadcrumbs = {
       padding-left: 1px;
     }
     .row--1 {
-      grid-template-columns: 650fr 644fr;
-      gap: 40px;
+      grid-template-columns: minmax(0, 650fr) minmax(0, 644fr);
+      gap: 48px 40px;
     }
-    .row--2 {
-      grid-template-columns: 649fr 639fr;
-      gap: 46px;
-    }
+
     .row--4 {
       grid-template-columns: 514fr 785fr;
       gap: 34px;

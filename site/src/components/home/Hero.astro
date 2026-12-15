@@ -3,8 +3,6 @@
 // desktop ≥ 1360: сетка 537 / 649 / 154 (1340), медиа-блок 649×604 с пропорциональной раскладкой;
 // tablet 768–1359: 2 колонки (текст / фото 45 %); mobile: колонка, раскладка Hero / Mobile.
 import Img from '@/components/ui/Img.astro';
-import HomeButton from './HomeButton.astro';
-import { ROUTES } from '@/data/site';
 ---
 
 <section class="hero" aria-labelledby="hero-title">
@@ -20,10 +18,6 @@ import { ROUTES } from '@/data/site';
           </span>
         </h1>
         <p class="hero__disciplines t-body-s-italic">SMM · Контент · Стратегия · Аналитика</p>
-        <div class="hero__buttons">
-          <HomeButton href={ROUTES.form} kind="solid" size="s" block>Обсудить задачу ↗</HomeButton>
-          <HomeButton href="#cases" kind="glass" size="s" block>Посмотреть кейсы ↗</HomeButton>
-        </div>
       </div>
 
       <div class="hero__media">
@@ -61,10 +55,11 @@ import { ROUTES } from '@/data/site';
   /* ===== mobile (< 768): Hero / Mobile ===== */
   .hero {
     padding-top: 88px;
-    padding-bottom: 40px;
+    padding-bottom: 16px;
   }
   .hero__grid {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 32px;
   }
   .hero__content {
@@ -103,12 +98,6 @@ import { ROUTES } from '@/data/site';
     display: block;
     color: var(--text-primary);
   }
-  .hero__buttons {
-    grid-row: 3;
-    display: grid;
-    gap: 12px;
-    padding-top: 8px;
-  }
   .br-d {
     display: none;
   }
@@ -118,15 +107,26 @@ import { ROUTES } from '@/data/site';
 
   .hero__media {
     position: relative;
-    aspect-ratio: 358 / 448;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     width: 100%;
+  }
+  /* Высоту определяет более высокий из двух слоёв — фото или текст. */
+  @media (max-width: 1359px) {
+    .hero__media::before {
+      content: '';
+      grid-area: 1 / 1;
+      aspect-ratio: 358 / 355;
+      align-self: start;
+      width: 100%;
+    }
   }
   .hero__photo {
     position: absolute;
     left: 13.41%;
     top: 0;
     width: 86.59%;
-    height: 79.24%;
+    aspect-ratio: 310 / 355;
     overflow: hidden;
     border-radius: var(--radius-card);
     box-shadow: var(--glass-shadow-card);
@@ -144,9 +144,9 @@ import { ROUTES } from '@/data/site';
   }
   /* mobile/tablet: карточки идут столбиком (gap 12, как в макете 176 → 332) и не наезжают друг на друга */
   .hero__cards {
-    position: absolute;
-    left: 0;
-    top: 39.29%;
+    position: relative;
+    grid-area: 1 / 1;
+    margin-top: 49.16%;
     width: 100%;
     display: flex;
     flex-direction: column;
@@ -167,9 +167,6 @@ import { ROUTES } from '@/data/site';
 
   /* ===== tablet (768–1359): текст / фото 45 % ===== */
   @media (min-width: 768px) {
-    .hero {
-      padding-bottom: 56px;
-    }
     .hero__grid {
       grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
       align-items: start;
@@ -177,11 +174,6 @@ import { ROUTES } from '@/data/site';
     }
     .period {
       display: inline;
-    }
-    .hero__buttons {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px 17px;
     }
   }
 
@@ -192,13 +184,11 @@ import { ROUTES } from '@/data/site';
     }
   }
 
-  /* ===== desktop (≥ 1360): Hero 1440×900 ===== */
+  /* ===== desktop (≥ 1360) ===== */
   @media (min-width: 1360px) {
     .hero {
       padding-top: 152px;
       padding-bottom: 0;
-      min-height: 900px;
-      box-sizing: border-box;
     }
     .hero__grid {
       grid-template-columns: minmax(0, 537fr) minmax(0, 649fr) minmax(0, 154fr);
@@ -226,12 +216,6 @@ import { ROUTES } from '@/data/site';
     .br-d {
       display: inline;
     }
-    .hero__buttons {
-      display: flex;
-      gap: 17px;
-      padding-top: 0;
-      margin-top: 241px; /* кнопки на y 593 макета */
-    }
     .hero__media {
       grid-column: 2;
       aspect-ratio: 649 / 604;
@@ -239,6 +223,7 @@ import { ROUTES } from '@/data/site';
     .hero__photo {
       left: 26.96%;
       width: 73.04%;
+      aspect-ratio: auto;
       height: 89.9%;
     }
     .hero__cards {

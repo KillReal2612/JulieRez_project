@@ -2,8 +2,10 @@
 // Общий каркас страницы: <head> (мета, canonical, OG, шрифт), шапка, контент, форма «Связаться», футер.
 // SEO — docs/SEO_SPEC.md §1.3, §2, §4. JSON-LD страница передаёт через слот "head".
 import { Font } from 'astro:assets';
+import Modal from '@/components/ui/Modal.astro';
 import Header from '@/components/layout/Header.astro';
 import Footer from '@/components/layout/Footer.astro';
+import BackToTop from '@/components/ui/BackToTop.astro';
 import ContactForm from '@/components/sections/ContactForm.astro';
 import { SITE_NAME } from '@/data/site';
 import '@/styles/global.css';
@@ -73,5 +75,9 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
     </main>
     {form && <ContactForm />}
     <Footer />
+    <BackToTop />
+    <Modal id="contact-dialog" labelledby="dialog-form-title" class="contact-dialog">
+      <ContactForm modal />
+    </Modal>
   </body>
 </html>

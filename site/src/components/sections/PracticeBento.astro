@@ -38,7 +38,7 @@ if (!exclude) {
     reels: ['r', 'r'],
   };
   const posD: Record<PracticeKey, string> = { visual: '50% 50%', shoots: '50% 56%', design: '47% 87%', reels: '50% 50%' };
-  const posM: Record<PracticeKey, string> = { visual: '50% 50%', shoots: '50% 34%', design: '50% 17%', reels: '50% 50%' };
+  const posM: Record<PracticeKey, string> = { visual: '50% 50%', shoots: '50% 68%', design: '50% 100%', reels: '50% 50%' };
   tiles = PRACTICE_ORDER.map((k) => ({
     p: PRACTICES[k],
     areaD: areas[k][0],
@@ -52,7 +52,7 @@ if (!exclude) {
   // позиции обложек из Figma: широкая — «Съёмки» 50% 18%, «Дизайн» 50% 89%; высокая — «Reels» 50% 0%
   const wideD: Partial<Record<PracticeKey, string>> = { shoots: '50% 18%', design: '50% 89%' };
   const tallD: Partial<Record<PracticeKey, string>> = { reels: '50% 0%', design: '50% 0%' };
-  const wideM: Partial<Record<PracticeKey, string>> = { shoots: '50% 34%', design: '50% 17%' };
+  const wideM: Partial<Record<PracticeKey, string>> = { shoots: '50% 68%', design: '50% 100%' };
   tiles = lay.desktop.map((k, i) => {
     const rowIdx = lay.mobileRow.indexOf(k);
     const isWideM = rowIdx === -1;
@@ -74,7 +74,7 @@ const count = tiles.length;
     tiles.map((t) => {
       const same = t.p.imageDesktop === t.p.imageMobile;
       return (
-        <a class="tile link-arrow" href={t.p.href} style={`--ad:${t.areaD};--am:${t.areaM};--pos-d:${t.posD};--pos-m:${t.posM}`} data-narrow={t.narrow ? '' : undefined}>
+        <a class="tile link-arrow" data-practice={t.p.key} href={t.p.href} style={`--ad:${t.areaD};--am:${t.areaM};--pos-d:${t.posD};--pos-m:${t.posM}`} data-narrow={t.narrow ? '' : undefined}>
           <span class="cover">
             <Img class={same ? undefined : 'img-d'} src={t.p.imageDesktop} alt={t.p.alt} sizes="(min-width: 1024px) 520px, (min-width: 768px) 50vw, 60vw" position="var(--pos)" />
             {!same && (
@@ -105,10 +105,11 @@ const count = tiles.length;
     width: 100%;
   }
 
-  /* mobile (< 768): две высокие плитки 250 + горизонтальные 170 */
+  /* Нижняя часть поста с текстом должна оставаться над стеклянной ссылкой. */
+  .bento { --design-height: max(186px, 53vw); }
   .bento[data-count='4'] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: 250px 170px 170px;
+    grid-template-rows: 250px 170px var(--design-height);
     grid-template-areas:
       'v r'
       's s'
@@ -117,10 +118,14 @@ const count = tiles.length;
 
   .bento[data-count='3'] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: 250px 170px;
+    grid-template-rows: 250px var(--design-height);
     grid-template-areas:
       'm1 m2'
       'w w';
+  }
+
+  .bento[data-exclude='design'] {
+    --design-height: 170px;
   }
 
   .tile {
@@ -261,6 +266,17 @@ const count = tiles.length;
     }
   }
 
+  /* На планшете горизонтальная карточка занимает всю ширину ленты. */
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .bento[data-count='3']:not([data-exclude='design']) {
+      grid-template-rows: 300px 39vw;
+    }
+
+    .bento[data-count='3']:not([data-exclude='design']) .tile:not([data-narrow]) {
+      --pos: 50% 83%;
+    }
+  }
+
   /* Desktop ≥ 1024: 4 плитки 420 | 500 (2×270) | 380, высота 560; 3 плитки 389 | 522 | 389, высота 480 */
   @media (min-width: 1024px) {
     .bento[data-count='4'] {
@@ -277,6 +293,11 @@ const count = tiles.length;
       grid-template-columns: 389fr 522fr 389fr;
       grid-template-rows: 1fr;
       grid-template-areas: 't1 t2 t3';
+    }
+
+    /* Сохраняем правый край надписи на высоком постере на небольших ноутбуках. */
+    .bento:is([data-exclude='visual'], [data-exclude='reels']) {
+      grid-template-columns: 389fr 522fr minmax(330px, 389fr);
     }
 
     .tile {
@@ -296,6 +317,11 @@ const count = tiles.length;
     .cover :global(.img-m) {
       display: none;
     }
+  }
+
+  @media (min-width: 1024px) and (max-width: 1250px) {
+    .bento[data-count='4'] .tile[data-practice='design'] { --pos: 47% 100%; }
+    .bento:is([data-exclude='visual'], [data-exclude='reels']) .tile[data-practice='design'] { --pos: 70% 0%; }
   }
 
   @media (prefers-reduced-motion: reduce) {

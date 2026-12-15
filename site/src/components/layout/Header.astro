@@ -1,6 +1,6 @@
 ---
 // Шапка: Header / Liquid Glass (2033:4060) и Header / Mobile (2029:1789). Поведение — UI_SPEC §1, §3.7.
-// Desktop ≥ 1024: стеклянный бар 1340×62, fixed (top 38), gooey-индикатор активного пункта, дропдаун «Кейсы».
+// Desktop ≥ 1024: стеклянный бар 1340×62, fixed (top 38), стеклянный индикатор активного пункта, дропдаун «Кейсы».
 // Mobile < 1024: бар 358×56 (fixed, top 16), бургер ↔ ✕, меню вниз, «Кейсы» — аккордеон.
 import Img from '@/components/ui/Img.astro';
 import { NAV, CASES_MENU, ROUTES, activeNav } from '@/data/site';
@@ -57,9 +57,9 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
           )
         }
         <li class="nav__item nav__item--cta">
-          <a class="nav__link nav__cta t-nav-cta" href={ROUTES.form} data-scroll-form>
+          <button type="button" class="nav__link nav__cta t-nav-cta" data-modal-open="contact-dialog" aria-haspopup="dialog" aria-controls="contact-dialog">
             <span class="nav__label">Обсудить задачу</span>
-          </a>
+          </button>
         </li>
       </ul>
     </nav>
@@ -124,12 +124,39 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
           </ul>
         </nav>
         <div class="mm__actions">
-          <a class="btn-accent mm__cta" href={ROUTES.form} data-scroll-form>Обсудить задачу <span aria-hidden="true">↗</span></a>
+          <button type="button" class="btn-accent mm__cta" data-modal-open="contact-dialog" aria-haspopup="dialog" aria-controls="contact-dialog">Обсудить задачу <span aria-hidden="true">↗</span></button>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- Задаём начало движения до первой отрисовки, чтобы плашка не мигала на новом месте. -->
+  <script is:inline>
+    (() => {
+      const header = document.currentScript.closest('[data-header]');
+      const current = Number(header.dataset.activeIndex);
+      const links = header.querySelectorAll('[data-nav-link]');
+      const remember = () => {
+        try { sessionStorage.setItem('nav-prev', String(current)); } catch {}
+      };
+      window.addEventListener('pagehide', remember);
+      const move = () => {
+        if (!links[current] || !matchMedia('(min-width: 1024px) and (prefers-reduced-motion: no-preference)').matches) return;
+        let prev;
+        try { prev = Number(sessionStorage.getItem('nav-prev') ?? -1); } catch { return; }
+        if (!links[prev] || prev === current) return;
+        const from = links[prev].getBoundingClientRect();
+        const to = links[current].getBoundingClientRect();
+        const link = links[current];
+        link.style.setProperty('--shift', (from.left + from.width / 2 - to.left - to.width / 2) + 'px');
+        link.style.setProperty('--start-scale', (from.width + 28) / (to.width + 28));
+        link.classList.add('is-flowing');
+        link.addEventListener('animationend', () => link.classList.remove('is-flowing'), { once: true });
+      };
+      move();
+      window.addEventListener('pageshow', (e) => { if (e.persisted) move(); });
+    })();
+  </script>
 </header>
 
 <style>
@@ -284,8 +311,31 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
     outline-offset: 2px;
   }
 
-  /* Капля (scripts/goo-drop.ts): во время перехода прячем статичный индикатор, капля рисуется поверх бара, под подписями */
-  .nav.is-animating .nav__link[aria-current='page']::after { opacity: 0; }
+  /* Движение центра и упругая деформация одной и той же стеклянной плашки. */
+  @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    .nav__link.is-flowing::after {
+      animation:
+        nav-glide var(--dur-spring-nav) cubic-bezier(.36, 0, .18, 1) both,
+        nav-drop var(--dur-spring-nav) ease-in-out both;
+    }
+  }
+
+  @keyframes nav-glide {
+    from { translate: var(--shift) 0; }
+    to { translate: 0 0; }
+  }
+
+  @keyframes nav-drop {
+    from { transform: scaleX(var(--start-scale)); }
+    36% {
+      transform: scale(1.38, .88);
+      opacity: .8;
+      backdrop-filter: blur(5px) saturate(155%);
+      box-shadow: inset 1px 2px 3px #fff, inset -2px -1px 4px #ffffff80, var(--glass-shadow-button);
+    }
+    78% { transform: scale(.96, 1.035); }
+    to { transform: scale(1); }
+  }
 
   /* Дропдаун «Кейсы» */
   .dropdown {
@@ -547,37 +597,8 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
 
 <script>
   import { prefersReducedMotion } from '@/scripts/motion';
-  import { playGooDrop } from '@/scripts/goo-drop';
 
-  const STORAGE_KEY = 'nav-prev';
   const header = document.querySelector<HTMLElement>('[data-header]');
-
-  function initDesktop(root: HTMLElement) {
-    const nav = root.querySelector<HTMLElement>('[data-nav]');
-    if (!nav) return;
-    const links = [...nav.querySelectorAll<HTMLAnchorElement>('[data-nav-link]')];
-    const current = Number(root.dataset.activeIndex ?? -1);
-
-    // запоминаем индекс при уходе по пункту меню
-    links.forEach((link) => link.addEventListener('click', () => sessionStorage.setItem(STORAGE_KEY, String(current))));
-    window.addEventListener('pagehide', () => sessionStorage.setItem(STORAGE_KEY, String(current)));
-
-    // Переход «каплей» от предыдущего пункта к текущему (UI_SPEC §1): форма и тайминги — раскадровка Figma 2092:5674
-    const prev = Number(sessionStorage.getItem(STORAGE_KEY) ?? -1);
-    if (current < 0 || prev < 0 || prev === current || prefersReducedMotion() || innerWidth < 1024) return;
-
-    // капсула пункта: подпись + 14 px с боков, высота 44 по центру бара
-    const geom = (i: number) => {
-      const link = links[i];
-      const label = link.querySelector<HTMLElement>('.nav__label')!;
-      const navBox = nav.getBoundingClientRect();
-      const box = label.getBoundingClientRect();
-      const lb = link.getBoundingClientRect();
-      return { x: box.left - navBox.left - 14, y: lb.top - navBox.top + lb.height / 2 - 22, w: box.width + 28, h: 44 };
-    };
-    nav.classList.add('is-animating');
-    playGooDrop(nav, geom(prev), geom(current)).finished.then(() => nav.classList.remove('is-animating'));
-  }
 
   function initDropdown(root: HTMLElement) {
     const item = root.querySelector<HTMLElement>('[data-dropdown]');
@@ -617,7 +638,13 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
         burger.focus();
       }
     });
-    mh.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
+    mh.querySelectorAll('a, [data-modal-open]').forEach((a) => a.addEventListener('click', () => setOpen(false)));
+
+    mh.querySelector('.mm__cta')?.addEventListener('click', () => {
+      document.getElementById('contact-dialog')?.addEventListener('modal:close', () => {
+        if (burger.getClientRects().length) burger.focus({ preventScroll: true });
+      }, { once: true });
+    });
 
     const acc = mh.querySelector<HTMLElement>('[data-accordion]');
     const toggle = acc?.querySelector<HTMLButtonElement>('[data-accordion-toggle]');
@@ -629,7 +656,7 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
     });
   }
 
-  // «Обсудить задачу» — плавный скролл к #form текущей страницы
+  // Ссылки внутри страницы сохраняют переход к нижней форме.
   function initFormLinks(root: Document) {
     root.querySelectorAll<HTMLAnchorElement>('[data-scroll-form]').forEach((a) =>
       a.addEventListener('click', (e) => {
@@ -643,7 +670,6 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
   }
 
   if (header) {
-    initDesktop(header);
     initDropdown(header);
     initMobile(header);
   }

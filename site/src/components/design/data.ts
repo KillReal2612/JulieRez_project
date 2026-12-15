@@ -47,7 +47,7 @@ export type Highlight = {
   cover: string;
   /** Кадры по порядку */
   slides: string[];
-  /** Вписывание кадра в 9:16: contain на bg/viewer (AceCase, Анастасия, риелтор) или cover (магазины, «Команда», «Реклама») */
+  /** Вписывание кадра в 9:16: contain на bg/viewer (AceCase, Анастасия, риелтор) или cover (магазины) */
   fit: 'contain' | 'cover';
   /** Последний кадр — CTA-карточка поверх размытого фона */
   cta?: StoryCta;
@@ -121,18 +121,6 @@ const anS7 = (() => {
 
 type AnDef = { title: string; date?: string; slides: string[]; fit: 'contain' | 'cover'; cta?: boolean };
 const AN_DEFS: AnDef[] = [
-  { title: 'Команда', slides: ['figma/image-0a6c64f43a6b.png', 'figma/image-5c1bca97af76.png', 'figma/image-d07561deae4a.png'], fit: 'cover' },
-  {
-    title: 'Реклама',
-    slides: [
-      'figma/image-f245a0c38726.jpg',
-      'figma/image-779b8af40d31.png',
-      'figma/image-58397e34c184.jpg',
-      'figma/image-c7d84bee93a4.jpg',
-      'figma/image-fddc78f34498.jpg',
-    ],
-    fit: 'cover',
-  },
   { title: 'Прогрев — актуализация проблемы', date: 'Ноябрь 2024', slides: an(1), fit: 'contain' },
   { title: 'Прогрев — личный опыт и экспертность', date: 'Октябрь 2024', slides: an(2), fit: 'contain' },
   { title: 'Прогрев — экспертность через разбор кейса', date: '12 декабря 2024', slides: an(3), fit: 'contain' },
@@ -149,11 +137,11 @@ const hrExpert: StoryClient = {
   altName: 'личного бренда HR-эксперта',
   avatar: AN_AVATAR,
   highlights: AN_DEFS.map((d, i) => {
-    const plain = !d.date; // «Команда» / «Реклама»: в шапке название рубрики, без даты
+    // Сохраняем адреса ранее опубликованных рубрик после удаления первых двух.
     return {
-      slug: `hr-expert-${i + 1}`,
+      slug: `hr-expert-${i + 3}`,
       title: d.title,
-      viewerTitle: plain ? d.title : HR_INSTAGRAM_HANDLE,
+      viewerTitle: HR_INSTAGRAM_HANDLE,
       date: d.date,
       cover: d.slides[0],
       slides: d.slides,

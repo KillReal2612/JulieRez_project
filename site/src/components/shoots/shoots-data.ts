@@ -18,10 +18,10 @@ export interface Shoot {
   slug: string;
   title: string;
   category: 'Съемки' | 'Предметные фото';
-  /** текст в модалке (только Cosworker), переносы строк сохраняются */
+  /** текст в модалке (Cosworker и каталог), переносы строк сохраняются */
   text: string;
   /** фото со съёмки (бэкстейдж) рядом с текстом и строка после него («Зато какой результат! ↘») — только каталог кроссовок */
-  backstage?: { src: string; alt: string; ratio: number };
+  backstage?: { src: string; alt: string; caption: string };
   textAfter?: string;
   images: ShootImage[];
   cover: ShootImage;
@@ -47,14 +47,14 @@ export const shoots: Shoot[] = content.projects.map((p, i, all) => {
     title: p.title,
     category,
     text: p.text,
-    backstage: (p as { backstage?: { file: string; size: number[]; alt: string } }).backstage
+    backstage: p.backstage
       ? {
-          src: (p as any).backstage.file.replace(/^assets\//, ''),
-          alt: (p as any).backstage.alt,
-          ratio: (p as any).backstage.size[0] / (p as any).backstage.size[1],
+          src: p.backstage.file.replace(/^assets\//, ''),
+          alt: p.backstage.alt,
+          caption: p.backstage.caption,
         }
       : undefined,
-    textAfter: (p as { text_after?: string }).text_after,
+    textAfter: p.text_after,
     images,
     cover: images[p.cover_index],
     coverIndex: p.cover_index,

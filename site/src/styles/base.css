@@ -38,6 +38,12 @@ html {
   }
 }
 
+html.modal-open {
+  overflow: hidden;
+  overscroll-behavior: none;
+  scrollbar-gutter: stable;
+}
+
 body {
   min-height: 100dvh;
   background: var(--bg-page);

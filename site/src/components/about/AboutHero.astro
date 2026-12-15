@@ -1,6 +1,9 @@
 ---
-// «Обо мне» — кадры 2001:6 / 2001:8 (desktop), 2029:2951 / 2029:3121 (mobile). Фото + карточка с текстом,
-// поверх карточки внизу справа — сажевая плашка «Подробнее ↗» (раскрывает блок #career).
+// Figma 2467:8550 — раскрытие биографии из ветки комментариев.
+import author from '@/assets/images/feed-author.png';
+import career from '@/assets/images/thread-career.png';
+import school from '@/assets/images/thread-school.png';
+import award from '@/assets/images/thread-award.png';
 import Photo from './Photo.astro';
 ---
 
@@ -12,7 +15,7 @@ import Photo from './Photo.astro';
       ratio="423 / 485"
       radius={28}
       priority
-      sizes="(min-width: 1024px) 423px, (min-width: 768px) 45vw, calc(100vw - 32px)"
+      sizes="(min-width: 1024px) 466px, (min-width: 768px) 35vw, calc(100vw - 32px)"
       widths={[320, 640, 960, 1254]}
     />
   </div>
@@ -21,7 +24,7 @@ import Photo from './Photo.astro';
     <div class="about__card">
       <h1 class="about__title t-label-section" id="about-title">Обо мне</h1>
       <div class="about__text t-body-s-regular">
-        <p>Я сентябрьская Дева — и, кажется, этим можно было бы закончить описание моего подхода к работе.</p>
+        <p>Я сентябрьская Дева, и, кажется, этим можно было бы закончить описание моего подхода к работе.</p>
         <p>Я обожаю структуру, порядок и когда всё разложено по полочкам. Я люблю таблицы, уважаю дедлайны, и у меня идеальный тайм-менеджмент и со мной всегда понятно «кто, что, зачем и когда делает».</p>
         <p>Я не просто ответственная. <strong>Я и есть ответственность.</strong></p>
         <p>Неважно, делаю я что-то сама руками или работаю с командой — я всегда вкладываю всю душу, насмотренность, гениальность и креатив, что у меня есть.</p>
@@ -29,145 +32,98 @@ import Photo from './Photo.astro';
         <p>При этом я умру в атмосфере, где все слишком официальные и нельзя говорить мемами и шутить шутки, пусть и на серьёзные темы.</p>
       </div>
 
-      <!-- Переход к профессиональной биографии встроен в карточку (правка автора 2026-12-11): разделитель + строка с кнопкой раскрытия -->
-      <button class="about__more link-arrow" type="button" aria-expanded="false" aria-controls="career" data-career-toggle>
-        <span class="about__more-text t-body-l-regular">Для тех, кому это важно — мой профессиональный путь, обучения и немного гордости</span>
-        <span class="about__more-link t-body-s-medium">Подробнее <span class="arrow arrow--up" aria-hidden="true">↗</span></span>
-      </button>
+      <div class="thread">
+        <img class="thread__avatar" src={author.src} width="44" height="44" alt="" />
+        <div>
+          <div class="thread__name">Юлия Резниченко <span>Автор</span></div>
+          <p class="thread__intro t-body-l-regular">Для тех, кому это важно — мой профессиональный путь, обучения и немного гордости:</p>
+          <button class="thread__button" type="button" aria-expanded="false" aria-controls="career" data-career-toggle>
+            <span class="thread__photos">
+              {[career, school, award].map((photo) => <img src={photo.src} width="28" height="28" alt="" />)}
+            </span>
+            <span class="thread__read">Читать всю ветку</span>
+            <span class="thread__hide">Свернуть ветку</span>
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="m4 7 6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 </section>
 
 <style>
-  /* mobile: фото 358×410, ниже карточка; плашка заходит на карточку снизу (−20), прижата вправо с отступом слева 24 */
   .about {
-    display: flex;
-    flex-direction: column;
+    display: grid;
     gap: 20px;
-    padding: 88px var(--gutter) 40px;
+    width: min(var(--container), calc(100% - 2 * var(--gutter)));
+    margin-inline: auto;
+    padding: 88px 0 40px;
   }
-
-  .about__photo :global(.photo) {
-    aspect-ratio: 358 / 410;
-  }
-
-  .about__wrap {
-    display: flex;
-    flex-direction: column;
-  }
-
   .about__card {
-    padding: 20px 16px 40px;
+    height: 100%;
+    padding: 20px 16px 14px;
     border-radius: var(--radius-card);
     background: var(--bg-surface);
     color: var(--text-strong);
   }
-
-  .about__title {
-    margin-bottom: 20px; /* первая пустая строка текста в макете */
-  }
-
-  .about__text p + p {
-    margin-top: 1.33em;
-    margin-top: 1lh;
-  }
-
-  .about__text strong {
-    font-weight: 700;
-  }
-
-  /* Строка-переход внутри карточки: тонкий разделитель сверху, текст слева, фисташковая кнопка-стрелка справа */
-  .about__more {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    width: 100%;
-    margin: 20px 0 0;
-    padding: 16px 0 0;
-    border: 0;
-    border-top: 1px solid var(--border-glass-soft, rgb(0 0 0 / .08));
-    border-top-color: rgb(0 0 0 / .1);
-    background: none;
-    color: var(--text-body);
-    text-align: left;
-    cursor: pointer;
-  }
-
-  .about__more-text {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .about__more-link {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 9px 14px;
-    border-radius: var(--radius-pill);
-    background: var(--accent-sage);
+  .about__title { margin-bottom: 14px; }
+  .about__text p + p { margin-top: 1lh; }
+  .about__text strong { font-weight: 700; }
+  .thread {
+    display: grid;
+    grid-template-columns: 38px 1fr;
+    gap: 10px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid rgb(0 0 0 / .15);
     color: var(--text-primary);
-    transition:
-      background-color var(--dur-hover) var(--ease-out),
-      box-shadow var(--dur-hover) var(--ease-out);
   }
-
-  .about__more:hover .about__more-link {
-    background: color-mix(in srgb, var(--accent-sage), #000 6%);
-    box-shadow: 0 6px 18px rgb(0 0 0 / 0.06);
+  .thread__avatar { grid-area: 1 / 1; height: auto; }
+  .thread::before {
+    content: '';
+    grid-area: 1 / 1;
+    width: 20px;
+    height: 25px;
+    margin: 45px 0 0 18px;
+    border: solid rgb(0 0 0 / .32);
+    border-width: 0 0 2px 2px;
+    border-radius: 0 0 0 14px;
   }
-
-  .about__more:focus-visible {
-    outline: 2px solid var(--accent-sage-strong);
-    outline-offset: 4px;
-    border-radius: 8px;
+  .thread__name, .thread__button, .thread__photos { display: flex; align-items: center; }
+  .thread__name, .thread__button { font-weight: 600; font-size: 15px; line-height: 22px; gap: 8px; flex-wrap: wrap; }
+  .thread__name span {
+    padding: 2px 7px;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+    background: var(--accent-sage-tint-50);
+    border-radius: 7px;
   }
-
-  /* Tablet: фото 45 % слева, карточка справа */
-  @media (min-width: 768px) and (max-width: 1023px) {
-    .about {
-      display: grid;
-      grid-template-columns: 45fr 55fr;
-      align-items: start;
-      gap: 24px;
-      padding-top: 136px;
-      padding-bottom: 48px;
-    }
-    .about__photo :global(.photo) {
-      aspect-ratio: 423 / 485;
-    }
+  .thread__intro { margin-block: 3px; max-width: 545px; }
+  .thread__button { min-height: 44px; text-align: left; }
+  .thread__button:hover { color: var(--accent-sage-strong); }
+  .thread__photos img + img { margin-left: -6px; }
+  .thread__button[aria-expanded="false"] .thread__hide,
+  .thread__button[aria-expanded="true"] .thread__read { display: none; }
+  .thread__button[aria-expanded="true"] svg { transform: rotate(180deg); }
+  @media (max-width: 374px) {
+    .thread__button { gap: 5px; font-size: 14px; }
+    .thread__photos img { width: 21px; height: auto; }
   }
-
-  /* Desktop: кадр 1440 — поля 33 / 116, колонки 423 + 31 + 837, карточка на 3 px ниже фото */
+  @media (min-width: 768px) {
+    .about { grid-template-columns: minmax(0, 466fr) minmax(0, 842fr); gap: 32px; }
+    .about__card { padding: 24px 26px 16px; }
+    .about__photo :global(.photo) { height: 100%; width: 100%; }
+    .thread { grid-template-columns: 44px 1fr; gap: 12px; }
+    .thread::before { margin: 50px 0 0 21px; width: 23px; }
+    .thread__name, .thread__button { font-size: 16px; }
+  }
+  @media (min-width: 768px) and (max-width: 1199px) {
+    .about__photo { align-self: start; position: sticky; top: 112px; }
+  }
   @media (min-width: 1024px) {
-    .about {
-      display: grid;
-      grid-template-columns: 423fr 837fr;
-      column-gap: 31px;
-      align-items: start;
-      /* ширина верхней секции = ширине блока формы (правка автора 2026-12-11): тот же контейнер, что у #form */
-      width: min(var(--container), calc(100% - 2 * var(--gutter)));
-      margin-inline: auto;
-      padding: 152px 0 88px;
-    }
-
-    .about__photo :global(.photo) {
-      aspect-ratio: 423 / 485;
-    }
-
-    .about__wrap {
-      padding: 3px 0 0;
-    }
-
-    .about__card {
-      min-height: 485px;
-      padding: 20px 41px 24px 25px;
-    }
-
-    .about__title {
-      margin-bottom: 11px;
-    }
-
+    .about { padding: 142px 0 56px; }
   }
 </style>

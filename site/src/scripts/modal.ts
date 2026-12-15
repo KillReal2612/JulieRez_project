@@ -19,21 +19,21 @@ declare global {
 const FAST = () => (prefersReducedMotion() ? 0 : 200);
 const BASE = () => (prefersReducedMotion() ? 0 : 300);
 
-let scrollY = 0;
+// Не фиксируем body: иначе pushState сохраняет для исходной страницы позицию 0.
+// При смене диалогов восстанавливаем позицию только после закрытия последнего.
 let lockCount = 0;
+let savedScroll = { top: 0, left: 0 };
 
 function lockScroll() {
   if (lockCount++ > 0) return;
-  scrollY = window.scrollY;
-  const sbw = window.innerWidth - document.documentElement.clientWidth;
-  Object.assign(document.body.style, { position: 'fixed', top: `-${scrollY}px`, left: '0', right: '0', paddingRight: `${sbw}px` });
+  savedScroll = { top: window.scrollY, left: window.scrollX };
+  document.documentElement.classList.add('modal-open');
 }
 
 function unlockScroll() {
   if (--lockCount > 0) return;
-  lockCount = 0;
-  Object.assign(document.body.style, { position: '', top: '', left: '', right: '', paddingRight: '' });
-  window.scrollTo({ top: scrollY, behavior: 'instant' as ScrollBehavior });
+  document.documentElement.classList.remove('modal-open');
+  window.scrollTo({ ...savedScroll, behavior: 'instant' });
 }
 
 const triggers = new WeakMap<HTMLDialogElement, HTMLElement | null>();
@@ -48,13 +48,13 @@ function open(id: string, trigger?: HTMLElement | null, opts: { instant?: boolea
   // instant (переключение между соседними модалками): без fade/scale — «въезд» делает swap()
   if (opts.instant) dlg.classList.add('is-visible');
   else requestAnimationFrame(() => requestAnimationFrame(() => dlg.classList.add('is-visible')));
-  dlg.querySelector<HTMLElement>('[data-modal-close]')?.focus();
+  dlg.querySelector<HTMLElement>('[data-modal-close]')?.focus({ preventScroll: true });
   dlg.dispatchEvent(new CustomEvent('modal:open', { detail: { trigger } }));
 }
 
 function close(id?: string, opts: { restoreFocus?: boolean; silent?: boolean } = {}) {
   const dlg = (id ? document.getElementById(id) : document.querySelector('dialog[data-modal][open]')) as HTMLDialogElement | null;
-  if (!dlg || !dlg.open) return;
+  if (!dlg?.open || dlg.inert || dlg.classList.contains('is-closing')) return;
   dlg.classList.add('is-closing');
   dlg.classList.remove('is-visible');
   window.setTimeout(() => {
@@ -88,7 +88,7 @@ const slideOf = (dlg: HTMLDialogElement) =>
 function swap(fromId: string, toId: string, opts: { dir?: 1 | -1 } = {}) {
   const from = document.getElementById(fromId) as HTMLDialogElement | null;
   const to = document.getElementById(toId) as HTMLDialogElement | null;
-  if (!to || from === to) return;
+  if (!to || to.open || from === to || from?.classList.contains('is-closing')) return;
   if (!from || !from.open) {
     open(toId);
     return;
@@ -147,13 +147,14 @@ function swap(fromId: string, toId: string, opts: { dir?: 1 | -1 } = {}) {
 function initSwipe(dlg: HTMLDialogElement) {
   const win = dlg.querySelector<HTMLElement>('.modal__window');
   if (!win) return;
+  const body = win.querySelector<HTMLElement>('.modal__body');
   let startY = 0;
   let dy = 0;
   let active = false;
   win.addEventListener(
     'touchstart',
     (e) => {
-      if (window.innerWidth >= 768 || win.scrollTop > 0) return;
+      if (window.innerWidth >= 768 || win.scrollTop > 0 || (body?.scrollTop ?? 0) > 0) return;
       active = true;
       startY = e.touches[0].clientY;
       dy = 0;

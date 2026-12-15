@@ -181,10 +181,6 @@
     padding-right: 54px;
   }
 
-  .case--b2c .cs-card.b2c-site__card {
-    padding-right: 34px;
-  }
-
   .b2c-s3 .cs-card {
     padding-right: 40px;
   }
@@ -404,34 +400,42 @@
   min-width: 0;
 }
 
-.b2c-site__p2 .cimg__img,
-.b2c-site__p2.cimg {
-  aspect-ratio: 358 / 461;
+.b2c-site__screens {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: inherit;
 }
 
-@media (min-width: 1024px) {
+/* На средней ширине текст занимает весь ряд, высота снимков совпадает по их пропорциям. */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .b2c-site { grid-template-columns: 64fr 36fr; }
+  .b2c-site__l { display: contents; }
+  .b2c-site__l .cs-block { grid-column: 1 / -1; }
+  .b2c-site__screens { justify-content: space-between; }
+}
+
+@media (min-width: 1200px) {
   .b2c-site {
-    grid-template-columns: 624fr 717fr;
-    column-gap: 13px;
-    align-items: start;
-    margin-right: -14px; /* в макете ряд шире сетки на 14 px */
+    container-type: inline-size;
+    grid-template-columns: 45fr 55fr;
+    gap: 20px;
   }
 
-  .b2c-site__l {
-    gap: 28px;
+  .b2c-site__l { gap: 20px; }
+  .b2c-site__l .cs-block { flex: 1; }
+  .b2c-site__l .cs-badge {
+    min-width: 0;
+    font-size: max(.96rem, 1.32cqw);
+    padding-inline: 20px;
   }
-
-  .b2c-site__l .cs-block {
-    width: calc(616 / 624 * 100%);
+  .case--b2c .cs-card.b2c-site__card {
+    padding: 3cqw 1.6cqw 1.6cqw;
+    font-size: max(.94rem, 1.29cqw);
+    line-height: 1.36;
   }
-
-  .b2c-site__p2 {
-    margin-top: 23px;
-  }
-
-  .b2c-site__p2.cimg {
-    aspect-ratio: 717 / 955;
-  }
+  .b2c-site__card p.g { margin-top: .65em; }
+  .b2c-site__screens { margin-top: 23px; }
 }
 
 /* ── CJM ── */

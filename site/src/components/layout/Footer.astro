@@ -38,7 +38,8 @@ const icon = (key: string) => ICONS[key].replace(/(id="|url\(#|href="#)([\w-]+)/
     <div class="footer__legal">
       <div class="footer__bottom">
         <p class="footer__copy t-body-s-bold">© 2026 Юлия Резниченко</p>
-        <nav class="footer__links" aria-label="Правовая информация">
+        <nav class="footer__links" aria-label="Разработка и правовая информация">
+          <a class="t-body-s-regular" href="https://vk.ru/sahr4corejz" target="_blank" rel="noopener noreferrer">Лучший разработчик сайтов ↗</a>
           <a class="t-body-s-regular" href={ROUTES.privacy}>Политика конфиденциальности</a>
           <a class="t-body-s-regular" href={ROUTES.cookies}>Использование cookie</a>
         </nav>
@@ -121,6 +122,8 @@ const icon = (key: string) => ICONS[key].replace(/(id="|url\(#|href="#)([\w-]+)/
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 16px 24px;
   }
 
   .footer__copy,
@@ -131,7 +134,8 @@ const icon = (key: string) => ICONS[key].replace(/(id="|url\(#|href="#)([\w-]+)/
 
   .footer__links {
     display: flex;
-    gap: 24px;
+    flex-wrap: wrap;
+    gap: 12px 24px;
   }
 
   .footer__links a:hover {
