@@ -1,16 +1,20 @@
 ---
-// «Чем могу помочь» — экран 2001:4 (desktop, кадр «Чем могу помочь» 9:175), 2029:2338 (mobile).
-// Асимметричная сетка из макета: фото + 4 блока «таб + карточка» с разными смещениями.
+// «Чем могу помочь» — блок услуг (п. 6, выбран вариант B «Бенто» 2026-12-11; Figma «Чем могу помочь — блок услуг», секция 2373:5574):
+// 01 и 02 сверху, широкая 03 снизу, справа высокая колонка 04 — фото Юли со стеклянной панелью (референс — Avito / 03).
+// Тексты и пункты — из прежнего макета без изменений (Figma 9:175 / 2001:4, mobile 2029:2338).
+// Desktop ≥ 1024: бенто; tablet 768–1023: 2×2 + фото на всю ширину; mobile: столбцом.
 import Img from '@/components/ui/Img.astro';
 
 const blocks = [
   {
     key: 'research',
+    n: '01',
     title: 'Исследовать',
     items: ['Аудитория и сегментация', 'Конкуренты', 'SWOT', 'Сайт и пользовательский путь', 'Веб-аналитика', 'Юнит-экономика', 'Воронки', 'Точки роста'],
   },
   {
     key: 'think',
+    n: '02',
     title: 'Придумать',
     items: [
       'Позиционирование',
@@ -24,6 +28,7 @@ const blocks = [
   },
   {
     key: 'system',
+    n: '03',
     title: 'Собрать в систему',
     items: [
       'Стратегия продвижения',
@@ -38,6 +43,7 @@ const blocks = [
   },
   {
     key: 'launch',
+    n: '04',
     title: 'Помочь внедрить',
     items: [
       'Передача стратегии команде',
@@ -49,226 +55,205 @@ const blocks = [
     ],
   },
 ];
-const [research, think, system, launch] = blocks;
 ---
 
 <section class="hero container" aria-labelledby="services-title">
   <h1 class="hero__title t-heading-h1" id="services-title">Чем могу помочь</h1>
 
-  <div class="hero__rows">
-    <div class="row row--top">
-      <div class="photo">
-        <Img
-          src="figma/image-1c5b2816d304.jpg"
-          alt="Ноутбук на рабочем столе"
-          sizes="(min-width: 1024px) 400px, (min-width: 768px) calc(100vw - 64px), calc(100vw - 32px)"
-          widths={[320, 480, 750]}
-          priority
-          class="photo__img"
-        />
-      </div>
-      {
-        [research, think].map((b) => (
-          <section class={`block block--${b.key}`} aria-labelledby={`svc-${b.key}`}>
-            <h2 class="block__badge t-body-l-bold" id={`svc-${b.key}`}>
-              {b.title}
-            </h2>
-            <ul class="block__card t-body-l-regular" role="list">
-              {b.items.map((i) => (
-                <li>{i}</li>
-              ))}
-            </ul>
+  <ol class="steps" role="list">
+    {
+      blocks.map((b) => (
+        <li class={`step step--${b.key}`}>
+          {b.key === 'launch' && (
+            <div class="step__crop" aria-hidden="false">
+              <div class="step__cropbox">
+                <Img
+                  src="figma/image-6bb1b20a472a.png"
+                  alt="Юлия Резниченко в белой рубашке у серой стены"
+                  sizes="(min-width: 1024px) 800px, (min-width: 768px) 100vw, calc(100vw - 32px)"
+                  widths={[480, 840, 1280, 1800]}
+                  priority
+                />
+              </div>
+            </div>
+          )}
+          <section class="step__body" aria-labelledby={`svc-${b.key}`}>
+            <span class="step__n t-body-s-bold" aria-hidden="true">{b.n}</span>
+            <div class="step__text">
+              <h2 class="step__title t-body-l-bold" id={`svc-${b.key}`}>{b.title}</h2>
+              <ul class="step__list t-body-s-regular" role="list">
+                {b.items.map((i) => (
+                  <li>{i}</li>
+                ))}
+              </ul>
+            </div>
           </section>
-        ))
-      }
-    </div>
-
-    <div class="row row--bottom">
-      {
-        [system, launch].map((b) => (
-          <section class={`block block--${b.key}`} aria-labelledby={`svc-${b.key}`}>
-            <h2 class="block__badge t-body-l-bold" id={`svc-${b.key}`}>
-              {b.title}
-            </h2>
-            <ul class="block__card t-body-l-regular" role="list">
-              {b.items.map((i) => (
-                <li>{i}</li>
-              ))}
-            </ul>
-          </section>
-        ))
-      }
-    </div>
-  </div>
+        </li>
+      ))
+    }
+  </ol>
 </section>
 
 <style>
-  /* mobile 390: заголовок на y 88, строки сразу под ним, низ 40 */
   .hero {
     padding-top: 88px;
     padding-bottom: 40px;
   }
 
   .hero__title {
+    margin-bottom: 24px;
     color: var(--text-primary);
   }
 
-  .hero__rows {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .row {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
-
-  /* В макете между строками на mobile зазора нет (Row 2 начинается там, где кончается Row 1) */
-
-  .photo {
-    position: relative;
-    aspect-ratio: 400 / 287;
-    overflow: hidden;
-    border-radius: var(--radius-button);
-    background: var(--bg-surface-glass);
-  }
-
-  /* Кадрирование из Figma (фото 750×1125, показан фрагмент): ширина 132,25 %, сдвиг вверх на 118,1 % высоты рамки */
-  .photo :global(.photo__img) {
-    position: absolute;
-    left: 0;
-    top: -118.1%;
-    width: 132.25%;
-    height: auto;
-    max-width: none;
-  }
-
-  .block {
-    position: relative;
-  }
-
-  .block__badge {
-    position: relative;
-    z-index: 1;
-    display: block;
-    width: fit-content;
-    max-width: 100%;
-    white-space: nowrap;
-    padding: 12px 24px 12px 16px;
-    border-radius: var(--radius-button);
-    background: var(--accent-sage);
-    color: var(--text-body);
-  }
-
-  .block__card {
-    margin: -28px 0 0;
-    padding: 40px 16px 20px;
-    border-radius: var(--radius-card);
-    background: var(--bg-surface);
-    color: var(--text-body);
+  .steps {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
     list-style: none;
   }
 
-  .block__card li::before {
-    content: '— ';
+  .step {
+    position: relative;
+    display: flex;
+    min-height: 0;
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    background: var(--bg-surface);
+    box-shadow: var(--glass-shadow-card);
   }
 
-  /* Tablet 768–1023: фото на всю ширину, блоки 2×2 */
+  .step--system { background: var(--accent-sage); box-shadow: none; }
+
+  .step__body {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+    padding: 20px;
+    color: var(--text-body);
+  }
+
+  /* номер: белая (на sage — акцентная) «пилюля» 01–04, как в референсе */
+  .step__n {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--accent-sage);
+    color: var(--text-primary);
+  }
+
+  .step--system .step__n,
+  .step--launch .step__n { background: var(--bg-surface); }
+
+  .step__text { display: flex; flex-direction: column; gap: 10px; }
+
+  .step__title { margin: 0; color: var(--text-primary); }
+
+  .step__list {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .step__list li {
+    position: relative;
+    padding-left: 18px;
+  }
+
+  .step__list li::before {
+    content: '—';
+    position: absolute;
+    left: 0;
+    color: var(--text-muted);
+  }
+
+  /* 04: фото на всю карточку, текст — в стеклянной панели снизу */
+  .step--launch { min-height: 460px; background: var(--bg-viewer); }
+
+  /* Фото Юли: кроп из макета Figma (правка автора 2026-12-11): видимая область 0,530 × 0,707 исходника со смещением (−0,001; 0,254),
+     рамка 0,6 (420×700). Рамка «покрывает» карточку как object-fit: cover; картинка масштабируется по долям кропа (как CropImg в кейсах) */
+  .step__crop {
+    position: absolute;
+    inset: 0;
+    container-type: size;
+    overflow: hidden;
+  }
+
+  .step__cropbox {
+    --a: 0.5302;
+    --d: 0.7068;
+    --tx: -0.0014;
+    --ty: 0.2544;
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100cqw, calc(100cqh * 0.6));
+    aspect-ratio: 0.6;
+    transform: translate(-50%, -50%);
+  }
+
+  .step__cropbox :global(picture) { display: block; width: 100%; height: 100%; }
+
+  .step__cropbox :global(img) {
+    position: absolute;
+    max-width: none;
+    width: calc(100% / var(--a));
+    height: calc(100% / var(--d));
+    left: calc(var(--tx) / var(--a) * -100%);
+    top: calc(var(--ty) / var(--d) * -100%);
+    object-fit: fill;
+  }
+
+  .step--launch .step__body {
+    justify-content: space-between;
+    min-height: 460px;
+  }
+
+  .step--launch .step__text {
+    padding: 16px 18px;
+    border-radius: var(--radius-menu);
+    background: rgb(255 255 255 / 0.84);
+    -webkit-backdrop-filter: blur(var(--glass-blur-card)) saturate(140%);
+    backdrop-filter: blur(var(--glass-blur-card)) saturate(140%);
+    box-shadow: var(--glass-shadow-card);
+  }
+
   @media (min-width: 768px) and (max-width: 1023px) {
-    .hero {
-      padding-top: 136px;
-      padding-bottom: 48px;
-    }
-    .hero__title {
-      margin-bottom: 32px;
-    }
-    .hero__rows {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 24px;
-    }
-    .row {
-      display: contents;
-    }
-    .photo {
-      grid-column: 1 / -1;
-      aspect-ratio: 704 / 300;
-    }
-    .photo :global(.photo__img) {
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: 50% 82%;
-    }
-    .block__card {
-      min-height: 268px;
-    }
+    .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .step { min-height: 340px; }
+    .step--system { grid-column: 1 / -1; min-height: 300px; }
+    .step--launch { grid-column: 1 / -1; min-height: 520px; }
+    .step--launch .step__body { min-height: 520px; }
+    .step--launch .step__text { max-width: 420px; }
   }
 
-  /* Desktop: сетка и смещения 1:1 с кадром 1440 (Row 1299 и Row 2 1283 px, зазор 26) */
+  /* Desktop: бенто 1340 — колонки 440 + 440 + 420, ряды 340 + 360, фото тянется на оба ряда */
   @media (min-width: 1024px) {
-    .hero {
-      padding-top: 152px;
-      padding-bottom: 67px;
+    .hero { padding-top: 152px; padding-bottom: 57px; }
+    .hero__title { margin-bottom: 40px; }
+
+    .steps {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.95fr);
+      grid-template-rows: minmax(340px, auto) minmax(360px, auto);
+      gap: 20px;
     }
 
-    .hero__title {
-      margin-bottom: 56px;
-    }
-
-    .hero__rows {
-      display: block;
-    }
-
-    .row {
-      display: grid;
-      align-items: start;
-      column-gap: 26px;
-    }
-
-    .row--top {
-      max-width: 1299px;
-      grid-template-columns: 400fr 395fr 452fr;
-    }
-
-    .row--bottom {
-      max-width: 1283px;
-      grid-template-columns: 822fr 435fr;
-      padding-top: 19px;
-    }
-
-    .block__badge {
-      padding: 12px 16px;
-      width: var(--badge-w);
-    }
-
-    .block__card {
-      margin-top: calc(-1 * var(--overlap, 32px));
-      min-height: 268px;
-      padding: 40px 17px 0 26px;
-    }
-
-    .block--research {
-      --badge-w: 214px;
-      --overlap: 32px;
-    }
-    .block--think {
-      --badge-w: 219px;
-      --overlap: 25px;
-    }
-    .block--system {
-      --badge-w: 214px;
-      --overlap: 25px;
-    }
-    .block--launch {
-      --badge-w: 203px;
-      --overlap: 32px;
-      padding-top: 7px;
-    }
-    .block--think .block__card {
-      padding-right: 43px;
-    }
+    .step { flex-direction: column; }
+    .step__body { padding: 24px; gap: 20px; justify-content: space-between; }
+    .step__n { width: 48px; height: 48px; }
+    .step--research { grid-column: 1; grid-row: 1; }
+    .step--think { grid-column: 2; grid-row: 1; }
+    .step--system { grid-column: 1 / 3; grid-row: 2; }
+    .step--launch { grid-column: 3; grid-row: 1 / 3; min-height: 720px; }
+    .step--launch .step__body { min-height: 100%; }
   }
 </style>

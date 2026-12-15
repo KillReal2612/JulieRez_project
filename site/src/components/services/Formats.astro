@@ -1,7 +1,6 @@
 ---
-// «Форматы работы» — кадр 9:325 (desktop), 2029:2366 (mobile): две независимые колонки аккордеонов,
-// заметка про «снежинки», кнопка «Мой подход ↗» → /approach.
-import FormatCard from './FormatCard.astro';
+// «Форматы работы» — кадр 9:325 (desktop), 2029:2366 (mobile). Переработано по референсу автора (2026-12-11): список форматов слева
+// и карточка «Подходящий формат» справа; заметка про «снежинки», кнопка «Мой подход ↗» → /approach.
 import { ROUTES } from '@/data/site';
 
 const formats = {
@@ -45,22 +44,57 @@ const formats = {
   },
 };
 const f = formats;
+// порядок в списке: 01…05 + «Нужна помощь с отдельной задачей?»
+const order = ['consult', 'audit', 'strategy', 'support', 'manage', 'single'] as const;
+/** «01. Консультация» → «Консультация» (номер выводится отдельным элементом) */
+const label = (t: string) => t.replace(/^\d+\.\s*/, '');
 ---
 
 <section class="formats container" aria-labelledby="formats-title">
   <h2 class="formats__title t-heading-h1" id="formats-title">Форматы работы</h2>
 
   <div class="formats__content">
-    <div class="formats__grid">
-      <div class="formats__col">
-        <FormatCard id="fmt-1" order={1} {...f.consult} />
-        <FormatCard id="fmt-3" order={3} {...f.strategy} />
-        <FormatCard id="fmt-5" order={5} {...f.manage} />
-      </div>
-      <div class="formats__col">
-        <FormatCard id="fmt-2" order={2} {...f.audit} />
-        <FormatCard id="fmt-4" order={4} {...f.support} />
-        <FormatCard id="fmt-6" order={6} {...f.single} tall />
+    <!-- Подбор формата (правка автора 2026-12-11, п. 7): слева список форматов, справа — карточка «Подходящий формат».
+         Все тексты лежат в DOM; без JS показаны подряд, с JS — выбранный. Форматы и тексты прежние. -->
+    <div class="fmt" data-fmt>
+      <ul class="fmt__list" role="tablist" aria-label="Форматы работы" aria-orientation="vertical">
+        {
+          order.map((k, i) => (
+            <li role="presentation">
+              <button
+                type="button"
+                role="tab"
+                class="fmt__item"
+                id={`fmt-tab-${k}`}
+                aria-controls={`fmt-panel-${k}`}
+                aria-selected={i === 0 ? 'true' : 'false'}
+                tabindex={i === 0 ? 0 : -1}
+                data-fmt-tab={k}
+              >
+                <span class="fmt__num t-body-s-medium" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                <span class="fmt__label t-body-l-semi-bold">{label(f[k].title)}</span>
+                <span class="fmt__arrow" aria-hidden="true">→</span>
+              </button>
+            </li>
+          ))
+        }
+      </ul>
+
+      <div class="fmt__panels">
+        {
+          order.map((k) => (
+            <section class="fmt__panel" id={`fmt-panel-${k}`} role="tabpanel" aria-labelledby={`fmt-tab-${k}`} data-fmt-panel={k}>
+              <p class="fmt__eyebrow t-body-s-medium">Подходящий формат</p>
+              <h3 class="fmt__title t-heading-h1">{label(f[k].title)}</h3>
+              <div class="fmt__text t-body-l-regular">
+                {f[k].paragraphs.map((t) => (
+                  <p>{t}</p>
+                ))}
+              </div>
+              <a class="fmt__cta t-body-s-medium" href="#form" data-scroll-form>Обсудить формат <span class="arrow arrow--up" aria-hidden="true">↗</span></a>
+            </section>
+          ))
+        }
       </div>
     </div>
 
@@ -94,17 +128,6 @@ const f = formats;
     display: flex;
     flex-direction: column;
     gap: 27px;
-  }
-
-  .formats__grid {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  /* mobile: одна колонка, порядок 01…05 + «Нужна помощь»; колонки десктопа раскрываются в общий поток */
-  .formats__col {
-    display: contents;
   }
 
   .note {
@@ -145,35 +168,139 @@ const f = formats;
     }
     .formats__content {
       gap: 45px;
-      max-width: 1078px;
     }
-    .formats__grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 24px;
-      align-items: start;
-    }
-    .formats__col {
-      display: flex;
-      flex-direction: column;
-      gap: 40px;
-    }
-    .note {
-      padding: 23px 0 calc(23px + 1lh) 17px;
-      border: 1px solid transparent; /* в макете на desktop обводка (прозрачная) входит в размеры */
-    }
-    .cta {
-      justify-content: flex-end;
-    }
-    .cta__btn {
-      min-height: 48px;
-      padding: 13px 56px 13px 14px;
-    }
+    .note { max-width: 1078px; }
+  }
+
+  /* ───── Подбор формата ───── */
+  .fmt {
+    display: grid;
+    gap: 16px;
+    align-items: start;
+  }
+
+  .fmt__list {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .fmt__item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 18px 20px;
+    border: 1px solid var(--border-glass-soft);
+    border-radius: var(--radius-card);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      transform var(--dur-hover) var(--ease-out),
+      box-shadow var(--dur-hover) var(--ease-out),
+      border-color var(--dur-hover) var(--ease-out);
+  }
+
+  .fmt__num { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .fmt__label { flex: 1; min-width: 0; }
+  .fmt__arrow { flex: none; transition: transform var(--dur-hover) var(--ease-out); }
+
+  @media (hover: hover) {
+    .fmt__item:hover { box-shadow: var(--glass-shadow-card); }
+    .fmt__item:hover .fmt__arrow { transform: translateX(3px); }
+  }
+
+  .fmt__item[aria-selected='true'] {
+    border-color: var(--accent-sage-strong);
+    box-shadow: 0 0 0 1px var(--accent-sage-strong), var(--glass-shadow-card);
+  }
+
+  .fmt__item:focus-visible {
+    outline: 2px solid var(--accent-sage-strong);
+    outline-offset: 2px;
+  }
+
+  .fmt__panels { min-width: 0; }
+
+  .fmt__panel {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 28px;
+    border-radius: var(--radius-card);
+    background: var(--accent-sage);
+    color: var(--text-primary);
+  }
+
+  .fmt__panel + .fmt__panel { margin-top: 12px; }
+  .fmt[data-js] .fmt__panel + .fmt__panel { margin-top: 0; }
+  .fmt[data-js] .fmt__panel[hidden] { display: none; }
+
+  .fmt__eyebrow,
+  .fmt__title,
+  .fmt__text p { margin: 0; }
+
+  .fmt__text { display: grid; gap: 10px; color: var(--text-body); }
+
+  .fmt__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 14px 22px;
+    border-radius: var(--radius-pill);
+    background: var(--text-primary);
+    color: var(--text-on-dark);
+    transition: transform var(--dur-hover) var(--ease-out), box-shadow var(--dur-hover) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .fmt__cta:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgb(0 0 0 / .18); }
   }
 
   @media (min-width: 1024px) {
-    .formats__grid {
-      column-gap: 56px;
-    }
+    .fmt { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px; }
+    .fmt__panels { position: sticky; top: 120px; }
+    .fmt__panel { padding: 32px; min-height: 100%; }
   }
 </style>
+
+<script>
+  // Выбор формата: клик / ←↑→↓ / Home / End; без JS все панели видны подряд
+  document.querySelectorAll<HTMLElement>('[data-fmt]').forEach((root) => {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-fmt-tab]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[data-fmt-panel]')];
+    root.setAttribute('data-js', '');
+    const select = (key: string, focus = false) => {
+      tabs.forEach((t) => {
+        const on = t.dataset.fmtTab === key;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        if (on && focus) t.focus();
+      });
+      panels.forEach((p) => (p.hidden = p.dataset.fmtPanel !== key));
+    };
+    select(tabs[0].dataset.fmtTab!);
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => {
+        select(t.dataset.fmtTab!);
+        // mobile/tablet: карточка под списком — подводим к ней, чтобы смена была видна
+        if (innerWidth < 1024) {
+          const panel = panels.find((p) => !p.hidden);
+          panel?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        }
+      });
+      t.addEventListener('keydown', (e) => {
+        const next = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+        if (next === undefined) return;
+        e.preventDefault();
+        select(tabs[(next + tabs.length) % tabs.length].dataset.fmtTab!, true);
+      });
+    });
+  });
+</script>
