@@ -38,14 +38,14 @@ const style = `--a:${mobile[0]};--d:${mobile[1]};--tx:${mobile[2]};--ty:${mobile
     <p class="text t-body-s-regular">
       {item.text.map((p, i) => (i === 0 ? p : <><br />{p}</>))}
     </p>
-    <ul class="metrics t-body-s-regular" role="list" aria-label="Показатели">
+    <ul class="metrics" role="list" aria-label="Показатели">
       {
         item.metrics.map((line) => (
           <li>
             {line.split('\n').map((row, r) => (
               <>
                 {r > 0 && <br />}
-                {row.split('**').map((part, i) => (i % 2 ? <strong class="t-body-s-bold">{part}</strong> : part))}
+                {row.split('**').map((part, i) => (i % 2 ? <strong>{part}</strong> : part))}
               </>
             ))}
           </li>
@@ -134,41 +134,50 @@ const style = `--a:${mobile[0]};--d:${mobile[1]};--tx:${mobile[2]};--ty:${mobile
     white-space: nowrap;
   }
 
+  /* Заголовок и текст сверху; плашка показателей и «Подробнее» прижаты к низу карточки
+     (Figma «Я люблю пруфы» вариант E 2388:5703, правка 2026-12-15): одинаковый отступ снизу на всех карточках —
+     как поле карточки (mobile 10 + 6 = 16 у кнопки, desktop 12). */
   .body {
     flex: 1;
-    min-height: 312px;
     display: flex;
     flex-direction: column;
-    justify-content: flex-start; /* заголовок и текст сверху, фисташковая плашка с показателями прижата вниз (margin-top: auto) */
-    gap: 10px;
-    padding: 16px 8px 8px;
+    gap: 8px;
+    padding: 16px 0 0;
   }
 
   .title {
     margin: 0;
+    padding-inline: 6px;
     color: var(--text-primary);
   }
 
   .text {
-    margin: 0;
+    margin: 0 0 16px;
+    padding-inline: 6px;
     color: var(--text-body);
   }
 
-  /* Показатели — фисташковая плашка, каждый показатель отдельной строкой */
+  /* Показатели — фисташковая плашка (#E7EDDD), 15/21; абзацы через пустую строку, ключевая цифра жирным */
   .metrics {
     display: grid;
-    gap: 6px;
+    gap: 21px;
     margin: auto 0 0;
-    padding: 10px 12px;
+    padding: 12px 16px;
     list-style: none;
     border-radius: 14px;
     background: var(--accent-sage-tint-50);
     color: var(--text-primary);
+    font-size: 15px;
+    line-height: 21px;
+  }
+
+  .metrics strong {
+    font-weight: 700;
   }
 
   .footer {
     flex: none;
-    padding: 4px 8px 6px;
+    padding: 12px 6px 6px;
   }
 
   /* Button / Подробнее: 146×42 (mobile), 146×30 (desktop); sage + белый 10 %, обводка border/sage-soft */
@@ -215,16 +224,21 @@ const style = `--a:${mobile[0]};--d:${mobile[1]};--tx:${mobile[2]};--ty:${mobile
     }
 
     .body {
-      gap: 12px;
-      padding: 22px 12px 12px;
+      gap: 6px;
+      padding: 18px 0 0;
+    }
+
+    .title,
+    .text {
+      padding-inline: 12px;
     }
 
     .metrics {
-      padding: 12px 16px;
+      padding: 11px 12px 12px;
     }
 
     .footer {
-      padding: 4px 12px 8px;
+      padding: 16px 0 0;
     }
 
     .more {

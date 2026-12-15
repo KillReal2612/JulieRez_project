@@ -1,45 +1,68 @@
 ---
-// Главная → «Я люблю пруфы, поэтому:» (Figma 2001:3, правка автора 2026-12-11).
-// Две фисташковые карточки «Коммерческий бренд / Личный бренд» и слова «немного цифр» удалены; сразу после фразы — общий блок
-// «Ключевые кейсы» (Card / Key Case, Figma 2290:21908) без отдельного заголовка; фото с подписью сохранено.
-// Фото с «мемом» («Работала и с коммерческими брендами…») сейчас стоит под кейсами — временное размещение, варианты на согласовании автора.
+// Главная → «Я люблю пруфы, поэтому:» — Figma вариант E 2388:5703 (desktop) / 2398:5145 (mobile 390), выбор автора 2026-12-15.
+// Заголовок → общий блок «Ключевые кейсы» (Card / Key Case) без своей плашки → ряд «фото-мем + панель „Немного контекста“».
+// Mobile: кейсы — горизонтальный слайдер, ниже фото, под ним панель.
 import Img from '@/components/ui/Img.astro';
 import KeyCases from '@/components/sections/KeyCases.astro';
 ---
 
 <section class="stats" id="proofs" aria-labelledby="stats-title">
   <div class="container">
-    <h2 id="stats-title" class="stats__title t-heading-h1">Я люблю пруфы, поэтому:</h2>
+    <h2 id="stats-title" class="stats__title">Я люблю пруфы, поэтому:</h2>
   </div>
 
   <div id="cases">
     <KeyCases variant="home" labelledby="stats-title" hideHeading />
   </div>
 
-  <div class="container">
+  <div class="container stats__row">
     <figure class="stats__photo">
       <Img
         src="figma/image-a75b9faae324.png"
         alt="Девушка в красном берете на городской улице"
-        sizes="(min-width: 1440px) 589px, (min-width: 1024px) 41vw, (min-width: 768px) 92vw, calc(100vw - 32px)"
-        widths={[640, 960, 1290]}
+        sizes="(min-width: 1440px) 430px, (min-width: 1024px) 31vw, (min-width: 768px) 40vw, calc(100vw - 32px)"
+        widths={[400, 720, 960]}
       />
-      <figcaption class="stats__caption glass-card t-body-l-bold">
-        Работала и с коммерческими брендами,<br class="br-d" /> и с личными. И руками, и через команду.
+      <figcaption class="stats__caption">
+        Работала и с коммерческими брендами, и с личными. И руками, и через команду.
       </figcaption>
     </figure>
+
+    <div class="stats__panel">
+      <p class="stats__eyebrow">Немного контекста · 6 лет в сфере SMM</p>
+      <h3 class="stats__lead">Знаю, как устроена работа по обе стороны ТЗ</h3>
+      <div class="stats__cols">
+        <p>Помимо стратегий, аналитики и управления командой, за плечами — годы самостоятельной работы с контентом.</p>
+        <p>
+          Поэтому умею не только находить сильные решения, но и оценивать, насколько они реализуемы, какие ресурсы
+          потребуются и как довести задуманное до результата.
+        </p>
+      </div>
+    </div>
   </div>
 </section>
 
 <style>
   .stats {
-    padding-bottom: 40px;
+    padding: 24px 0 40px;
   }
 
+  /* Title: mobile Bold 28/34, desktop Bold 56/64 */
   .stats__title {
+    margin: 0;
+    font-size: clamp(1.75rem, 1.1rem + 2.667vw, 3.5rem);
+    line-height: clamp(2.125rem, 1.433rem + 2.857vw, 4rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
     color: var(--text-primary);
   }
 
+  .stats__row {
+    display: grid;
+    gap: 12px;
+  }
+
+  /* Фото-мем: 358×380 (mobile) / 430×386 (desktop), r28; подпись — белое стекло 88 % + blur 20 */
   .stats__photo {
     position: relative;
     margin: 0;
@@ -67,39 +90,96 @@ import KeyCases from '@/components/sections/KeyCases.astro';
     bottom: 12px;
     margin: 0;
     padding: 18px 22px;
-    border-radius: var(--radius-card);
-    color: var(--text-on-dark);
+    border-radius: 22px;
+    background: rgb(255 255 255 / 0.88);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    color: var(--text-primary);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 700;
   }
 
-  .br-d {
-    display: none;
+  /* Панель «Немного контекста»: #E7EDDD, r28 */
+  .stats__panel {
+    padding: 24px 20px;
+    border-radius: var(--radius-card);
+    background: #e7eddd;
+    color: var(--text-primary);
+  }
+
+  .stats__eyebrow {
+    margin: 0 0 10px;
+    font-size: 12px;
+    line-height: 18px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .stats__lead {
+    margin: 0 0 18px;
+    font-size: 26px;
+    line-height: 32px;
+    font-weight: 700;
+  }
+
+  .stats__cols {
+    display: grid;
+    gap: 14px;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  .stats__cols p {
+    margin: 0;
   }
 
   @media (min-width: 768px) {
+    .stats__row {
+      grid-template-columns: minmax(0, 430fr) minmax(0, 885fr);
+      gap: 24px;
+    }
+
     .stats__photo {
-      aspect-ratio: 704 / 440;
+      aspect-ratio: auto;
+      min-height: 386px;
     }
 
     .stats__caption {
-      left: 20px;
-      right: auto;
-      bottom: 20px;
-      width: min(434px, calc(100% - 40px));
+      padding: 11px 16px;
+      border-radius: 18px;
+      font-size: 17px;
+      line-height: 22px;
+    }
+
+    .stats__panel {
+      padding: 34px 32px;
+    }
+
+    .stats__eyebrow {
+      margin-bottom: 16px;
+      font-size: 16px;
+      line-height: 22px;
+    }
+
+    .stats__lead {
+      max-width: 779px;
+      margin-bottom: 24px;
+      font-size: clamp(1.75rem, 0.5rem + 2.6vw, 2.25rem);
+      line-height: clamp(2.25rem, 1rem + 2.6vw, 2.75rem);
+    }
+
+    .stats__cols {
+      grid-template-columns: repeat(2, minmax(0, 380px));
+      gap: 28px;
+      font-size: 17px;
+      line-height: 25px;
     }
   }
 
   @media (min-width: 1024px) {
     .stats {
-      padding-bottom: 94px;
-    }
-
-    .stats__photo {
-      width: min(589px, 100%);
-      aspect-ratio: 589 / 442;
-    }
-
-    .br-d {
-      display: inline;
+      padding: 60px 0 94px;
     }
   }
 </style>
