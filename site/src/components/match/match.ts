@@ -78,6 +78,7 @@ function initDeck(root: HTMLElement) {
   let drag: { id: number; x: number; target: HTMLElement; dx: number } | null = null;
   let nudge: Animation | undefined;
   let suppressClick = false;
+  let glowTimer = 0;
 
   function select(index: number) {
     nudge?.cancel();
@@ -125,6 +126,8 @@ function initDeck(root: HTMLElement) {
     drag.target.classList.add('dragging');
     drag.target.style.translate = drag.dx + 'px';
     drag.target.style.rotate = drag.dx / 20 + 'deg';
+    // подсветка сердца: полная яркость на пороге смены карточки (15 % ширины)
+    drag.target.style.setProperty('--tw-glow', String(Math.min(1, Math.abs(drag.dx) / (drag.target.offsetWidth * .15))));
   });
 
   function finish(event: PointerEvent) {
@@ -135,6 +138,14 @@ function initDeck(root: HTMLElement) {
     target.classList.remove('dragging');
     target.style.removeProperty('translate');
     target.style.removeProperty('rotate');
+    // свайп засчитан — сердце коротко вспыхивает и гаснет; отменён — просто гаснет
+    window.clearTimeout(glowTimer);
+    if (change) {
+      target.style.setProperty('--tw-glow', '1');
+      glowTimer = window.setTimeout(() => target.style.removeProperty('--tw-glow'), 280);
+    } else {
+      target.style.removeProperty('--tw-glow');
+    }
     if (change) select(1 - current);
     if (dx && !reduce()) {
       target.animate([

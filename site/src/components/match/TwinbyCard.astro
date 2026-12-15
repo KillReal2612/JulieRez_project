@@ -281,12 +281,29 @@ const descId = `${id}-desc`;
     top: calc(356 * var(--p));
     width: calc(147 * var(--p));
     height: calc(130 * var(--p));
-    fill: rgb(255 255 255 / 0.5);
-    filter: drop-shadow(0 calc(2 * var(--p)) calc(4.5 * var(--p)) rgb(48 41 35 / 0.1));
+    /* --tw-glow 0…1 — подсветка во время свайпа (match.ts, как в Twinby): сердце светлеет и мягко светится */
+    --base: 0.5;
+    fill: rgb(255 255 255 / calc(var(--base) + (0.92 - var(--base)) * var(--tw-glow, 0)));
+    filter: drop-shadow(0 calc(2 * var(--p)) calc(4.5 * var(--p)) rgb(48 41 35 / 0.1))
+      drop-shadow(0 0 calc(22 * var(--p)) rgb(255 255 255 / calc(0.6 * var(--tw-glow, 0))));
+    transition:
+      fill 0.36s ease-out,
+      filter 0.36s ease-out;
   }
 
   .tw[data-variant='yes'] .tw__heart {
-    fill: rgb(255 255 255 / 0.6);
+    --base: 0.6;
+  }
+
+  /* пока карточку тянут пальцем — подсветка следует за ним без задержки */
+  :global(.dragging) .tw__heart {
+    transition-duration: 0.06s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tw__heart {
+      transition: none;
+    }
   }
 
   /* ── Анкета: низ закреплён (y 683), описание раскрывается вверх ── */
