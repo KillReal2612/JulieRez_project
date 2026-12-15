@@ -28,12 +28,13 @@ import Photo from './Photo.astro';
         <p>Больше всего люблю задачи, где нужно <strong>разобраться, найти сильное и креативное решение и превратить хаос в понятный план действий</strong>.</p>
         <p>При этом я умру в атмосфере, где все слишком официальные и нельзя говорить мемами и шутить шутки, пусть и на серьёзные темы.</p>
       </div>
-    </div>
 
-    <button class="about__more link-arrow" type="button" aria-expanded="false" aria-controls="career" data-career-toggle>
-      <span class="about__more-text t-body-l-regular">Для тех, кому это важно — мой профессиональный путь, обучения и немного гордости</span>
-      <span class="about__more-link t-body-s-medium">Подробнее <span class="arrow arrow--up" aria-hidden="true">↗</span></span>
-    </button>
+      <!-- Переход к профессиональной биографии встроен в карточку (правка автора 2026-12-11): разделитель + строка с кнопкой раскрытия -->
+      <button class="about__more link-arrow" type="button" aria-expanded="false" aria-controls="career" data-career-toggle>
+        <span class="about__more-text t-body-l-regular">Для тех, кому это важно — мой профессиональный путь, обучения и немного гордости</span>
+        <span class="about__more-link t-body-s-medium">Подробнее <span class="arrow arrow--up" aria-hidden="true">↗</span></span>
+      </button>
+    </div>
   </div>
 </section>
 
@@ -75,32 +76,52 @@ import Photo from './Photo.astro';
     font-weight: 700;
   }
 
+  /* Строка-переход внутри карточки: тонкий разделитель сверху, текст слева, фисташковая кнопка-стрелка справа */
   .about__more {
     display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-    width: calc(100% - 24px);
-    margin: -20px 0 0 24px;
-    padding: 14px 16px;
-    border-radius: var(--radius-button);
-    background: var(--accent-sage);
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    margin: 20px 0 0;
+    padding: 16px 0 0;
+    border: 0;
+    border-top: 1px solid var(--border-glass-soft, rgb(0 0 0 / .08));
+    border-top-color: rgb(0 0 0 / .1);
+    background: none;
     color: var(--text-body);
     text-align: left;
-    position: relative;
+    cursor: pointer;
+  }
+
+  .about__more-text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .about__more-link {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 9px 14px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-sage);
+    color: var(--text-primary);
     transition:
       background-color var(--dur-hover) var(--ease-out),
       box-shadow var(--dur-hover) var(--ease-out);
   }
 
-  .about__more:hover {
-    background: color-mix(in srgb, var(--accent-sage), #000 4%);
+  .about__more:hover .about__more-link {
+    background: color-mix(in srgb, var(--accent-sage), #000 6%);
     box-shadow: 0 6px 18px rgb(0 0 0 / 0.06);
   }
 
-  .about__more-link {
-    align-self: flex-end;
-    color: var(--text-primary);
+  .about__more:focus-visible {
+    outline: 2px solid var(--accent-sage-strong);
+    outline-offset: 4px;
+    border-radius: 8px;
   }
 
   /* Tablet: фото 45 % слева, карточка справа */
@@ -116,9 +137,6 @@ import Photo from './Photo.astro';
     .about__photo :global(.photo) {
       aspect-ratio: 423 / 485;
     }
-    .about__more {
-      width: calc(100% - 24px);
-    }
   }
 
   /* Desktop: кадр 1440 — поля 33 / 116, колонки 423 + 31 + 837, карточка на 3 px ниже фото */
@@ -128,9 +146,10 @@ import Photo from './Photo.astro';
       grid-template-columns: 423fr 837fr;
       column-gap: 31px;
       align-items: start;
-      max-width: 1440px;
+      /* ширина верхней секции = ширине блока формы (правка автора 2026-12-11): тот же контейнер, что у #form */
+      width: min(var(--container), calc(100% - 2 * var(--gutter)));
       margin-inline: auto;
-      padding: 152px 116px 88px 33px;
+      padding: 152px 0 88px;
     }
 
     .about__photo :global(.photo) {
@@ -138,31 +157,17 @@ import Photo from './Photo.astro';
     }
 
     .about__wrap {
-      position: relative;
-      padding: 3px 0 76px;
+      padding: 3px 0 0;
     }
 
     .about__card {
       min-height: 485px;
-      padding: 20px 41px 58px 25px;
+      padding: 20px 41px 24px 25px;
     }
 
     .about__title {
       margin-bottom: 11px;
     }
 
-    .about__more {
-      position: absolute;
-      right: 0;
-      bottom: 0;
-      width: 63%;
-      margin: 0;
-      gap: 0;
-      padding: 23px 4px 3px 16px;
-    }
-
-    .about__more-link {
-      align-self: flex-end;
-    }
   }
 </style>
