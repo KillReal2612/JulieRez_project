@@ -428,6 +428,13 @@ const prefix = modal ? 'dialog-' : '';
     background: var(--bg-page);
   }
 
+  @media (min-width: 768px) {
+    :global(dialog.contact-dialog .modal__window:has([data-contact-success]:not([hidden]))) {
+      width: fit-content;
+      max-width: calc(100vw - 48px);
+    }
+  }
+
   :global(dialog.contact-dialog .modal__body) {
     height: auto;
     max-height: inherit;
