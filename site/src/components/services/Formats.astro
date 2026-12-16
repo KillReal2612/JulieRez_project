@@ -91,7 +91,7 @@ const label = (t: string) => t.replace(/^\d+\.\s*/, '');
                   <p>{t}</p>
                 ))}
               </div>
-              <a class="fmt__cta t-body-s-medium" href="#form" data-scroll-form>Обсудить формат <span class="arrow arrow--up" aria-hidden="true">↗</span></a>
+              <button type="button" class="fmt__cta t-body-s-medium" data-modal-open="contact-dialog" aria-haspopup="dialog" aria-controls="contact-dialog">Обсудить формат <span class="arrow arrow--up" aria-hidden="true">↗</span></button>
             </section>
           ))
         }
@@ -130,8 +130,9 @@ const label = (t: string) => t.replace(/^\d+\.\s*/, '');
     gap: 27px;
   }
 
-  .note {
-    padding: 17px 0 calc(17px + 1lh) 13px;
+  .formats__closing {
+    padding: clamp(18px, 2vw, 28px);
+    gap: 20px;
     border-radius: var(--radius-card);
     background: var(--bg-surface);
     color: var(--text-strong);
@@ -147,8 +148,9 @@ const label = (t: string) => t.replace(/^\d+\.\s*/, '');
     align-self: flex-start;
     width: fit-content;
     min-height: 44px;
-    padding: 12px 14px;
-    font-weight: 400;
+    border-radius: var(--radius-pill);
+    padding: 14px 22px;
+    font-weight: 500;
   }
   .cta__btn :global(.arrow) {
     font-weight: 500;
@@ -162,11 +164,10 @@ const label = (t: string) => t.replace(/^\d+\.\s*/, '');
     .formats__title {
       margin-bottom: 46px;
     }
-    .formats__content,
-    .formats__closing {
+    .formats__content {
       gap: 45px;
     }
-    .note { max-width: 1078px; }
+    .note { flex: 1; }
   }
 
   @media (min-width: 1024px) {
@@ -174,7 +175,7 @@ const label = (t: string) => t.replace(/^\d+\.\s*/, '');
       flex-direction: row;
       gap: 24px;
     }
-    .cta__btn { flex: none; }
+    .cta__btn { flex: none; align-self: center; }
   }
 
   /* ───── Подбор формата ───── */

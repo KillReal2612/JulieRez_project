@@ -596,7 +596,6 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
 </style>
 
 <script>
-  import { prefersReducedMotion } from '@/scripts/motion';
 
   const header = document.querySelector<HTMLElement>('[data-header]');
 
@@ -656,22 +655,8 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
     });
   }
 
-  // Ссылки внутри страницы сохраняют переход к нижней форме.
-  function initFormLinks(root: Document) {
-    root.querySelectorAll<HTMLAnchorElement>('[data-scroll-form]').forEach((a) =>
-      a.addEventListener('click', (e) => {
-        const form = document.getElementById('form');
-        if (!form) return;
-        e.preventDefault();
-        form.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
-        history.replaceState(null, '', '#form');
-      }),
-    );
-  }
-
   if (header) {
     initDropdown(header);
     initMobile(header);
   }
-  initFormLinks(document);
 </script>
