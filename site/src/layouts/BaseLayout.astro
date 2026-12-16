@@ -4,6 +4,7 @@
 import { Font } from 'astro:assets';
 import Modal from '@/components/ui/Modal.astro';
 import Header from '@/components/layout/Header.astro';
+import CookieBanner from '@/components/layout/CookieBanner.astro';
 import Footer from '@/components/layout/Footer.astro';
 import BackToTop from '@/components/ui/BackToTop.astro';
 import ContactForm from '@/components/sections/ContactForm.astro';
@@ -75,6 +76,10 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
     </main>
     {form && <ContactForm />}
     <Footer />
+    <CookieBanner />
+    <script>
+      import '@/scripts/analytics/site';
+    </script>
     <BackToTop />
     <Modal id="contact-dialog" labelledby="dialog-form-title" class="contact-dialog">
       <ContactForm modal />

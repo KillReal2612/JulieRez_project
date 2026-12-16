@@ -277,12 +277,18 @@ const label = (t: string) => t.replace(/^\d+\.\s*/, '');
 </style>
 
 <script>
+  import { goals, track } from '@/scripts/analytics/core';
+
   // Выбор формата: клик / ←↑→↓ / Home / End; без JS все панели видны подряд
   document.querySelectorAll<HTMLElement>('[data-fmt]').forEach((root) => {
     const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-fmt-tab]')];
     const panels = [...root.querySelectorAll<HTMLElement>('[data-fmt-panel]')];
     root.setAttribute('data-js', '');
     const select = (key: string, focus = false) => {
+      const previous = tabs.find(t => t.getAttribute('aria-selected') === 'true');
+      if (previous && previous.dataset.fmtTab !== key) {
+        track(goals.service, { service_group: 'format', service_id: key });
+      }
       tabs.forEach((t) => {
         const on = t.dataset.fmtTab === key;
         t.setAttribute('aria-selected', String(on));

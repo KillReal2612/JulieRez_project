@@ -41,7 +41,7 @@ const icon = (key: string) => ICONS[key].replace(/(id="|url\(#|href="#)([\w-]+)/
         <nav class="footer__links" aria-label="Разработка и правовая информация">
           <a class="t-body-s-regular" href="https://vk.ru/sahr4corejz" target="_blank" rel="noopener noreferrer">Лучший разработчик сайтов ↗</a>
           <a class="t-body-s-regular" href={ROUTES.privacy}>Политика конфиденциальности</a>
-          <a class="t-body-s-regular" href={ROUTES.cookies}>Использование cookie</a>
+          <a class="t-body-s-regular" data-cookie-settings href={ROUTES.cookies}>Использование cookie</a>
         </nav>
       </div>
       <p class="footer__note t-footnote-regular">{META_FOOTNOTE}</p>

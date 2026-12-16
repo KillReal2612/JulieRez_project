@@ -24,7 +24,7 @@ const prefix = modal ? 'dialog-' : '';
         <h2 class="contact__title t-heading-h1" id={prefix + 'form-title'}>Что у вас здесь происходит?</h2>
         <p class="contact__subtitle t-body-l-regular">Расскажите в форме ниже. Разберёмся.</p>
       </div>
-      <form class="contact__form" action="/api/leads" method="post" novalidate data-contact-form>
+      <form class="contact__form ym-hide-content ym-disable-keys" action="/api/leads" method="post" novalidate data-contact-form>
         <div class="contact__fields">
           <div class="field">
             <span class="field__step t-body-s-medium" aria-hidden="true">1</span>
@@ -477,33 +477,15 @@ const prefix = modal ? 'dialog-' : '';
 </style>
 
 <script>
-  // Один источник на визит в этой вкладке. Внутренние переходы его не меняют.
-  function visitContext() {
-    const key = 'jr.visit.v1';
-    const now = Date.now();
-    const params = new URLSearchParams(location.search);
-    const utm = Object.fromEntries(['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']
-      .filter(k => params.has(k)).map(k => [k, params.get(k)!.slice(0, 256)]));
-    let origin = '';
-    try { origin = new URL(document.referrer).origin; } catch { /* прямой заход */ }
-    const external = origin && origin !== location.origin ? origin : '';
-    let visit = { landing_page: location.pathname, referrer: external, utm };
-    try {
-      const prev = JSON.parse(sessionStorage.getItem(key) || 'null');
-      if (prev?.visit?.utm && now - prev.at < 1800000 && !external &&
-          (origin === location.origin || !Object.keys(utm).length)) visit = prev.visit;
-    } catch { /* хранилище недоступно */ }
-    try { sessionStorage.setItem(key, JSON.stringify({ at: now, visit })); } catch { /* форма работает без storage */ }
-    return visit;
-  }
-  const visit = visitContext();
+  import { goals, leadContext, leadSaved, track } from '@/scripts/analytics/core';
 
+  const saved = new Set<string>();
   function confirmed(res: Response, body: unknown) {
     if (!res.ok || !body || typeof body !== 'object' || !('success' in body) ||
-        body.success !== true || !('lead_id' in body)) return false;
+        body.success !== true || !('lead_id' in body)) return '';
     const id = body.lead_id;
-    return (typeof id === 'string' && id.trim().length > 0) ||
-      (typeof id === 'number' && Number.isSafeInteger(id) && id > 0);
+    if (typeof id === 'string') return id.trim();
+    return typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? String(id) : '';
   }
   document.querySelectorAll<HTMLElement>('[data-contact]').forEach((root) => {
     const dialog = root.closest('dialog');
@@ -511,12 +493,21 @@ const prefix = modal ? 'dialog-' : '';
       dialog.querySelector('.modal__body')?.scrollTo({ top: 0, behavior: 'instant' });
     });
     const form = root.querySelector<HTMLFormElement>('[data-contact-form]')!;
+    const form_id = dialog ? 'contact_modal' : 'contact_inline';
+    let complete = false;
+    let requestId: string | undefined;
+    form.addEventListener('input', (e) => {
+      requestId = undefined;
+      if (fields.includes(e.target as HTMLInputElement)) track(goals.start, { form_id }, form_id);
+    });
+    const report = (error_type: 'validation_error' | 'consent_missing' | 'network_error' | 'server_error') =>
+      track(goals.error, { form_id, error_type });
     const consent = form.querySelector<HTMLInputElement>('[data-consent]')!;
     const consentError = form.querySelector<HTMLElement>('[data-consent-error]')!;
     const submit = form.querySelector<HTMLButtonElement>('[data-submit]')!;
     const submitError = form.querySelector<HTMLElement>('[data-submit-error]')!;
     const page = form.querySelector<HTMLInputElement>('[data-page]')!;
-    page.value = location.pathname;
+    page.value = leadContext().page;
 
     // клик по полю фокусирует ввод
     form.querySelectorAll<HTMLElement>('.field').forEach((f) =>
@@ -536,16 +527,19 @@ const prefix = modal ? 'dialog-' : '';
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (submit.disabled) return;
+      if (submit.disabled || complete) return;
+      track(goals.submit, { form_id });
       submitError.hidden = true;
 
       const invalid = fields.filter((el) => !el.value.trim() || (el.minLength > 0 && el.value.trim().length < el.minLength));
       invalid.forEach((el) => el.closest('.field')?.classList.add('is-invalid'));
       if (invalid.length) {
+        report('validation_error');
         invalid[0].focus();
         return;
       }
       if (!consent.checked) {
+        report('consent_missing');
         consentError.hidden = false;
         consent.setAttribute('aria-describedby', consentError.id);
         consent.focus();
@@ -556,20 +550,35 @@ const prefix = modal ? 'dialog-' : '';
       submit.disabled = true;
       const data = Object.fromEntries(new FormData(form));
 
+      let received = false;
+      let id: string;
       try {
+        requestId ??= crypto.randomUUID?.();
         const res = await fetch('/api/leads', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({ ...data, ...visit, page: location.pathname }),
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            ...(requestId ? { 'Idempotency-Key': requestId } : {}),
+          },
+          body: JSON.stringify({ ...data, ...leadContext() }),
         });
-        if (!confirmed(res, await res.json())) throw new Error('Unconfirmed lead');
+        received = true;
+        id = confirmed(res, await res.json());
+        if (!id) throw new Error('Unconfirmed lead');
       } catch {
+        report(received ? 'server_error' : 'network_error');
         submitError.textContent = 'Не получилось отправить. Попробуйте ещё раз или напишите в Telegram @julierez.';
         submitError.hidden = false;
         return;
       } finally {
         submit.classList.remove('is-loading');
         submit.disabled = false;
+      }
+      complete = true;
+      if (!saved.has(id)) {
+        saved.add(id);
+        leadSaved(id, form_id);
       }
       showSuccess();
     });
@@ -579,11 +588,6 @@ const prefix = modal ? 'dialog-' : '';
       const success = root.querySelector<HTMLElement>('[data-contact-success]')!;
       success.hidden = false;
       success.querySelector<HTMLElement>('[data-success-title]')?.focus();
-      try {
-        (window as unknown as { ym?: (...a: unknown[]) => void }).ym?.(114972544, 'reachGoal', 'lead_success', {
-          page_path: location.pathname, form_id: dialog ? 'contact_modal' : 'contact_inline',
-        });
-      } catch { /* сбой аналитики не отменяет сохранение */ }
     }
   });
 </script>

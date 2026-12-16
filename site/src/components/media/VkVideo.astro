@@ -20,7 +20,7 @@ interface Props {
   class?: string;
 }
 const { embed, poster, title, clipUrl, sizes = '(min-width: 1024px) 252px, 260px', fullPoster = false, class: cls } = Astro.props;
-const src = embed + (embed.includes('?') ? '&' : '?') + 'autoplay=1';
+const src = embed + (embed.includes('?') ? '&' : '?') + 'autoplay=1&js_api=1';
 ---
 
 <div class:list={['vk', cls]} data-vk data-src={src} data-title={`${title} — видео`}>
@@ -127,9 +127,13 @@ const src = embed + (embed.includes('?') ? '&' : '?') + 'autoplay=1';
 </style>
 
 <script>
+  import { watchVK } from '@/scripts/analytics/video';
+  const cleanup = new WeakMap<HTMLElement, () => void>();
   const all = () => [...document.querySelectorAll<HTMLElement>('[data-vk]')];
 
   function stop(el: HTMLElement) {
+    cleanup.get(el)?.();
+    cleanup.delete(el);
     el.querySelector('iframe')?.remove();
     el.classList.remove('is-playing');
   }
@@ -143,6 +147,7 @@ const src = embed + (embed.includes('?') ? '&' : '?') + 'autoplay=1';
     iframe.loading = 'lazy';
     let loaded = false;
     iframe.addEventListener('load', () => (loaded = true));
+    cleanup.set(el, watchVK(iframe));
     el.appendChild(iframe);
     el.classList.add('is-playing');
     window.setTimeout(() => {
