@@ -477,6 +477,34 @@ const prefix = modal ? 'dialog-' : '';
 </style>
 
 <script>
+  // Один источник на визит в этой вкладке. Внутренние переходы его не меняют.
+  function visitContext() {
+    const key = 'jr.visit.v1';
+    const now = Date.now();
+    const params = new URLSearchParams(location.search);
+    const utm = Object.fromEntries(['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']
+      .filter(k => params.has(k)).map(k => [k, params.get(k)!.slice(0, 256)]));
+    let origin = '';
+    try { origin = new URL(document.referrer).origin; } catch { /* прямой заход */ }
+    const external = origin && origin !== location.origin ? origin : '';
+    let visit = { landing_page: location.pathname, referrer: external, utm };
+    try {
+      const prev = JSON.parse(sessionStorage.getItem(key) || 'null');
+      if (prev?.visit?.utm && now - prev.at < 1800000 && !external &&
+          (origin === location.origin || !Object.keys(utm).length)) visit = prev.visit;
+    } catch { /* хранилище недоступно */ }
+    try { sessionStorage.setItem(key, JSON.stringify({ at: now, visit })); } catch { /* форма работает без storage */ }
+    return visit;
+  }
+  const visit = visitContext();
+
+  function confirmed(res: Response, body: unknown) {
+    if (!res.ok || !body || typeof body !== 'object' || !('success' in body) ||
+        body.success !== true || !('lead_id' in body)) return false;
+    const id = body.lead_id;
+    return (typeof id === 'string' && id.trim().length > 0) ||
+      (typeof id === 'number' && Number.isSafeInteger(id) && id > 0);
+  }
   document.querySelectorAll<HTMLElement>('[data-contact]').forEach((root) => {
     const dialog = root.closest('dialog');
     dialog?.addEventListener('modal:open', () => {
@@ -508,6 +536,7 @@ const prefix = modal ? 'dialog-' : '';
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (submit.disabled) return;
       submitError.hidden = true;
 
       const invalid = fields.filter((el) => !el.value.trim() || (el.minLength > 0 && el.value.trim().length < el.minLength));
@@ -526,26 +555,23 @@ const prefix = modal ? 'dialog-' : '';
       submit.classList.add('is-loading');
       submit.disabled = true;
       const data = Object.fromEntries(new FormData(form));
-      const params = new URLSearchParams(location.search);
-      const utm = Object.fromEntries([...params].filter(([k]) => k.startsWith('utm_')));
 
       try {
         const res = await fetch('/api/leads', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({ ...data, utm }),
+          body: JSON.stringify({ ...data, ...visit, page: location.pathname }),
         });
-        // Локальная разработка без API: имитируем успех, чтобы проверить экран Success
-        const devMock = import.meta.env.DEV && res.status === 404;
-        if (!res.ok && !devMock) throw new Error(String(res.status));
-        showSuccess();
+        if (!confirmed(res, await res.json())) throw new Error('Unconfirmed lead');
       } catch {
         submitError.textContent = 'Не получилось отправить. Попробуйте ещё раз или напишите в Telegram @julierez.';
         submitError.hidden = false;
+        return;
       } finally {
         submit.classList.remove('is-loading');
         submit.disabled = false;
       }
+      showSuccess();
     });
 
     function showSuccess() {
@@ -553,8 +579,11 @@ const prefix = modal ? 'dialog-' : '';
       const success = root.querySelector<HTMLElement>('[data-contact-success]')!;
       success.hidden = false;
       success.querySelector<HTMLElement>('[data-success-title]')?.focus();
-      // цель Метрики — если счётчик подключён
-      (window as unknown as { ym?: (...a: unknown[]) => void }).ym?.(0, 'reachGoal', 'lead');
+      try {
+        (window as unknown as { ym?: (...a: unknown[]) => void }).ym?.(114972544, 'reachGoal', 'lead_success', {
+          page_path: location.pathname, form_id: dialog ? 'contact_modal' : 'contact_inline',
+        });
+      } catch { /* сбой аналитики не отменяет сохранение */ }
     }
   });
 </script>
