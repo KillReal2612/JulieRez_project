@@ -16,10 +16,15 @@ interface Props {
 const { shoot, id } = Astro.props;
 const titleId = `${id}-title`;
 const hasText = shoot.text.trim().length > 0;
-const n = shoot.images.length;
+const catalog = shoot.slug === 'product-sneakers';
+const comparison = catalog ? shoot.images.filter(im => im.label) : [];
+const gallery = catalog ? shoot.images.filter(im => !im.label) : shoot.images;
+const n = gallery.length;
+const emphasis = /(?:полностью обновить визуал товарного каталога|Весь процесс был на мне)/;
+const description = shoot.text.split(new RegExp('(' + emphasis.source + ')'));
 ---
 
-<Modal id={id} labelledby={titleId} class="shoots-modal">
+<Modal id={id} labelledby={titleId} class={catalog ? 'shoots-modal sneakers' : 'shoots-modal'}>
   <div class:list={['shoot-modal', { 'shoot-modal--text': hasText }]}>
     <header class="shoot-modal__head">
       <div class="shoot-modal__badge shoot-modal__badge--accent">
@@ -27,28 +32,41 @@ const n = shoot.images.length;
       </div>
       <p class="shoot-modal__badge t-body-l-bold">{shoot.category}</p>
     </header>
-    {hasText && <p class="shoot-modal__text t-body-l-regular">{shoot.text}</p>}
-    {shoot.backstage && (
-      <figure class="shoot-modal__backstage">
-        <Img src={shoot.backstage.src} alt={shoot.backstage.alt} sizes="(min-width: 600px) 220px, 42vw" widths={[320, 480, 640]} />
-        <figcaption class="t-body-l-regular">
-          <p>{shoot.backstage.caption}</p>
-          <p class="t-body-l-bold">{shoot.textAfter}</p>
-        </figcaption>
-      </figure>
-    )}
+    {catalog && shoot.backstage ? (
+      <div class="catalog">
+        <div class="catalog__info">
+          <p class="shoot-modal__text t-body-l-regular">
+            {description.map(part => emphasis.test(part) ? <strong>{part}</strong> : part)}
+          </p>
+          <figure class="catalog__backstage">
+            <div class="catalog__pair">
+              <Img src={shoot.backstage.src} alt={shoot.backstage.alt} sizes="210px" />
+              <Img src={shoot.backstage.src} alt="" decorative sizes="458px" />
+            </div>
+            <figcaption class="t-body-l-regular">{shoot.backstage.caption} {shoot.textAfter}</figcaption>
+          </figure>
+        </div>
+        <div class="catalog__comparison">
+          {comparison.map(im => (
+            <figure>
+              <Img src={im.src} alt={`Каталог ${im.label?.toLowerCase()} съёмки`} sizes="(min-width: 1024px) 335px, 50vw" />
+              <figcaption class="strip__tag glass-button t-body-s-bold">{im.label}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
+    ) : hasText && <p class="shoot-modal__text t-body-l-regular">{shoot.text}</p>}
     <div class="strip" data-carousel role="region" aria-roledescription="карусель" aria-label={`${shoot.title}: фото`}>
       <ul class="strip__track" role="list" tabindex="0" data-carousel-track>
         {
-          shoot.images.map((im, i) => (
+          gallery.map((im, i) => (
             <li class="strip__item" style={`--r:${im.ratio.toFixed(4)}`} aria-label={`${i + 1} из ${n}`}>
               <Img
                 src={im.src}
-                alt={im.alt ?? (im.label ? `${shoot.title}: каталог ${im.label.toLowerCase()} съёмки` : `${shoot.title}: фото ${i + 1} из ${n}`)}
+                alt={im.alt ?? `${shoot.title}: фото ${i + 1} из ${n}`}
                 sizes={`(min-width: 768px) ${Math.round((hasText ? 440 : 520) * im.ratio)}px, ${Math.round(420 * im.ratio)}px`}
                 class="strip__img"
               />
-              {im.label && <span class="strip__tag glass-button t-body-s-bold">{im.label}</span>}
             </li>
           ))
         }
@@ -93,24 +111,80 @@ const n = shoot.images.length;
   .shoot-modal__badge--accent { background: var(--accent-sage); }
   .shoot-modal__badge h2 { margin: 0; }
 
-  .shoot-modal__backstage {
+  :global(dialog.sneakers .modal__window) { background: var(--bg-page); }
+
+  .catalog {
+    --pad: clamp(16px, 1.65vw, 20px);
     display: grid;
-    grid-template-columns: min(40%, 220px) minmax(0, 1fr);
-    gap: clamp(16px, 3vw, 32px);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .catalog__info { display: grid; gap: 16px; }
+  .catalog__pair, .catalog__comparison {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: center;
   }
 
-  .shoot-modal__backstage :global(img) {
-    width: 100%;
-    height: auto;
-    border-radius: var(--radius-button);
+  .catalog__info > *, .catalog__comparison, .catalog + .strip {
+    padding: var(--pad, 16px);
+    background: var(--bg-surface);
+    border-radius: 20px;
+    overflow: hidden;
   }
 
-  .shoot-modal__backstage figcaption {
-    display: grid;
-    gap: 12px;
-    max-width: 29ch;
-    color: var(--text-primary);
+  .catalog__pair { gap: 10px; margin-bottom: 10px; }
+  .catalog__pair :global(picture) {
+    overflow: hidden;
+    border-radius: var(--radius-button);
+    aspect-ratio: 1;
+  }
+  .catalog :global(img) { width: 100%; }
+  .catalog__pair :global(picture:last-child img) {
+    transform-origin: left top;
+    transform: scale(2.18) translate(-40.3%, -3.1%);
+  }
+  .catalog__comparison { padding: 0; }
+  .catalog__comparison figure { position: relative; }
+  .catalog + .strip { --strip-h: clamp(270px, 85vw, 420px); min-width: 0; }
+
+  @media (min-width: 1024px) {
+    /* На ноутбуках оставляем в окне начало фотоленты. */
+    :global(dialog.shoots-modal.sneakers .modal__window) {
+      width: min(calc(100vw - 48px), clamp(980px, 142dvh, 1240px));
+      max-height: calc(100dvh - 28px);
+    }
+    :global(.sneakers) .shoot-modal { padding: 20px 28px 28px; gap: 14px; }
+    :global(.sneakers) .shoot-modal__badge { padding: 9px 20px; }
+    .catalog { --pad: 14px; grid-template-columns: 44fr 56fr; }
+    .catalog__info { grid-template-rows: 1fr auto; gap: 12px; }
+    .catalog__info .shoot-modal__text { align-content: center; }
+    .catalog__info .shoot-modal__text, .catalog__backstage figcaption {
+      font-size: clamp(16px, 2.1dvh, 18px);
+      line-height: 1.32;
+    }
+    .catalog__pair :global(picture) { aspect-ratio: 1.25; }
+    .catalog__pair :global(picture:first-child img) {
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 25%;
+    }
+    .catalog + .strip { padding: 14px; --strip-h: clamp(300px, 44dvh, 440px); }
+  }
+  @media (min-width: 1024px) and (max-height: 700px) {
+    .catalog__backstage {
+      display: grid;
+      grid-template-columns: 56% 1fr;
+      align-items: center;
+      gap: 12px;
+    }
+    .catalog__pair { margin-bottom: 0; }
+    .catalog__pair :global(picture) { aspect-ratio: 1; }
+  }
+
+  @media (min-width: 600px) and (max-width: 1023px) {
+    .catalog__info { grid-template-columns: 1fr 1fr; }
   }
 
   .shoot-modal__text {
@@ -188,7 +262,18 @@ const n = shoot.images.length;
     overscroll-behavior: contain;
   }
 
+  :global(dialog.shoots-modal.sneakers .modal__window) { overflow: hidden; }
+  :global(dialog.sneakers .modal__body) {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
   @media (max-width: 767px) {
+    .catalog__comparison .strip__tag {
+      inset: 6px auto auto 6px;
+      padding: 4px 10px;
+      font-size: 13px;
+    }
     .shoot-modal {
       --strip-h: 420px;
       gap: 20px;
@@ -226,6 +311,7 @@ const n = shoot.images.length;
   // лента внутри закрытой модалки не имеет размеров — при открытии пересчитываем стрелки и возвращаем к первому кадру
   document.querySelectorAll<HTMLDialogElement>('dialog.shoots-modal').forEach((dlg) => {
     dlg.addEventListener('modal:open', () => {
+      dlg.querySelector<HTMLElement>('.modal__body')?.scrollTo({ top: 0, behavior: 'instant' });
       dlg.querySelector<HTMLElement>('[data-carousel-track]')?.scrollTo({ left: 0, behavior: 'instant' as ScrollBehavior });
       window.dispatchEvent(new Event('resize'));
     });
