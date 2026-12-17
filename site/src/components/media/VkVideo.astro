@@ -152,8 +152,10 @@ const src = embed + (embed.includes('?') ? '&' : '?') + 'autoplay=1&js_api=1';
     iframe.loading = 'lazy';
     let loaded = false;
     iframe.addEventListener('load', () => (loaded = true));
-    cleanup.set(el, watchVK(iframe));
+    // watchVK читает метаданные из [data-vk] через closest — iframe должен быть уже в DOM.
+    // load у внешнего iframe наступает позже, подписка внутри watchVK его не пропустит.
     el.appendChild(iframe);
+    cleanup.set(el, watchVK(iframe));
     el.classList.add('is-playing');
     window.setTimeout(() => {
       if (loaded) return;
