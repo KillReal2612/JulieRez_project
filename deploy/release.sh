@@ -4,9 +4,10 @@
 #   deploy/release.sh           собрать и закоммитить в release
 #   deploy/release.sh --push    то же + git push origin release
 #
-# Релиз собирается из закоммиченного состояния: в site/, assets-optimized/, api/, deploy/ не должно быть правок.
+# Релиз собирается из закоммиченного состояния: в site/, assets-optimized/, admin/, api/, deploy/ не должно быть правок.
 # Содержимое ветки release:
 #   site/     ← site/dist (npm run build = astro check + astro build)
+#   admin/    ← admin/dist/admin/browser (ng build), поддомен admin.julierez.ru
 #   api/      ← api/ из HEAD + vendor/ без dev-зависимостей, без tests/
 #   deploy/   ← конфиги nginx / php-fpm / PostgreSQL и скрипты сервера
 #   RELEASE   ← коммит main и его заголовок
@@ -26,8 +27,9 @@ cd "$ROOT"
 
 command -v composer >/dev/null || die "нужен composer"
 command -v rsync >/dev/null || die "нужен rsync"
-[[ -z "$(git status --porcelain -- site assets-optimized api deploy)" ]] \
-  || die "в site/, assets-optimized/, api/ или deploy/ есть незакоммиченные изменения — сначала коммит"
+[[ -z "$(git status --porcelain -- site assets-optimized admin api deploy)" ]] \
+  || die "в site/, assets-optimized/, admin/, api/ или deploy/ есть незакоммиченные изменения — сначала коммит"
+[[ -d admin/node_modules ]] || die "в admin/ не установлены зависимости: (cd admin && npm ci)"
 
 SRC=$(git rev-parse HEAD)
 SRC_SHORT=$(git rev-parse --short HEAD)
@@ -46,12 +48,17 @@ echo "→ Сайт: npm run build"
 (cd site && npm run build)
 [[ -f site/dist/index.html && -f site/dist/404.html ]] || die "в site/dist нет index.html или 404.html"
 
+echo "→ Админка: ng build"
+(cd admin && npm run build)
+[[ -f admin/dist/admin/browser/index.html ]] || die "в admin/dist/admin/browser нет index.html"
+
 echo "→ API: composer install --no-dev"
 mkdir -p "$STAGE"
 git archive "$SRC" api deploy | tar -x -C "$STAGE"
 (cd "$STAGE/api" && composer install --no-dev --optimize-autoloader --no-interaction --no-progress --no-scripts)
 rm -rf "$STAGE/api/tests" "$STAGE/api/phpunit.dist.xml" "$STAGE/api/bin/phpunit"
 rsync -a site/dist/ "$STAGE/site/"
+rsync -a admin/dist/admin/browser/ "$STAGE/admin/"
 printf 'main %s\nsubject %s\n' "$SRC" "$SUBJECT" > "$STAGE/RELEASE"   # время сборки — в дате коммита
 
 echo "→ Ветка release"

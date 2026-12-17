@@ -5,7 +5,7 @@
 ```
 свой компьютер                          GitHub                    VPS Selectel
 deploy/release.sh --push  ───────────►  ветка release  ◄───────  deploy/server/deploy.sh
-  npm run build → site/                                            git reset --hard origin/release
+  npm run build → site/, ng build → admin/                         git reset --hard origin/release
   composer install --no-dev → api/vendor                           миграции, cache:clear
 ```
 
@@ -14,8 +14,8 @@ deploy/release.sh --push  ───────────►  ветка relea
 | `release.sh` | свой компьютер | сборка сайта и API → коммит в `release`, `--push` — отправка |
 | `server/deploy.sh` | сервер | выкладка свежего `release` или откат на коммит |
 | `server/backup.sh` | сервер, cron | ежедневный `pg_dump`, хранение 14 дней, копия в Object Storage |
-| `nginx/julierez.ru.conf` | `/etc/nginx/sites-available/` | сайт, редиректы SEO_SPEC §1.4, кэш, `/api/` → php-fpm |
-| `nginx/julierez-headers.conf`, `nginx/julierez-ssl.conf` | `/etc/nginx/snippets/` | HSTS и заголовки безопасности; сертификат |
+| `nginx/julierez.ru.conf` | `/etc/nginx/sites-available/` | сайт (редиректы SEO_SPEC §1.4, кэш, `/api/` → php-fpm) и `admin.julierez.ru` (SPA + `/api/admin/`) |
+| `nginx/julierez-headers.conf`, `nginx/julierez-admin-headers.conf`, `nginx/julierez-ssl.conf` | `/etc/nginx/snippets/` | заголовки сайта; заголовки админки (CSP, noindex, DENY); сертификат |
 | `php-fpm/julierez.conf` | `/etc/php/8.3/fpm/pool.d/` | пул `ondemand`, до 4 процессов |
 | `postgresql/julierez.conf` | `/etc/postgresql/16/main/conf.d/` | память под 2 ГБ RAM, UTC |
 
@@ -26,7 +26,7 @@ VDS на Ubuntu 24.04 LTS, 2 vCPU / 2 ГБ RAM / 40 ГБ NVMe (у Selectel — �
 Раскладка:
 
 ```
-/srv/julierez/app        клон ветки release (site/, api/, deploy/, RELEASE)
+/srv/julierez/app        клон ветки release (site/, admin/, api/, deploy/, RELEASE)
 /srv/julierez/shared     api.env.local — секреты API (600), вне git
 /srv/julierez/backups    дампы БД (700)
 ```
@@ -98,6 +98,7 @@ APP_SECRET=<openssl rand -hex 32>
 DATABASE_URL="postgresql://julierez:<пароль>@127.0.0.1:5432/julierez?serverVersion=16&charset=utf8"
 SITE_ORIGIN=https://julierez.ru
 ALLOWED_ORIGINS=https://julierez.ru
+ADMIN_ORIGINS=https://admin.julierez.ru
 CONSENT_VERSION=2026-12-09
 EOF
 chmod 600 /srv/julierez/shared/api.env.local
@@ -113,21 +114,24 @@ mv /etc/php/8.3/fpm/pool.d/www.conf /etc/php/8.3/fpm/pool.d/www.conf.disabled
 php-fpm8.3 -t && systemctl restart php8.3-fpm
 ```
 
-**7. Первая выкладка**
+**7. Первая выкладка и пользователь админки**
 
 ```bash
 sudo -u julierez /srv/julierez/app/deploy/server/deploy.sh
+sudo -u julierez php /srv/julierez/app/api/bin/console app:admin:set-password julia   # пароль ≥ 16 символов, вводится скрыто
 ```
 
-**8. HTTPS и nginx.** Сертификат выпускается, когда A-записи `julierez.ru` и `www.julierez.ru` указывают на сервер. Это и есть момент запуска, без согласования с Юлией не делать.
+Та же команда меняет пароль. Регистрации и восстановления пароля через веб нет.
+
+**8. HTTPS и nginx.** Сертификат выпускается, когда A-записи `julierez.ru`, `www.julierez.ru` и `admin.julierez.ru` указывают на сервер. Это и есть момент запуска, без согласования с Юлией не делать.
 
 ```bash
 # 8.1 выпуск: nginx освобождает порт 80 на минуту
 systemctl stop nginx
-certbot certonly --standalone -d julierez.ru -d www.julierez.ru -m <почта> --agree-tos -n
+certbot certonly --standalone --cert-name julierez.ru -d julierez.ru -d www.julierez.ru -d admin.julierez.ru -m <почта> --agree-tos -n
 # 8.2 конфиги
 install -d /var/www/letsencrypt
-cp /srv/julierez/app/deploy/nginx/julierez-headers.conf /srv/julierez/app/deploy/nginx/julierez-ssl.conf /etc/nginx/snippets/
+cp /srv/julierez/app/deploy/nginx/julierez-{headers,admin-headers,ssl}.conf /etc/nginx/snippets/
 cp /srv/julierez/app/deploy/nginx/julierez.ru.conf /etc/nginx/sites-available/
 ln -s /etc/nginx/sites-available/julierez.ru.conf /etc/nginx/sites-enabled/
 rm /etc/nginx/sites-enabled/default
@@ -191,14 +195,17 @@ curl -sI https://julierez.ru/practice       # 301 → /approach#practice
 curl -sI https://julierez.ru/no-such-page   # 404, страница с котятами
 curl -sI https://julierez.ru/_astro/<файл>  # Cache-Control: immutable
 curl -s -X POST https://julierez.ru/api/leads -H 'Content-Type: application/json' -d '{"name":'   # 400 invalid_json
+curl -sI https://julierez.ru/api/admin/me        # 404: API админки только на поддомене
+curl -sI https://admin.julierez.ru/leads         # 200, Content-Security-Policy, X-Robots-Tag: noindex
+curl -s https://admin.julierez.ru/api/admin/me   # 401 unauthorized
 ```
 
 Заявку через форму на боевом сайте отправлять только по согласованию: она попадёт в базу как настоящая.
 
 ## Ветка release
 
-- Админки пока нет; когда появится `admin/`, `release.sh` добавит её `dist/` так же, как сайт (поддомен `admin.julierez.ru` — отдельный блок `server`).
-- Ветка orphan, без общей истории с `main`. В ней только `site/`, `api/` (с `vendor/`, без `tests/`), `deploy/` и `RELEASE` (коммит `main`). Исходных картинок, `docs/` и `tools/` там нет.
+- `admin/` — сборка Angular для `admin.julierez.ru`. Её API (`/api/admin/`) отвечает только на поддомене, на основном домене — 404.
+- Ветка orphan, без общей истории с `main`. В ней только `site/`, `admin/`, `api/` (с `vendor/`, без `tests/`), `deploy/` и `RELEASE` (коммит `main`). Исходных картинок, `docs/` и `tools/` там нет.
 - Коммит создаётся, только если файлы изменились. Неизменённые картинки git хранит один раз, поэтому ветка растёт только на изменённые файлы.
 - Если ветка разрослась, её можно пересоздать с одним коммитом и отправить с `--force`. На сервере после этого выполнить `git fetch && git reset --hard origin/release`.
 - Секретов в ветке нет. `api/.env` на сервере копируется из `.env.example`, боевые значения задаёт `shared/api.env.local`.
