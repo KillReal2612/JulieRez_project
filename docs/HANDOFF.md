@@ -131,7 +131,7 @@
 5. Изображения: этап А сжатия до вёрстки страниц, этап Б — `astro:assets` (`SEO_SPEC.md` §6.6).
 6. Интерактив по `UI_SPEC.md`, SEO/разметка по `SEO_SPEC.md`, политика по `PRIVACY_POLICY.md`.
 7. `api/` (Symfony): приём заявок, БД, уведомления. `admin/` (Angular): вход + список заявок (этап 1).
-8. `deploy/`: Docker Compose, nginx, деплой на Selectel (раздел 11.4).
+8. `deploy/`: nginx, php-fpm, PostgreSQL, скрипты выкладки на Selectel (раздел 11.4).
 9. Проверки: Lighthouse/CWV, доступность (фокус, `aria-*`, reduced-motion), встраивание VK на домене, отправка формы end-to-end (сайт → API → БД → уведомление → админка).
 
 ## 10a. Состояние вёрстки (2026-12-09)
@@ -146,9 +146,9 @@
 |---|---|---|
 | Сайт | **Astro 7** (Node.js 26 LTS только для сборки, `.node-version`), сборка **локально** → статические файлы; токены — `site/README.md` | все страницы портфолио; JS только в интерактивных блоках (карусели, сторис, Мэтч, форма, шапка) |
 | API | **PHP 8.3 + Symfony** (Doctrine ORM, Validator, Messenger/Notifier, RateLimiter) | приём заявок с формы, API для админки, отправка уведомлений |
-| База данных | **PostgreSQL** (в Docker на VPS или Managed PostgreSQL Selectel) | заявки, журнал согласий; позже — контент (ролики, посты, кейсы) |
+| База данных | **PostgreSQL 16** на том же VPS (пакет Ubuntu, без Docker) | заявки, журнал согласий; позже — контент (ролики, посты, кейсы) |
 | Админка | **Angular** (SPA, сборка локально), UI-кит — **Angular Material** (решено 2026-12-09) | вход автора, работа с заявками; позже — редактирование контента |
-| Сервер | **Selectel VPS**, Docker Compose: `nginx` + `php-fpm` (Symfony) + `postgres` | nginx отдаёт сайт и админку, проксирует `/api` в php-fpm |
+| Сервер | **Selectel VPS** (Ubuntu 24.04, 2 vCPU / 2 ГБ, решение 2026-12-17 — без Docker): `nginx` + `php8.3-fpm` (Symfony) + `postgresql`, всё из apt | nginx отдаёт сайт и админку, проксирует `/api` в php-fpm |
 
 Адреса: сайт — `https://julierez.ru`, API — `https://julierez.ru/api/…` (тот же домен, без CORS), админка — `https://admin.julierez.ru` (закрыта от индексации: `noindex`, `robots.txt` Disallow, доступ только после входа).
 
@@ -158,7 +158,7 @@
 /site      Astro — сайт портфолио (src/, public/, content/ ← JSON из assets/)
 /admin     Angular — админка
 /api       Symfony — бэкенд (src/, migrations/, config/)
-/deploy    docker-compose.yml, nginx/*.conf, php/Dockerfile, .env.example, deploy.sh
+/deploy    release.sh, server/{deploy,backup}.sh, nginx/*.conf, php-fpm/, postgresql/ (README — установка сервера)
 /docs      HANDOFF.md, UI_SPEC.md, SEO_SPEC.md, PRIVACY_POLICY.md (+ PROGRESS.md как история; history/ — ранние ТЗ и карта проекта; screenshots/)
 /assets    исходники картинок и данные (не меняются)
 /assets-optimized  этап А сжатия (SEO_SPEC §6.6): та же структура и имена, источник для сборки сайта
@@ -180,10 +180,26 @@
 
 ### 11.4. Деплой на Selectel
 
-Сборка сайта и админки — локально. **Выбран способ А — `git pull` (решение автора 2026-12-09).** Способ Б оставлен как запасной.
+Сборка сайта, админки и `vendor/` API — только локально. **Способ — `git pull` готовой ветки `release` (решение автора 2026-12-09). Docker не используется (решение 2026-12-17):** на VPS с 2 ГБ RAM он добавляет ~150 МБ памяти и 1,5–2 ГБ образов, ничего не давая этому стеку.
 
-**А. `git pull` (проще).** Локально: `npm run build` в `site/` и `admin/` → готовые `dist/` коммитятся только в orphan-ветку `release` (скрипт `deploy/release.sh`: через `git worktree` собирает снимок `site/dist` + `admin/dist` + `api/` + `deploy/` и коммитит его в `release` с сообщением «release: <hash main>»). На сервере: репозиторий склонирован, `git pull origin release` → nginx сразу отдаёт новые файлы; для API — `composer install --no-dev`, `php bin/console doctrine:migrations:migrate`, `cache:clear` (скрипт `deploy.sh` на сервере).
+Локально `deploy/release.sh --push`:
+- `npm run build` в `site/`;
+- `composer install --no-dev -o` для `api/` из HEAD во временном каталоге;
+- коммит снимка `site/` + `api/` (с `vendor/`, без `tests/`) + `deploy/` + `RELEASE` в orphan-ветку `release` с сообщением «release: <hash main> <заголовок>».
 
-**Б. Docker-образы.** Локально: `docker build` образов `site` (nginx + статика), `admin`, `api` → `docker push` в Selectel Container Registry. На сервере: `docker compose pull && docker compose up -d` + миграции. Откат — предыдущий тег образа.
+Релиз собирается только из закоммиченного состояния `site/`, `assets-optimized/`, `api/` и `deploy/`. Если файлы не изменились, коммит не создаётся.
 
-Общее: HTTPS (Let's Encrypt через certbot или Caddy/Traefik), бэкап PostgreSQL ежедневно (`pg_dump` в Selectel Object Storage), логи контейнеров с ротацией, мониторинг доступности.
+На сервере `deploy/server/deploy.sh`:
+- `git fetch` + `reset --hard origin/release`;
+- подключение `shared/api.env.local`;
+- `doctrine:migrations:migrate`, `cache:clear`.
+
+nginx сразу отдаёт новые файлы. Откат — `deploy.sh <коммит release>`, схема БД не откатывается, поэтому миграции только добавляющие.
+
+Конфиги nginx (редиректы SEO_SPEC §1.4, кэш `_astro/` immutable, HSTS), пул php-fpm (`ondemand`) и настройки PostgreSQL лежат в `deploy/`. На сервер они копируются вручную. Пошаговая установка — `deploy/README.md`.
+
+Общее:
+- HTTPS через Let's Encrypt (certbot, продление по webroot);
+- ежедневный `pg_dump` с хранением 14 дней, копия в Selectel Object Storage через rclone;
+- журналы nginx и php-fpm с ротацией logrotate из пакетов Ubuntu;
+- мониторинг доступности — открытый вопрос.

@@ -1,4 +1,204 @@
-# deploy
+# deploy — выкладка на Selectel без Docker
 
-Docker Compose (`nginx` + `php-fpm` + `postgres`), конфиги nginx, Dockerfile для php-fpm, `.env.example`,
-`release.sh` (сборка → ветка `release`) и `deploy.sh` (на сервере). Способ деплоя — `docs/HANDOFF.md` §11.4.
+Схема (`docs/HANDOFF.md` §11.4): всё собирается **на своём компьютере** и коммитится в orphan-ветку `release`. Сервер забирает её через `git fetch` + `git reset --hard`. На сервере ничего не собирается: нет Node и Composer.
+
+```
+свой компьютер                          GitHub                    VPS Selectel
+deploy/release.sh --push  ───────────►  ветка release  ◄───────  deploy/server/deploy.sh
+  npm run build → site/                                            git reset --hard origin/release
+  composer install --no-dev → api/vendor                           миграции, cache:clear
+```
+
+| Файл | Где работает | Назначение |
+|---|---|---|
+| `release.sh` | свой компьютер | сборка сайта и API → коммит в `release`, `--push` — отправка |
+| `server/deploy.sh` | сервер | выкладка свежего `release` или откат на коммит |
+| `server/backup.sh` | сервер, cron | ежедневный `pg_dump`, хранение 14 дней, копия в Object Storage |
+| `nginx/julierez.ru.conf` | `/etc/nginx/sites-available/` | сайт, редиректы SEO_SPEC §1.4, кэш, `/api/` → php-fpm |
+| `nginx/julierez-headers.conf`, `nginx/julierez-ssl.conf` | `/etc/nginx/snippets/` | HSTS и заголовки безопасности; сертификат |
+| `php-fpm/julierez.conf` | `/etc/php/8.3/fpm/pool.d/` | пул `ondemand`, до 4 процессов |
+| `postgresql/julierez.conf` | `/etc/postgresql/16/main/conf.d/` | память под 2 ГБ RAM, UTC |
+
+## Сервер
+
+VDS на Ubuntu 24.04 LTS, 2 vCPU / 2 ГБ RAM / 40 ГБ NVMe (у Selectel — около 400 ₽/мес, цену проверить при покупке). Стек занимает около 500 МБ RAM. Docker не используется.
+
+Раскладка:
+
+```
+/srv/julierez/app        клон ветки release (site/, api/, deploy/, RELEASE)
+/srv/julierez/shared     api.env.local — секреты API (600), вне git
+/srv/julierez/backups    дампы БД (700)
+```
+
+## Первая установка
+
+Команды от `root` или через `sudo`. `<...>` — подставить своё.
+
+**1. Система и пакеты**
+
+```bash
+apt update && apt full-upgrade -y
+apt install -y nginx postgresql php8.3-fpm php8.3-cli php8.3-pgsql php8.3-intl php8.3-mbstring php8.3-xml \
+               certbot git rsync ufw unattended-upgrades rclone
+# swap 1 ГБ — страховка от OOM
+fallocate -l 1G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+echo '/swapfile none swap sw 0 0' >> /etc/fstab
+ufw allow OpenSSH && ufw allow 'Nginx Full' && ufw --force enable
+```
+
+SSH: вход только по ключу (`PasswordAuthentication no` в `/etc/ssh/sshd_config.d/`).
+
+**2. Пользователь и каталоги**
+
+```bash
+useradd --system --create-home --home-dir /srv/julierez --shell /bin/bash julierez
+chmod 755 /srv/julierez                        # nginx читает /srv/julierez/app/site
+install -d -o julierez -g julierez -m 700 /srv/julierez/shared /srv/julierez/backups
+# ключ для своего входа: в /srv/julierez/.ssh/authorized_keys
+```
+
+**3. Доступ к GitHub (только чтение)**
+
+```bash
+sudo -u julierez ssh-keygen -t ed25519 -N '' -f /srv/julierez/.ssh/github_deploy
+cat /srv/julierez/.ssh/github_deploy.pub
+```
+
+Добавить ключ в GitHub: репозиторий → Settings → Deploy keys, **без** Allow write access. Затем:
+
+```bash
+sudo -u julierez tee /srv/julierez/.ssh/config >/dev/null <<'EOF'
+Host github.com
+  IdentityFile ~/.ssh/github_deploy
+  IdentitiesOnly yes
+EOF
+sudo -u julierez git clone --single-branch -b release git@github.com:KillReal2612/JulieRez_project.git /srv/julierez/app
+```
+
+Ветка `release` должна уже существовать: перед этим шагом один раз выполнить `deploy/release.sh --push` на своём компьютере.
+
+**4. PostgreSQL**
+
+```bash
+cp /srv/julierez/app/deploy/postgresql/julierez.conf /etc/postgresql/16/main/conf.d/
+systemctl restart postgresql
+sudo -u postgres createuser julierez --pwprompt     # пароль → DATABASE_URL ниже
+sudo -u postgres createdb -O julierez julierez
+```
+
+Сайт подключается по паролю через `127.0.0.1`. `backup.sh` заходит через сокет без пароля (peer: системный пользователь `julierez` = роль `julierez`).
+
+**5. Секреты API**
+
+```bash
+sudo -u julierez tee /srv/julierez/shared/api.env.local >/dev/null <<'EOF'
+APP_ENV=prod
+APP_SECRET=<openssl rand -hex 32>
+DATABASE_URL="postgresql://julierez:<пароль>@127.0.0.1:5432/julierez?serverVersion=16&charset=utf8"
+SITE_ORIGIN=https://julierez.ru
+ALLOWED_ORIGINS=https://julierez.ru
+CONSENT_VERSION=2026-12-09
+EOF
+chmod 600 /srv/julierez/shared/api.env.local
+```
+
+Все переменные описаны в `api/.env.example`. `CONSENT_VERSION` меняется вместе с датой редакции политики (`api/README.md`).
+
+**6. php-fpm**
+
+```bash
+cp /srv/julierez/app/deploy/php-fpm/julierez.conf /etc/php/8.3/fpm/pool.d/
+mv /etc/php/8.3/fpm/pool.d/www.conf /etc/php/8.3/fpm/pool.d/www.conf.disabled
+php-fpm8.3 -t && systemctl restart php8.3-fpm
+```
+
+**7. Первая выкладка**
+
+```bash
+sudo -u julierez /srv/julierez/app/deploy/server/deploy.sh
+```
+
+**8. HTTPS и nginx.** Сертификат выпускается, когда A-записи `julierez.ru` и `www.julierez.ru` указывают на сервер. Это и есть момент запуска, без согласования с Юлией не делать.
+
+```bash
+# 8.1 выпуск: nginx освобождает порт 80 на минуту
+systemctl stop nginx
+certbot certonly --standalone -d julierez.ru -d www.julierez.ru -m <почта> --agree-tos -n
+# 8.2 конфиги
+install -d /var/www/letsencrypt
+cp /srv/julierez/app/deploy/nginx/julierez-headers.conf /srv/julierez/app/deploy/nginx/julierez-ssl.conf /etc/nginx/snippets/
+cp /srv/julierez/app/deploy/nginx/julierez.ru.conf /etc/nginx/sites-available/
+ln -s /etc/nginx/sites-available/julierez.ru.conf /etc/nginx/sites-enabled/
+rm /etc/nginx/sites-enabled/default
+nginx -t && systemctl start nginx
+# 8.3 продление без остановки nginx + перезагрузка после продления
+certbot reconfigure --cert-name julierez.ru --webroot --webroot-path /var/www/letsencrypt
+printf '#!/bin/sh\nsystemctl reload nginx\n' > /etc/letsencrypt/renewal-hooks/deploy/reload-nginx
+chmod +x /etc/letsencrypt/renewal-hooks/deploy/reload-nginx
+certbot renew --dry-run
+```
+
+Если до запуска нужен тестовый стенд, понадобится отдельный поддомен со своим блоком `server`, Basic Auth и `X-Robots-Tag: noindex` (SEO_SPEC §5.1). Добавим его, когда понадобится.
+
+**9. Бэкапы**
+
+```bash
+sudo -u julierez crontab -e
+# RCLONE_REMOTE=selectel:julierez-backups      ← после `rclone config` (S3 Selectel); без него дампы только локальные
+# 30 3 * * * /srv/julierez/app/deploy/server/backup.sh >> /srv/julierez/backups/backup.log 2>&1
+```
+
+В дампах есть персональные данные. Хранить их не дольше 14 дней (`BACKUP_KEEP_DAYS`) и только в российском хранилище. Восстановление: `pg_restore --clean --no-owner -d julierez <файл.dump>`.
+
+## Выкладка
+
+На своём компьютере, из закоммиченного состояния:
+
+```bash
+deploy/release.sh --push
+```
+
+На сервере:
+
+```bash
+ssh julierez@<сервер> /srv/julierez/app/deploy/server/deploy.sh
+```
+
+`deploy.sh` делает `git fetch` и `reset --hard origin/release`, подключает `api.env.local`, применяет миграции и `cache:clear`. Если изменились конфиги в `deploy/nginx`, `deploy/php-fpm` или `deploy/postgresql`, скрипт напишет об этом. Их нужно скопировать вручную (см. «Конфиги»).
+
+**Откат:** `deploy.sh <коммит ветки release>` (список — `git log --oneline origin/release`). Код и сайт вернутся, схема БД — нет. Поэтому миграции пишем только добавляющими: новые таблицы и nullable-колонки, без удаления и переименования в том же релизе.
+
+## Конфиги
+
+Конфиги в `/etc` — копии, а не симлинки. Их читают nginx, php-fpm и PostgreSQL от root, поэтому файлы не должны быть доступны на запись пользователю `julierez`. После изменения в `deploy/`:
+
+```bash
+cp /srv/julierez/app/deploy/nginx/julierez.ru.conf /etc/nginx/sites-available/   # и snippets/*
+nginx -t && systemctl reload nginx
+cp /srv/julierez/app/deploy/php-fpm/julierez.conf /etc/php/8.3/fpm/pool.d/ && php-fpm8.3 -t && systemctl reload php8.3-fpm
+cp /srv/julierez/app/deploy/postgresql/julierez.conf /etc/postgresql/16/main/conf.d/ && systemctl restart postgresql
+```
+
+## Проверка после запуска (SEO_SPEC §7.2)
+
+```bash
+curl -sI http://julierez.ru/services        # 301 → https://julierez.ru/services
+curl -sI https://www.julierez.ru/           # 301 → https://julierez.ru/
+curl -sI https://julierez.ru/services/      # 301 → /services
+curl -sI https://julierez.ru/services.html  # 301 → /services
+curl -sI https://julierez.ru/practice       # 301 → /approach#practice
+curl -sI https://julierez.ru/no-such-page   # 404, страница с котятами
+curl -sI https://julierez.ru/_astro/<файл>  # Cache-Control: immutable
+curl -s -X POST https://julierez.ru/api/leads -H 'Content-Type: application/json' -d '{"name":'   # 400 invalid_json
+```
+
+Заявку через форму на боевом сайте отправлять только по согласованию: она попадёт в базу как настоящая.
+
+## Ветка release
+
+- Админки пока нет; когда появится `admin/`, `release.sh` добавит её `dist/` так же, как сайт (поддомен `admin.julierez.ru` — отдельный блок `server`).
+- Ветка orphan, без общей истории с `main`. В ней только `site/`, `api/` (с `vendor/`, без `tests/`), `deploy/` и `RELEASE` (коммит `main`). Исходных картинок, `docs/` и `tools/` там нет.
+- Коммит создаётся, только если файлы изменились. Неизменённые картинки git хранит один раз, поэтому ветка растёт только на изменённые файлы.
+- Если ветка разрослась, её можно пересоздать с одним коммитом и отправить с `--force`. На сервере после этого выполнить `git fetch && git reset --hard origin/release`.
+- Секретов в ветке нет. `api/.env` на сервере копируется из `.env.example`, боевые значения задаёт `shared/api.env.local`.
