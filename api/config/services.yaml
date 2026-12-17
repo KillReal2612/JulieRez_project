@@ -4,6 +4,7 @@ parameters:
     app.site_origin: '%env(SITE_ORIGIN)%'
     app.allowed_origins: '%env(csv:ALLOWED_ORIGINS)%'
     app.consent_version: '%env(CONSENT_VERSION)%'
+    app.admin_origins: '%env(csv:ADMIN_ORIGINS)%'
 
 services:
     _defaults:
@@ -13,6 +14,7 @@ services:
             string $siteOrigin: '%app.site_origin%'
             array $allowedOrigins: '%app.allowed_origins%'
             string $consentVersion: '%app.consent_version%'
+            array $adminOrigins: '%app.admin_origins%'
 
     App\:
         resource: '../src/'

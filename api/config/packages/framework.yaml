@@ -1,9 +1,22 @@
 # see https://symfony.com/doc/current/reference/configuration/framework.html
 framework:
     secret: '%env(APP_SECRET)%'
-    # API без состояния: сессии и cookies не нужны.
-    session: false
     http_method_override: false
+    # Сессия нужна только админке: стартует лениво при входе, cookie живёт на /api/admin.
+    # POST /api/leads сессию не трогает и cookie не получает.
+    session:
+        name: jr_admin
+        handler_id: session.handler.native_file
+        save_path: '%kernel.project_dir%/var/sessions/%kernel.environment%'
+        cookie_path: /api/admin
+        cookie_secure: auto
+        cookie_httponly: true
+        cookie_samesite: strict
+        cookie_lifetime: 0
+        # Простой и предельный срок проверяет App\Admin\Security\AdminSessionGuard; здесь — уборка файлов
+        gc_maxlifetime: 43200
+        gc_probability: 1
+        gc_divisor: 100
 
 when@test:
     framework:

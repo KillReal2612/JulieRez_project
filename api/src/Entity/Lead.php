@@ -9,7 +9,8 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * Заявка с формы. Запись создаёт App\Lead\LeadWriter одним SQL-запросом
- * (ON CONFLICT по Idempotency-Key); маппинг нужен для миграций и будущей админки.
+ * (ON CONFLICT по Idempotency-Key); админка читает и меняет её через App\Admin\LeadAdminQuery (DBAL).
+ * Маппинг нужен для миграций.
  * Контекст обращения и атрибуция — недоверенные метаданные, все nullable.
  */
 #[ORM\Entity]
@@ -19,6 +20,9 @@ use Doctrine\ORM\Mapping as ORM;
 class Lead
 {
     public const STATUS_NEW = 'new';
+    public const STATUS_IN_PROGRESS = 'in_progress';
+    public const STATUS_CLOSED = 'closed';
+    public const STATUSES = [self::STATUS_NEW, self::STATUS_IN_PROGRESS, self::STATUS_CLOSED];
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -111,6 +115,14 @@ class Lead
     /** sha256 содержательных полей (имя, контакт, сообщение) для сверки повторов. */
     #[ORM\Column(length: 64)]
     private string $requestHash;
+
+    /** Заметка автора в админке. */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $note = null;
+
+    /** Последнее изменение статуса или заметки в админке. */
+    #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $updatedAt = null;
 
     public function getId(): ?string
     {

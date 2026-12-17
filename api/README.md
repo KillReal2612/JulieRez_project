@@ -5,7 +5,7 @@ PHP 8.3 + Symfony: `POST /api/leads`, `consent_log`, уведомления бе
 
 ## Состояние (2026-12-17)
 
-Готово: Symfony 7.4 LTS (PHP ≥ 8.3, Doctrine ORM 3 / DBAL 4), PostgreSQL ≥ 16, таблицы `lead` и `consent_log`, `POST /api/leads` с валидацией, honeypot, лимитом по IP, проверкой Origin и идемпотентностью. 15 функциональных тестов на настоящем PostgreSQL. Пока нет: уведомлений (outbox), удаления по сроку хранения, API админки.
+Готово: Symfony 7.4 LTS (PHP ≥ 8.3, Doctrine ORM 3 / DBAL 4), PostgreSQL ≥ 16, таблицы `lead`, `consent_log` и `admin_user`. `POST /api/leads` — с валидацией, honeypot, лимитом по IP, проверкой Origin и идемпотентностью. API админки — вход, список заявок, карточка, статус и заметка. 28 тестов на настоящем PostgreSQL. Пока нет: уведомлений (outbox), удаления по сроку хранения.
 
 | Файл | Назначение |
 |---|---|
@@ -13,7 +13,8 @@ PHP 8.3 + Symfony: `POST /api/leads`, `consent_log`, уведомления бе
 | `src/Lead/LeadRequestParser.php` | Поля формы — строго (422), метаданные — в null при неизвестном значении |
 | `src/Lead/LeadDictionary.php` | Закрытые наборы `form_id`, `cta_source`, `cta_text`, `service_id` из `docs/ANALYTICS_MAP.md` |
 | `src/Lead/LeadWriter.php` | `INSERT … ON CONFLICT (idempotency_key) DO NOTHING RETURNING id` + `consent_log` в одной транзакции |
-| `src/Entity/*` | Маппинг для миграций и будущей админки |
+| `src/Admin/*` | API админки: вход (firewall `admin`), сроки сессии и Origin, заявки через DBAL, команда `app:admin:set-password` |
+| `src/Entity/*` | Маппинг для миграций; `AdminUser` — пользователь админки (Symfony Security) |
 | `migrations/` | Схема; `doctrine:schema:validate` должен быть зелёным |
 
 ### Локальный запуск
@@ -45,6 +46,21 @@ php -S 127.0.0.1:8000 -t public   # POST http://127.0.0.1:8000/api/leads
 | 5xx | `server_error` | Сбой БД и пр.; подробности в ответ не попадают |
 
 Все ошибки — `{"success":false,"error":…}` без `lead_id`, фронт показывает «Не получилось отправить». Номера заявок могут идти с пропусками: отклонённые повторы расходуют значения последовательности.
+
+## Админка: /api/admin/
+
+Работает только на `admin.julierez.ru`, на основном домене nginx отвечает 404. Сессия хранится в cookie `jr_admin` (`HttpOnly`, `Secure`, `SameSite=Strict`, путь `/api/admin`). Изменяющие запросы с чужим Origin получают 403 (`ADMIN_ORIGINS`). Сессия заканчивается после 30 минут без действий и через 12 часов после входа. Пароль хранится как argon2id, длина не меньше 16 символов. Пользователей создаёт только команда `php bin/console app:admin:set-password <логин>`.
+
+| Запрос | Ответ |
+|---|---|
+| `POST /api/admin/login` `{"login","password"}` | 200 `{"login"}` + cookie; 401 `invalid_credentials` (одинаково для неверного логина и пароля); 429 `too_many_attempts` + `retry_after_minutes` после 5 неудач за 15 минут |
+| `POST /api/admin/logout` | 204, сессия уничтожена |
+| `GET /api/admin/me` | 200 `{"login"}` или 401 `unauthorized` |
+| `GET /api/admin/leads?status=new,in_progress&q=…&page=1` | `{"items","total","page","per_page":50,"counts":{"new","in_progress","closed"}}`; поиск по имени, контакту, сообщению и заметке, сортировка от новых |
+| `GET /api/admin/leads/{id}` | карточка: поля формы, `form` (контекст кнопки), `attribution` (UTM, ClientID), `consent` (журнал согласия); 404 |
+| `PATCH /api/admin/leads/{id}` `{"status"?, "note"?}` | обновлённая карточка; 422 `validation_failed` (`status` ∉ new/in_progress/closed, заметка длиннее 5000 символов); 404 |
+
+Без входа любой запрос получает 401 `unauthorized`. Даты отдаются в UTC (ISO 8601), админка показывает их в часовом поясе браузера.
 
 ## Контракт POST /api/leads
 
