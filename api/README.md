@@ -3,6 +3,49 @@
 PHP 8.3 + Symfony: `POST /api/leads`, `consent_log`, уведомления без персональных данных, API админки.
 Архитектура — `docs/HANDOFF.md` §11.3, поля и валидация формы — `docs/SEO_SPEC.md` §8.
 
+## Состояние (2026-12-17)
+
+Готово: Symfony 7.4 LTS (PHP ≥ 8.3, Doctrine ORM 3 / DBAL 4), PostgreSQL ≥ 16, таблицы `lead` и `consent_log`, `POST /api/leads` с валидацией, honeypot, лимитом по IP, проверкой Origin и идемпотентностью. 15 функциональных тестов на настоящем PostgreSQL. Пока нет: уведомлений (outbox), удаления по сроку хранения, API админки.
+
+| Файл | Назначение |
+|---|---|
+| `src/Controller/LeadController.php` | Порядок: Origin → разбор → повтор по ключу → лимит → транзакция |
+| `src/Lead/LeadRequestParser.php` | Поля формы — строго (422), метаданные — в null при неизвестном значении |
+| `src/Lead/LeadDictionary.php` | Закрытые наборы `form_id`, `cta_source`, `cta_text`, `service_id` из `docs/ANALYTICS_MAP.md` |
+| `src/Lead/LeadWriter.php` | `INSERT … ON CONFLICT (idempotency_key) DO NOTHING RETURNING id` + `consent_log` в одной транзакции |
+| `src/Entity/*` | Маппинг для миграций и будущей админки |
+| `migrations/` | Схема; `doctrine:schema:validate` должен быть зелёным |
+
+### Локальный запуск
+
+```bash
+cd api
+cp .env.example .env              # dev-значения; секреты — только в .env.local
+composer install
+# PostgreSQL: роль julierez/julierez_dev, базы julierez и julierez_test
+php bin/console doctrine:migrations:migrate -n
+APP_ENV=test php bin/console doctrine:migrations:migrate -n
+php bin/phpunit
+php -S 127.0.0.1:8000 -t public   # POST http://127.0.0.1:8000/api/leads
+```
+
+На сервере: `APP_ENV=prod`, `APP_SECRET`, `DATABASE_URL`, `SITE_ORIGIN`, `ALLOWED_ORIGINS`, `CONSENT_VERSION` в `/srv/julierez/shared/api.env.local` (вне git, подключается как `.env.local`). `vendor/` собирается локально `deploy/release.sh` и приезжает в ветке `release`; миграции и `cache:clear` выполняет `deploy/server/deploy.sh`. nginx передаёт `/api/` в php-fpm на `public/index.php` — [`deploy/README.md`](../deploy/README.md). IP для `consent_log` и лимита берётся из `REMOTE_ADDR`: если перед nginx появится балансировщик, настроить `trusted_proxies`. `CONSENT_VERSION` менять вместе с датой редакции в `site/src/components/privacy/PolicyDocument.astro`.
+
+### Ответы
+
+| Код | Тело | Когда |
+|---|---|---|
+| 201 | `{"success":true,"lead_id":N}` | Заявка и согласие зафиксированы; повтор того же ключа с тем же содержанием — тот же `lead_id` |
+| 400 | `invalid_json`, `invalid_idempotency_key` | Битый JSON или ключ не UUID |
+| 403 | `forbidden_origin` | Заголовок Origin не из `ALLOWED_ORIGINS` (запрос без Origin пропускается) |
+| 409 | `idempotency_conflict` | Тот же ключ, другие имя/контакт/сообщение |
+| 413 / 415 | `payload_too_large` / `unsupported_media_type` | Тело > 64 КБ; не JSON и не form-data |
+| 422 | `validation_failed` + `fields` (`name`, `contact`, `message`, `consent`, `page`), либо `rejected` | Ошибки полей; заполнена ловушка `company` |
+| 429 | `rate_limited` + `Retry-After` | Больше 5 новых заявок с IP за 10 минут |
+| 5xx | `server_error` | Сбой БД и пр.; подробности в ответ не попадают |
+
+Все ошибки — `{"success":false,"error":…}` без `lead_id`, фронт показывает «Не получилось отправить». Номера заявок могут идти с пропусками: отклонённые повторы расходуют значения последовательности.
+
 ## Контракт POST /api/leads
 
 Обе формы отправляют JSON с полями `name`, `contact`, `message`, `consent` («yes»), `company` (ловушка для ботов), `page` (путь страницы отправки), `landing_page` (путь первой страницы визита), `referrer` (внешний origin или пустая строка) и `utm` (объект с необязательными `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term` до 256 символов каждый).

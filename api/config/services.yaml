@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
+
+parameters:
+    app.site_origin: '%env(SITE_ORIGIN)%'
+    app.allowed_origins: '%env(csv:ALLOWED_ORIGINS)%'
+    app.consent_version: '%env(CONSENT_VERSION)%'
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+        bind:
+            string $siteOrigin: '%app.site_origin%'
+            array $allowedOrigins: '%app.allowed_origins%'
+            string $consentVersion: '%app.consent_version%'
+
+    App\:
+        resource: '../src/'
+        exclude:
+            - '../src/Entity/'
+            - '../src/Kernel.php'

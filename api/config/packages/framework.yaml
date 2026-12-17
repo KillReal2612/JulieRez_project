@@ -1,0 +1,10 @@
+# see https://symfony.com/doc/current/reference/configuration/framework.html
+framework:
+    secret: '%env(APP_SECRET)%'
+    # API без состояния: сессии и cookies не нужны.
+    session: false
+    http_method_override: false
+
+when@test:
+    framework:
+        test: true
