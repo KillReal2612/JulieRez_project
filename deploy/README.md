@@ -99,7 +99,7 @@ DATABASE_URL="postgresql://julierez:<пароль>@127.0.0.1:5432/julierez?serve
 SITE_ORIGIN=https://julierez.ru
 ALLOWED_ORIGINS=https://julierez.ru
 ADMIN_ORIGINS=https://admin.julierez.ru
-CONSENT_VERSION=2026-12-09
+CONSENT_VERSION=2026-12-18
 EOF
 chmod 600 /srv/julierez/shared/api.env.local
 ```

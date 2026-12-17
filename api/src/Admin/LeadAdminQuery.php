@@ -8,6 +8,7 @@ use App\Entity\Lead;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
+use Doctrine\DBAL\Query\QueryBuilder;
 use Doctrine\DBAL\Types\Types;
 
 /**
@@ -16,29 +17,28 @@ use Doctrine\DBAL\Types\Types;
 final class LeadAdminQuery
 {
     public const PER_PAGE = 50;
+    public const EXPORT_LIMIT = 10_000;
 
-    private const LIST_COLUMNS = 'id, created_at, status, name, contact, message, service_id, page, source, note';
+    /** Источник «без аналитики» в фильтре: source_group IS NULL. */
+    public const SOURCE_NONE = 'none';
+
+    /** form_type заявки, заведённой в админке: у неё нет страницы, пути и согласия с сайта. */
+    public const FORM_MANUAL = 'manual';
+
+    private const LIST_COLUMNS = 'id, created_at, status, name, contact, service_id, form_type, source_group, source, journey';
 
     public function __construct(private readonly Connection $db)
     {
     }
 
     /**
-     * @param list<string> $statuses пусто — все
+     * @param array{statuses: list<string>, source: ?string, search: string} $filter
      *
-     * @return array{items: list<array<string, mixed>>, total: int, page: int, per_page: int, counts: array<string, int>}
+     * @return array{items: list<array<string, mixed>>, total: int, page: int, per_page: int, counts: array<string, int>, sources: array<string, int>}
      */
-    public function list(array $statuses, string $search, int $page): array
+    public function list(array $filter, int $page): array
     {
-        $qb = $this->db->createQueryBuilder()->from('lead');
-        if ($statuses) {
-            $qb->andWhere('status IN (:statuses)')->setParameter('statuses', $statuses, ArrayParameterType::STRING);
-        }
-        if ('' !== $search) {
-            $like = '%'.addcslashes($search, '%_\\').'%';
-            $qb->andWhere('(name ILIKE :q OR contact ILIKE :q OR message ILIKE :q OR note ILIKE :q)')->setParameter('q', $like);
-        }
-
+        $qb = $this->filtered($filter);
         $total = (int) (clone $qb)->select('count(*)')->fetchOne();
         $rows = $qb->select(self::LIST_COLUMNS)
             ->orderBy('created_at', 'DESC')->addOrderBy('id', 'DESC')
@@ -50,6 +50,10 @@ final class LeadAdminQuery
         foreach ($this->db->fetchAllKeyValue('SELECT status, count(*) FROM lead GROUP BY status') as $status => $count) {
             $counts[$status] = (int) $count;
         }
+        $sources = [];
+        foreach ($this->db->fetchAllKeyValue("SELECT COALESCE(source_group, 'none'), count(*) FROM lead GROUP BY 1") as $group => $count) {
+            $sources[$group] = (int) $count;
+        }
 
         return [
             'items' => array_map($this->listItem(...), $rows),
@@ -57,7 +61,24 @@ final class LeadAdminQuery
             'page' => $page,
             'per_page' => self::PER_PAGE,
             'counts' => $counts,
+            'sources' => $sources,
         ];
+    }
+
+    /**
+     * Строки для CSV в том же порядке и с тем же фильтром, что список.
+     *
+     * @param array{statuses: list<string>, source: ?string, search: string} $filter
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function export(array $filter): array
+    {
+        return $this->filtered($filter)
+            ->select('id, created_at, status, name, contact, service_id, source_group, message')
+            ->orderBy('created_at', 'DESC')->addOrderBy('id', 'DESC')
+            ->setMaxResults(self::EXPORT_LIMIT)
+            ->fetchAllAssociative();
     }
 
     /** @return array<string, mixed>|null */
@@ -72,6 +93,7 @@ final class LeadAdminQuery
             [$id],
             [ParameterType::INTEGER],
         );
+        $journey = $this->journey($lead['journey']);
 
         return [
             'id' => (int) $lead['id'],
@@ -81,8 +103,8 @@ final class LeadAdminQuery
             'name' => $lead['name'],
             'contact' => $lead['contact'],
             'message' => $lead['message'],
-            'note' => $lead['note'],
             'page' => $lead['page'],
+            'source_group' => $lead['source_group'],
             'form' => [
                 'form_id' => $lead['form_id'],
                 'form_type' => $lead['form_type'],
@@ -106,6 +128,9 @@ final class LeadAdminQuery
                 'utm_term' => $lead['utm_term'],
                 'client_id' => $lead['client_id'],
             ],
+            'journey' => $journey,
+            'journey_summary' => self::summary($journey, $lead['created_at']),
+            'notes' => $this->notes($id),
             'consent' => false === $consent ? null : [
                 'created_at' => $this->iso($consent['created_at']),
                 'ip' => $consent['ip'],
@@ -117,22 +142,158 @@ final class LeadAdminQuery
     }
 
     /**
-     * @param array{status?: string, note?: string|null} $changes уже проверенные значения
+     * Заявка, заведённая вручную (звонок, личное сообщение, рекомендация).
+     *
+     * @param array<string, mixed> $fields из LeadInput::parse(create: true)
      */
-    public function update(int $id, array $changes): bool
+    public function create(array $fields): int
     {
-        if (!$changes) {
-            return false !== $this->db->fetchOne('SELECT 1 FROM lead WHERE id = ?', [$id], [ParameterType::INTEGER]);
-        }
-        $changes['updated_at'] = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        $now = $this->now();
 
-        return 1 === $this->db->update('lead', $changes, ['id' => $id], ['updated_at' => Types::DATETIMETZ_IMMUTABLE]);
+        return (int) $this->db->fetchOne(
+            'INSERT INTO lead (created_at, status, name, contact, message, page, form_type, service_id, source_group, request_hash)
+             VALUES (:created_at, :status, :name, :contact, :message, :page, :form_type, :service_id, :source_group, :request_hash)
+             RETURNING id',
+            [
+                'created_at' => $fields['created_at'] ?? $now,
+                'status' => $fields['status'],
+                'name' => $fields['name'],
+                'contact' => $fields['contact'],
+                'message' => $fields['message'] ?? null,
+                'page' => '',
+                'form_type' => self::FORM_MANUAL,
+                'service_id' => $fields['service_id'] ?? null,
+                'source_group' => $fields['source_group'] ?? null,
+                'request_hash' => self::FORM_MANUAL,
+            ],
+            ['created_at' => Types::DATETIMETZ_IMMUTABLE],
+        );
+    }
+
+    /**
+     * Правка полей заявки (статус, имя, контакт, сообщение, услуга, источник; дата — только у заведённых вручную).
+     *
+     * @param array<string, mixed> $fields из LeadInput::parse
+     */
+    public function update(int $id, array $fields): bool
+    {
+        $fields['updated_at'] = $this->now();
+
+        return 1 === $this->db->update('lead', $fields, ['id' => $id], [
+            'updated_at' => Types::DATETIMETZ_IMMUTABLE,
+            'created_at' => Types::DATETIMETZ_IMMUTABLE,
+        ]);
+    }
+
+    /** form_type заявки; false — заявки нет. */
+    public function formType(int $id): string|false|null
+    {
+        $row = $this->db->fetchAssociative('SELECT form_type FROM lead WHERE id = ?', [$id], [ParameterType::INTEGER]);
+
+        return false === $row ? false : $row['form_type'];
+    }
+
+    /** @return array{id: int, created_at: string, body: string}|null null — заявки нет */
+    public function addNote(int $id, string $body): ?array
+    {
+        return $this->db->transactional(function (Connection $db) use ($id, $body): ?array {
+            $now = $this->now();
+            $noteId = $db->fetchOne(
+                'INSERT INTO lead_note (lead_id, created_at, body) SELECT id, :now, :body FROM lead WHERE id = :id RETURNING id',
+                ['now' => $now, 'body' => $body, 'id' => $id],
+                ['now' => Types::DATETIMETZ_IMMUTABLE, 'id' => ParameterType::INTEGER],
+            );
+            if (false === $noteId) {
+                return null;
+            }
+            $db->update('lead', ['updated_at' => $now], ['id' => $id], ['updated_at' => Types::DATETIMETZ_IMMUTABLE]);
+
+            return ['id' => (int) $noteId, 'created_at' => $now->format('Y-m-d\TH:i:s\Z'), 'body' => $body];
+        });
+    }
+
+    /**
+     * Сводка пути для списка и карточки: «6 мин 24 с · 2 кейса · 4 работы», слайды и видео.
+     *
+     * @param list<array<string, mixed>>|null $journey
+     *
+     * @return array{duration: int, cases: int, works: int, slides_seen: int, slides_total: int, videos: int, videos_full: int}|null
+     */
+    public static function summary(?array $journey, string $createdAt): ?array
+    {
+        if (!$journey) {
+            return null;
+        }
+        $cases = $works = $videos = [];
+        $seen = $total = $full = 0;
+        foreach ($journey as $step) {
+            $key = $step['id'] ?? $step['path'];
+            if ('page' === $step['type'] && 'case' === ($step['kind'] ?? null)) {
+                $cases[$step['path']] = true;
+            } elseif ('work' === $step['type']) {
+                $works[$key] = $step;
+            } elseif ('video' === $step['type']) {
+                $videos[$key] = $step;
+            }
+        }
+        foreach ($works as $work) {
+            if (isset($work['slides'])) {
+                $seen += substr_count($work['slides'], '1');
+                $total += \strlen($work['slides']);
+            }
+        }
+        foreach ($videos as $video) {
+            $full += ($video['percent'] ?? 0) >= 90 ? 1 : 0;
+        }
+
+        return [
+            'duration' => max(0, (new \DateTimeImmutable($createdAt))->getTimestamp() - (new \DateTimeImmutable($journey[0]['at']))->getTimestamp()),
+            'cases' => \count($cases),
+            'works' => \count($works),
+            'slides_seen' => $seen,
+            'slides_total' => $total,
+            'videos' => \count($videos),
+            'videos_full' => $full,
+        ];
+    }
+
+    /** @param array{statuses: list<string>, source: ?string, search: string} $filter */
+    private function filtered(array $filter): QueryBuilder
+    {
+        $qb = $this->db->createQueryBuilder()->from('lead');
+        if ($filter['statuses']) {
+            $qb->andWhere('status IN (:statuses)')->setParameter('statuses', $filter['statuses'], ArrayParameterType::STRING);
+        }
+        if (self::SOURCE_NONE === $filter['source']) {
+            $qb->andWhere('source_group IS NULL');
+        } elseif (null !== $filter['source']) {
+            $qb->andWhere('source_group = :source')->setParameter('source', $filter['source']);
+        }
+
+        $search = $filter['search'];
+        if ('' !== $search) {
+            // Имя, контакт, сообщение, заметки, № заявки и название услуги («аудит» → audit)
+            $or = ['name ILIKE :q', 'contact ILIKE :q', 'message ILIKE :q', 'EXISTS (SELECT 1 FROM lead_note n WHERE n.lead_id = lead.id AND n.body ILIKE :q)'];
+            $qb->setParameter('q', '%'.addcslashes($search, '%_\\').'%');
+            if (preg_match('/^(?:№\s*)?(\d{1,18})$/u', $search, $m)) {
+                $or[] = 'id = :number';
+                $qb->setParameter('number', (int) $m[1], ParameterType::INTEGER);
+            }
+            $services = array_keys(array_filter(Labels::SERVICES, static fn (string $label) => false !== mb_stripos($label, $search)));
+            if ($services) {
+                $or[] = 'service_id IN (:services)';
+                $qb->setParameter('services', $services, ArrayParameterType::STRING);
+            }
+            $qb->andWhere('('.implode(' OR ', $or).')');
+        }
+
+        return $qb;
     }
 
     /** @param array<string, mixed> $row */
     private function listItem(array $row): array
     {
-        $message = $row['message'];
+        $journey = $this->journey($row['journey']);
 
         return [
             'id' => (int) $row['id'],
@@ -140,12 +301,41 @@ final class LeadAdminQuery
             'status' => $row['status'],
             'name' => $row['name'],
             'contact' => $row['contact'],
-            'message_preview' => null === $message ? null : mb_strimwidth(preg_replace('/\s+/u', ' ', $message), 0, 140, '…'),
             'service_id' => $row['service_id'],
-            'page' => $row['page'],
-            'source' => $row['source'],
-            'has_note' => null !== $row['note'] && '' !== $row['note'],
+            'form_type' => $row['form_type'],
+            'source_group' => $row['source_group'],
+            // Посетитель разрешил аналитику: сайт прислал источник визита (без согласия его нет, source_group могли поставить вручную)
+            'analytics' => null !== $row['source'],
+            'journey_summary' => self::summary($journey, $row['created_at']),
         ];
+    }
+
+    /** @return list<array{id: int, created_at: string, body: string}> */
+    private function notes(int $id): array
+    {
+        $rows = $this->db->fetchAllAssociative(
+            'SELECT id, created_at, body FROM lead_note WHERE lead_id = ? ORDER BY created_at, id',
+            [$id],
+            [ParameterType::INTEGER],
+        );
+
+        return array_map(fn (array $r) => ['id' => (int) $r['id'], 'created_at' => $this->iso($r['created_at']), 'body' => $r['body']], $rows);
+    }
+
+    /** @return list<array<string, mixed>>|null */
+    private function journey(?string $json): ?array
+    {
+        if (null === $json) {
+            return null;
+        }
+        $steps = json_decode($json, true);
+
+        return \is_array($steps) && $steps ? $steps : null;
+    }
+
+    private function now(): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
     }
 
     private function iso(?string $value): ?string

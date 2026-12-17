@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace App\Admin\Controller;
 
+use App\Admin\Labels;
 use App\Admin\LeadAdminQuery;
+use App\Admin\LeadInput;
 use App\Entity\Lead;
+use App\Lead\SourceGroup;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 
@@ -23,18 +27,40 @@ final class AdminLeadController
     {
     }
 
-    /** GET ?status=new,in_progress&q=текст&page=1 */
+    /** GET ?status=new,in_progress&source=vk&q=текст&page=1 */
     #[Route('/api/admin/leads', name: 'api_admin_leads', methods: ['GET'])]
     public function list(Request $request): JsonResponse
     {
-        $statuses = array_values(array_intersect(
-            Lead::STATUSES,
-            explode(',', $request->query->getString('status')),
-        ));
-        $search = mb_substr(trim($request->query->getString('q')), 0, self::SEARCH_MAX);
         $page = max(1, min(10_000, $request->query->getInt('page', 1)));
 
-        return new JsonResponse($this->leads->list($statuses, $search, $page));
+        return new JsonResponse($this->leads->list($this->filter($request), $page));
+    }
+
+    /** Та же выборка, что в списке, — CSV для Excel (UTF-8 с BOM, «;»), время московское. */
+    #[Route('/api/admin/leads/export', name: 'api_admin_leads_export', methods: ['GET'])]
+    public function export(Request $request): Response
+    {
+        $moscow = new \DateTimeZone(Labels::TIMEZONE);
+        $lines = [['№', 'Дата (МСК)', 'Клиент', 'Контакт', 'Услуга', 'Источник', 'Статус', 'Сообщение']];
+        foreach ($this->leads->export($this->filter($request)) as $row) {
+            $lines[] = [
+                $row['id'],
+                (new \DateTimeImmutable($row['created_at']))->setTimezone($moscow)->format('d.m.Y H:i'),
+                $row['name'],
+                $row['contact'],
+                Labels::SERVICES[$row['service_id'] ?? ''] ?? '',
+                null === $row['source_group'] ? 'Нет данных' : SourceGroup::LABELS[$row['source_group']] ?? $row['source_group'],
+                Labels::STATUSES[$row['status']] ?? $row['status'],
+                $row['message'] ?? '',
+            ];
+        }
+        $csv = "\u{FEFF}".implode("\r\n", array_map($this->csvLine(...), $lines))."\r\n";
+
+        return new Response($csv, 200, [
+            'Content-Type' => 'text/csv; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="leads-'.(new \DateTimeImmutable('now', $moscow))->format('Y-m-d').'.csv"',
+            'Cache-Control' => 'no-store',
+        ]);
     }
 
     #[Route('/api/admin/leads/{id}', name: 'api_admin_lead', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['GET'])]
@@ -45,9 +71,87 @@ final class AdminLeadController
         return null === $lead ? $this->error(404, 'not_found') : new JsonResponse($lead);
     }
 
-    /** PATCH {"status"?: "new|in_progress|closed", "note"?: string|null} → карточка заявки. */
+    /** POST {name, contact, message?, service_id?, source_group?, status?, created_at?} → 201 карточка. Заявка «вручную». */
+    #[Route('/api/admin/leads', name: 'api_admin_lead_create', methods: ['POST'])]
+    public function create(Request $request): JsonResponse
+    {
+        $data = $this->json($request);
+        if ($data instanceof JsonResponse) {
+            return $data;
+        }
+        [$fields, $errors] = LeadInput::parse($data, create: true);
+        if ($errors) {
+            return $this->invalid($errors);
+        }
+
+        return new JsonResponse($this->leads->find($this->leads->create($fields)), 201);
+    }
+
+    /**
+     * PATCH — любые поля из LeadInput::FIELDS → карточка заявки.
+     * Дату обращения можно поправить только у заявки, заведённой вручную: у заявки с сайта её поставил сервер.
+     */
     #[Route('/api/admin/leads/{id}', name: 'api_admin_lead_update', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['PATCH'])]
     public function update(int $id, Request $request): JsonResponse
+    {
+        $data = $this->json($request);
+        if ($data instanceof JsonResponse) {
+            return $data;
+        }
+        $data = array_intersect_key($data, array_flip(LeadInput::FIELDS));
+        if (!$data) {
+            return $this->invalid(['fields' => 'required']);
+        }
+        [$fields, $errors] = LeadInput::parse($data, create: false);
+        $formType = $this->leads->formType($id);
+        if (false === $formType) {
+            return $this->error(404, 'not_found');
+        }
+        if (isset($fields['created_at']) && LeadAdminQuery::FORM_MANUAL !== $formType) {
+            $errors['created_at'] = 'readonly';
+        }
+        if ($errors) {
+            return $this->invalid($errors);
+        }
+        $this->leads->update($id, $fields);
+
+        return new JsonResponse($this->leads->find($id));
+    }
+
+    /** POST {"body": "…"} → 201 {id, created_at, body}. Заметки только добавляются. */
+    #[Route('/api/admin/leads/{id}/notes', name: 'api_admin_lead_note', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['POST'])]
+    public function addNote(int $id, Request $request): JsonResponse
+    {
+        $data = $this->json($request);
+        if ($data instanceof JsonResponse) {
+            return $data;
+        }
+        $body = \is_string($data['body'] ?? null) ? trim(str_replace(["\r\n", "\r"], "\n", $data['body'])) : null;
+        if (null === $body || '' === $body) {
+            return $this->invalid(['body' => 'required']);
+        }
+        if (mb_strlen($body) > self::NOTE_MAX) {
+            return $this->invalid(['body' => 'too_long']);
+        }
+        $note = $this->leads->addNote($id, $body);
+
+        return null === $note ? $this->error(404, 'not_found') : new JsonResponse($note, 201);
+    }
+
+    /** @return array{statuses: list<string>, source: ?string, search: string} */
+    private function filter(Request $request): array
+    {
+        $source = $request->query->getString('source');
+
+        return [
+            'statuses' => array_values(array_intersect(Lead::STATUSES, explode(',', $request->query->getString('status')))),
+            'source' => isset(SourceGroup::LABELS[$source]) || LeadAdminQuery::SOURCE_NONE === $source ? $source : null,
+            'search' => mb_substr(trim($request->query->getString('q')), 0, self::SEARCH_MAX),
+        ];
+    }
+
+    /** @return array<string, mixed>|JsonResponse */
+    private function json(Request $request): array|JsonResponse
     {
         if ('json' !== $request->getContentTypeFormat()) {
             return $this->error(415, 'unsupported_media_type');
@@ -57,33 +161,27 @@ final class AdminLeadController
         } catch (\JsonException) {
             return $this->error(400, 'invalid_json');
         }
-        if (!\is_array($data)) {
-            return $this->error(400, 'invalid_json');
-        }
 
-        $changes = [];
-        $fields = [];
-        if (\array_key_exists('status', $data)) {
-            \in_array($data['status'], Lead::STATUSES, true) ? $changes['status'] = $data['status'] : $fields['status'] = 'invalid';
-        }
-        if (\array_key_exists('note', $data)) {
-            $note = $data['note'];
-            if (null !== $note && !\is_string($note)) {
-                $fields['note'] = 'invalid';
-            } else {
-                $note = null === $note ? '' : trim(str_replace("\r\n", "\n", $note));
-                mb_strlen($note) > self::NOTE_MAX ? $fields['note'] = 'too_long' : $changes['note'] = '' === $note ? null : $note;
+        return \is_array($data) ? $data : $this->error(400, 'invalid_json');
+    }
+
+    /** Ячейки в кавычках; формулы (=, +, -, @) экранируются, чтобы Excel их не выполнил. */
+    private function csvLine(array $cells): string
+    {
+        return implode(';', array_map(static function (mixed $cell): string {
+            $cell = (string) $cell;
+            if (preg_match('/^[=+\-@\t\r]/', $cell)) {
+                $cell = "'".$cell;
             }
-        }
-        if ($fields) {
-            return new JsonResponse(['success' => false, 'error' => 'validation_failed', 'fields' => $fields], 422);
-        }
 
-        if (!$this->leads->update($id, $changes)) {
-            return $this->error(404, 'not_found');
-        }
+            return '"'.str_replace('"', '""', $cell).'"';
+        }, $cells));
+    }
 
-        return new JsonResponse($this->leads->find($id));
+    /** @param array<string, string> $fields */
+    private function invalid(array $fields): JsonResponse
+    {
+        return new JsonResponse(['success' => false, 'error' => 'validation_failed', 'fields' => $fields], 422);
     }
 
     private function error(int $status, string $error): JsonResponse

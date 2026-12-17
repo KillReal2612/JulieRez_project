@@ -15,6 +15,10 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final class LeadRequestParser
 {
+    public function __construct(private readonly JourneyParser $journey = new JourneyParser())
+    {
+    }
+
     public const MAX_BODY_BYTES = 65536;
 
     private const SLUG = '/^[a-z0-9][a-z0-9_-]*$/';
@@ -96,6 +100,7 @@ final class LeadRequestParser
             referrer: $this->origin($data['referrer'] ?? null),
             utm: $utm,
             clientId: $this->clientId($data['client_id'] ?? null),
+            journey: $this->journey->parse($data['journey'] ?? null),
         );
     }
 

@@ -16,6 +16,7 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity]
 #[ORM\Table(name: 'lead')]
 #[ORM\Index(name: 'lead_created_at_idx', columns: ['created_at'])]
+#[ORM\Index(name: 'lead_source_group_idx', columns: ['source_group'])]
 #[ORM\UniqueConstraint(name: 'lead_idempotency_key_uniq', columns: ['idempotency_key'])]
 class Lead
 {
@@ -116,9 +117,20 @@ class Lead
     #[ORM\Column(length: 64)]
     private string $requestHash;
 
-    /** Заметка автора в админке. */
+    /**
+     * Устарело с 2026-12-18: заметки — список в lead_note (App\Entity\LeadNote).
+     * Колонка остаётся для отката кода на релиз 2026-12-17, новый код её не пишет.
+     */
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $note = null;
+
+    /** Источник по-человечески (App\Lead\SourceGroup): фильтр «Все источники». NULL — без аналитики. */
+    #[ORM\Column(length: 16, nullable: true)]
+    private ?string $sourceGroup = null;
+
+    /** Путь до заявки за текущий визит (App\Lead\JourneyParser), только при согласии на аналитику. */
+    #[ORM\Column(type: Types::JSON, nullable: true, options: ['jsonb' => true])]
+    private ?array $journey = null;
 
     /** Последнее изменение статуса или заметки в админке. */
     #[ORM\Column(type: Types::DATETIMETZ_IMMUTABLE, nullable: true)]

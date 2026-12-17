@@ -11,7 +11,8 @@ namespace App\Lead;
 final readonly class LeadSubmission
 {
     /**
-     * @param array<string, ?string> $utm ключи из LeadDictionary::UTM_KEYS
+     * @param array<string, ?string> $utm     ключи из LeadDictionary::UTM_KEYS
+     * @param list<array<string, mixed>>  $journey шаги из JourneyParser, время — `ago` в секундах до отправки
      */
     public function __construct(
         public string $name,
@@ -34,6 +35,7 @@ final readonly class LeadSubmission
         public ?string $referrer = null,
         public array $utm = [],
         public ?string $clientId = null,
+        public array $journey = [],
     ) {
     }
 
@@ -41,6 +43,11 @@ final readonly class LeadSubmission
      * Повтор с тем же Idempotency-Key допустим, только если совпадает содержание.
      * Метаданные аналитики между попытками могут меняться и в сверку не входят.
      */
+    public function sourceGroup(): ?string
+    {
+        return SourceGroup::classify($this->source, $this->utm['utm_source'] ?? null, $this->referrer);
+    }
+
     public function contentHash(): string
     {
         return hash('sha256', json_encode([$this->name, $this->contact, $this->message ?? ''], \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR));

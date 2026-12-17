@@ -21,7 +21,7 @@ final class LeadApiTest extends WebTestCase
     protected function setUp(): void
     {
         $this->client = self::createClient();
-        $this->db()->executeStatement('TRUNCATE lead, consent_log RESTART IDENTITY');
+        $this->db()->executeStatement('TRUNCATE lead, consent_log, lead_note RESTART IDENTITY');
         self::getContainer()->get('cache.rate_limiter')->clear();
     }
 
@@ -60,13 +60,14 @@ final class LeadApiTest extends WebTestCase
         self::assertNull($lead['utm_campaign']);
         self::assertSame('1702300000123456789', $lead['client_id']);
         self::assertSame(self::KEY, $lead['idempotency_key']);
+        self::assertSame('avito', $lead['source_group']);
 
         $consent = $this->db()->fetchAssociative('SELECT * FROM consent_log');
         self::assertSame(1, $consent['lead_id']);
         self::assertSame('203.0.113.7', $consent['ip']);
         self::assertSame('PHPUnit', $consent['user_agent']);
         self::assertSame('https://julierez.ru/services', $consent['page_url']);
-        self::assertSame('2026-12-09', $consent['consent_version']);
+        self::assertSame('2026-12-18', $consent['consent_version']);
         self::assertSame($lead['created_at'], $consent['created_at']);
     }
 
@@ -83,6 +84,8 @@ final class LeadApiTest extends WebTestCase
         self::assertNull($lead['landing_page']);
         self::assertNull($lead['utm_source']);
         self::assertNull($lead['idempotency_key']);
+        self::assertNull($lead['source_group'], 'без согласия источника нет');
+        self::assertNull($lead['journey']);
         self::assertSame('services_discuss_audit', $lead['cta_id']);
     }
 
@@ -125,6 +128,31 @@ final class LeadApiTest extends WebTestCase
             self::assertNull($lead[$field], $field);
         }
         self::assertSame('Юлия', $lead['name']);
+    }
+
+    public function testJourneyIsStoredWithServerTimeAndBadStepsDropped(): void
+    {
+        $this->post($this->payload() + ['source' => 'referral', 'referrer' => 'https://m.vk.com', 'journey' => [
+            ['ago' => 120, 'type' => 'page', 'path' => '/', 'title' => "  Главная\u{0007} ", 'kind' => 'page'],
+            ['ago' => 60, 'type' => 'work', 'path' => '/practice/visual', 'id' => 'visual_Sneakers', 'slides' => '1012', 'percent' => 101],
+            ['ago' => 30, 'type' => 'script', 'path' => '/'],
+            ['ago' => -5, 'type' => 'page', 'path' => '/about'],
+            ['ago' => 10, 'type' => 'page', 'path' => 'https://evil.example/'],
+            'не объект',
+        ]]);
+
+        self::assertResponseStatusCodeSame(201);
+        $lead = $this->db()->fetchAssociative('SELECT created_at, source_group, journey FROM lead');
+        self::assertSame('vk', $lead['source_group'], 'referrer m.vk.com');
+        $journey = json_decode($lead['journey'], true);
+        self::assertCount(2, $journey, 'битые шаги отброшены, заявка сохранена');
+        self::assertEqualsCanonicalizing(['at', 'type', 'path', 'title', 'kind'], array_keys($journey[0]));
+        self::assertSame('Главная', $journey[0]['title']);
+        self::assertArrayNotHasKey('slides', $journey[1], '«1012» — не кадры');
+        self::assertArrayNotHasKey('percent', $journey[1]);
+        self::assertSame('visual_Sneakers', $journey[1]['id']);
+        $created = new \DateTimeImmutable($lead['created_at']);
+        self::assertSame(120, $created->getTimestamp() - (new \DateTimeImmutable($journey[0]['at']))->getTimestamp(), 'время от сервера, не от браузера');
     }
 
     public function testValidationErrorsReturn422WithoutLeadId(): void

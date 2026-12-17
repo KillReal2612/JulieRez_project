@@ -58,13 +58,13 @@ final class LeadWriter
                     form_id, form_type, origin_page_id, origin_page_path, cta_id, cta_source, cta_text,
                     section_id, section_position, service_id,
                     landing_page, source, referrer, utm_source, utm_medium, utm_campaign, utm_content, utm_term,
-                    client_id, idempotency_key, request_hash
+                    client_id, idempotency_key, request_hash, source_group, journey
                 ) VALUES (
                     :created_at, :status, :name, :contact, :message, :page,
                     :form_id, :form_type, :origin_page_id, :origin_page_path, :cta_id, :cta_source, :cta_text,
                     :section_id, :section_position, :service_id,
                     :landing_page, :source, :referrer, :utm_source, :utm_medium, :utm_campaign, :utm_content, :utm_term,
-                    :client_id, :idempotency_key, :request_hash
+                    :client_id, :idempotency_key, :request_hash, :source_group, CAST(:journey AS jsonb)
                 )
                 ON CONFLICT (idempotency_key) DO NOTHING
                 RETURNING id',
@@ -96,6 +96,8 @@ final class LeadWriter
                     'client_id' => $lead->clientId,
                     'idempotency_key' => $lead->idempotencyKey,
                     'request_hash' => $lead->contentHash(),
+                    'source_group' => $lead->sourceGroup(),
+                    'journey' => $this->journey($lead->journey, $now),
                 ],
                 [
                     'created_at' => Types::DATETIMETZ_IMMUTABLE,
@@ -122,5 +124,25 @@ final class LeadWriter
 
         // Ключ занял параллельный запрос: он уже зафиксирован, сверяем содержание.
         return $id ?? $this->findReplay($lead) ?? throw new \LogicException('Idempotency conflict without a stored lead');
+    }
+
+    /**
+     * Абсолютное время шагов от момента записи: `ago` считал браузер, его часы не нужны.
+     *
+     * @param list<array<string, mixed>> $steps
+     */
+    private function journey(array $steps, \DateTimeImmutable $now): ?string
+    {
+        if (!$steps) {
+            return null;
+        }
+        $steps = array_map(static function (array $step) use ($now): array {
+            $ago = $step['ago'];
+            unset($step['ago']);
+
+            return ['at' => $now->modify("-{$ago} seconds")->format('Y-m-d\TH:i:s\Z')] + $step;
+        }, $steps);
+
+        return json_encode($steps, \JSON_UNESCAPED_UNICODE | \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR);
     }
 }
