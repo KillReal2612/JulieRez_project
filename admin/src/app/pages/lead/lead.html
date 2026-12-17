@@ -1,0 +1,92 @@
+<a routerLink="/leads" class="back" (click)="$event.preventDefault(); back()" href="/leads">← Все заявки</a>
+
+@if (notFound()) {
+  <p class="empty">Заявки №{{ id() }} нет.</p>
+} @else if (lead.error()) {
+  <div class="empty">
+    <p>Не удалось загрузить заявку.</p>
+    <button mat-stroked-button type="button" (click)="lead.reload()">Повторить</button>
+  </div>
+} @else if (!lead.hasValue()) {
+  <mat-progress-bar mode="indeterminate" />
+} @else if (lead.value(); as l) {
+  <header class="head">
+    <div>
+      <h1>{{ l.name }}</h1>
+      <p class="meta">№{{ l.id }} · {{ l.created_at | date: 'd MMMM y, HH:mm' }}</p>
+    </div>
+    <span class="status status--{{ l.status }}">{{ statusLabels[l.status] }}</span>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Обращение</h2>
+      <dl>
+        <dt>Контакт</dt>
+        <dd>
+          @if (contactLink(); as href) {
+            <a [href]="href" target="_blank" rel="noopener noreferrer">{{ l.contact }}</a>
+          } @else { {{ l.contact }} }
+        </dd>
+        <dt>Сообщение</dt>
+        <dd class="text">{{ l.message ?? '—' }}</dd>
+      </dl>
+    </section>
+
+    <section class="card work">
+      <h2>Работа с заявкой</h2>
+      <mat-button-toggle-group [formControl]="status" aria-label="Статус" hideSingleSelectionIndicator>
+        @for (s of statuses; track s) {
+          <mat-button-toggle [value]="s">{{ statusLabels[s] }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Заметка</mat-label>
+        <textarea matInput [formControl]="note" rows="5" cdkTextareaAutosize></textarea>
+        @if (note.hasError('maxlength')) { <mat-error>Не длиннее {{ noteMax }} символов</mat-error> }
+      </mat-form-field>
+      <div class="actions">
+        <button mat-flat-button type="button" (click)="save()" [disabled]="!dirty() || saving() || note.invalid">Сохранить</button>
+        @if (dirty()) { <button mat-button type="button" (click)="cancel()">Отменить</button> }
+        @if (l.updated_at) { <span class="meta">Изменено {{ l.updated_at | date: 'd MMM, HH:mm' }}</span> }
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Откуда заявка</h2>
+      <dl>
+        @for (r of formRows(); track r.label) {
+          <dt>{{ r.label }}</dt><dd>{{ r.value ?? '—' }}</dd>
+        }
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2>Источник визита</h2>
+      @if (attributionRows().length) {
+        <dl>
+          @for (r of attributionRows(); track r.label) {
+            <dt>{{ r.label }}</dt><dd>{{ r.value }}</dd>
+          }
+        </dl>
+      } @else {
+        <p class="meta">Нет данных: посетитель не дал согласие на аналитику или пришёл напрямую.</p>
+      }
+    </section>
+
+    <section class="card">
+      <h2>Согласие на обработку данных</h2>
+      @if (l.consent; as c) {
+        <dl>
+          <dt>Дата</dt><dd>{{ c.created_at | date: 'd MMMM y, HH:mm:ss' }}</dd>
+          <dt>Версия текста</dt><dd>{{ c.version }}</dd>
+          <dt>Страница</dt><dd>{{ c.page_url }}</dd>
+          <dt>IP</dt><dd>{{ c.ip ?? '—' }}</dd>
+          <dt>Браузер</dt><dd class="ua">{{ c.user_agent ?? '—' }}</dd>
+        </dl>
+      } @else {
+        <p class="meta">Записи нет.</p>
+      }
+    </section>
+  </div>
+}

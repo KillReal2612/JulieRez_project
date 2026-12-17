@@ -1,0 +1,29 @@
+.head { position: relative; display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+h1 { margin: 0; font: var(--mat-sys-headline-medium); }
+.progress { position: absolute; left: 0; right: 0; bottom: -8px; }
+
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 16px; }
+.search { flex: 1; min-width: 240px; }
+.count { margin-left: 4px; color: var(--jr-muted); }
+
+.table { overflow-x: auto; border-radius: 20px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 6%); }
+table { width: 100%; background: transparent; }
+.row { cursor: pointer; }
+.row:hover { background: #fafafa; }
+.date { white-space: nowrap; color: var(--jr-muted); }
+.name { font-weight: 600; text-decoration: none; }
+.name:hover { text-decoration: underline; }
+.sub { display: none; color: var(--jr-muted); }
+.message { max-width: 360px; color: var(--jr-muted); }
+.has-note { margin-left: 6px; padding: 0 6px; border-radius: 6px; background: #eef1e6; color: #4a5726; font-size: 12px; }
+
+mat-paginator { margin-top: 8px; background: transparent; }
+.empty { padding: 48px 16px; text-align: center; color: var(--jr-muted); }
+
+@media (max-width: 700px) {
+  .mat-column-created_at, .mat-column-contact, .mat-column-service, .mat-column-message { display: none; }
+  .sub { display: block; overflow-wrap: anywhere; }
+  .mat-mdc-cell, .mat-mdc-header-cell { padding: 10px 12px; }
+  .filters { gap: 8px; }
+  mat-button-toggle-group { overflow-x: auto; max-width: 100%; }
+}
