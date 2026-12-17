@@ -1,27 +1,29 @@
+import type { Conversion } from './context';
+
 // Публичные маршруты — единственный источник URL, попадающих в счётчик.
 export const counter = { id: 114972544, origin: 'https://julierez.ru' };
 export const goals = {
   view: 'form_view', start: 'form_start', submit: 'form_submit', error: 'form_error',
   success: 'lead_success', cta: 'cta_click', contact: 'contact_click', service: 'service_open',
   case: 'case_click', portfolio: 'portfolio_open', section: 'section_view',
+  slide: 'portfolio_slide_view', complete: 'portfolio_complete', close: 'portfolio_close',
   play: 'video_start', engaged: 'video_engaged',
 } as const;
 
-const routes = new Map<string, string>([
-  ['/', 'home'], ['/about', 'about'], ['/approach', 'approach'], ['/services', 'services'],
-  ['/cases', 'cases'], ['/privacy', 'privacy'], ['/404', 'not_found'],
-  ...['acecase-b2b','acecase-b2c','personal-brand'].map(id => ['/cases/' + id, 'case_' + id] as const),
-  ...['visual','shoots','reels','design','design/posts'].map(id => ['/practice/' + id, id.replace('/', '_')] as const),
-]);
-for (const el of document.querySelectorAll<HTMLElement>('[data-visual-modal][data-url]')) {
-  if (el.dataset.url) routes.set(el.dataset.url, 'visual_' + el.dataset.slug);
-}
+// Используем только опубликованные пути из шаблона, без query и фрагмента.
+const meta = document.body.dataset;
+const normalize = (path: string) => path.replace(/\.html$/, '').replace(/\/index$/, '/').replace(/\/+$/, '') || '/';
 export function page() {
-  const path = location.pathname.replace(/\.html$/, '').replace(/\/index$/, '/').replace(/\/+$/, '') || '/';
-  const page_path = routes.has(path) ? path : '/404';
-  const page_type = page_path.startsWith('/cases/') ? 'case' : page_path.startsWith('/practice/') ? 'portfolio'
-    : ['/404', '/privacy'].includes(page_path) ? 'system' : 'page';
-  return { page_path, page_id: routes.get(page_path)!, page_type };
+  const path = normalize(location.pathname);
+  const detail = [...document.querySelectorAll<HTMLElement>('[data-work][data-url]')]
+    .find(el => normalize(el.dataset.url!) === path);
+  if (detail) {
+    const { portfolio_id, project_id } = JSON.parse(detail.dataset.work!);
+    return { page_path: path, page_id: String(portfolio_id), page_type: 'portfolio', project_id: String(project_id) };
+  }
+  return { page_path: normalize(meta.pagePath || '/404'), page_id: meta.pageId!, page_type: meta.pageType!,
+    ...(meta.caseId ? { case_id: meta.caseId, project_id: meta.projectId! } : {}),
+  };
 }
 
 export const consentKey = 'cookie_consent';
@@ -56,6 +58,25 @@ function visitContext() {
 }
 let visit: ReturnType<typeof visitContext> | undefined;
 let clientID: string | undefined;
+// Обновляем время визита при активности, не меняя первую точку входа.
+let touched = 0;
+function touch() {
+  const at = Date.now();
+  if (!visit || at - touched < 60000) return;
+  touched = at;
+  try { sessionStorage.setItem(visitKey, JSON.stringify({ at, visit })); } catch { /* только в памяти */ }
+}
+// В hit нет query и внешнего referrer. Для отчёта разрешены только известные
+// категории, произвольные метки и домены остаются вне счётчика.
+function entrySource() {
+  const tag = visit?.utm?.utm_source;
+  if (typeof tag === 'string' && tag) {
+    const source = tag.trim().toLowerCase();
+    return ['avito', 'vk', 'telegram', 'instagram', 'yandex', 'google', 'direct_yandex'].includes(source)
+      ? source : 'other_tagged';
+  }
+  return visit?.referrer ? 'referral' : 'direct';
+}
 export function leadContext() {
   return { ...visit, page: page().page_path, client_id: clientID };
 }
@@ -69,7 +90,7 @@ let lastPath = '';
 let generation = 0;
 let pending: IArguments[] | undefined;
 const leadKey = 'jr.confirmed.v1';
-export function leadSaved(id: string, form_id: string) {
+export function leadSaved(id: string, context: Conversion) {
   if (!active) return;
   // Идентификаторы остаются в пределах вкладки и не входят в параметры цели.
   try {
@@ -79,7 +100,7 @@ export function leadSaved(id: string, form_id: string) {
       sessionStorage.setItem(leadKey, JSON.stringify([...ids.slice(-99), id]));
     }
   } catch { /* при недоступном storage защита остаётся в компоненте */ }
-  track(goals.success, { form_id });
+  track(goals.success, context);
 }
 const seen = new Set<string>();
 export const enabled = () => active;
@@ -114,7 +135,7 @@ function initCounter() {
     document.head.append(script);
   }
   call('init', {
-    defer: true, ssr: true, accurateTrackBounce: true, webvisor: false, clickmap: false,
+    defer: true, ssr: true, accurateTrackBounce: true, webvisor: true, clickmap: false,
     trackLinks: false, ecommerce: false, sendTitle: false, trackHash: false,
     url: counter.origin + page().page_path, referrer: '',
   });
@@ -129,13 +150,14 @@ export function syncPage() {
   call('hit', counter.origin + lastPath, { referer, title: params.page_id, params });
 }
 
-export function track(event: typeof goals[keyof typeof goals], params: Record<string, string>, once?: string) {
+export function track(event: typeof goals[keyof typeof goals], params: Record<string, string | number | undefined>, once?: string) {
   if (!active) return;
   syncPage();
   const key = event + ':' + once;
   if (once && seen.has(key)) return;
   if (once) seen.add(key);
-  call('reachGoal', event, { ...page(), ...params });
+  touch();
+  call('reachGoal', event, { ...page(), entry_source: entrySource(), ...params });
 }
 
 export function setConsent(value: Choice, save = true) {
@@ -173,7 +195,10 @@ export function setConsent(value: Choice, save = true) {
 }
 window.addEventListener('pageshow', event => {
   // Страница из BFCache могла пропустить отзыв согласия в другой вкладке.
-  if (event.persisted) setConsent(choice(), false);
+  if (event.persisted) {
+    setConsent(choice(), false);
+    syncPage();
+  }
 });
 window.addEventListener('storage', e => {
   if (e.key === consentKey || e.key === null) setConsent(choice(), false);

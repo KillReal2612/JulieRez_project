@@ -44,7 +44,7 @@ const cards = [
 ];
 ---
 
-<CaseShell
+<CaseShell caseKey="b2b"
   page="b2b"
   title="Кейс AceCase B2B: построение B2B-бренда с нуля | Юлия Резниченко"
   description="Как с нуля построить B2B-бренд аксессуаров: коммуникация с партнёрами, обучение, упаковка и процессы контент-отдела из пяти человек. Читать кейс AceCase B2B."
@@ -58,7 +58,7 @@ const cards = [
   coverPosition="50% 56%"
 >
   <!-- Шапка -->
-  <div class="b2b-hero">
+  <div data-section-id="hero" class="b2b-hero">
     <div class="b2b-hero__text">
       <CaseHead lead="Построение B2B-бренда с нуля" title="AceCase B2B" from="Сентябрь 2024" to="Сентябрь 2026" fromIso="2024-09" toIso="2026-09" rp={23} />
       <div class="b2b-intro tb1 cs-text t-body-l-regular">
@@ -83,7 +83,7 @@ const cards = [
   </div>
 
   <!-- Что построили -->
-  <section class="b2b-built">
+  <section data-section-id="brand" class="b2b-built">
     <h2 class="cs-badge t-body-l-bold" style="--bw:356px">Что построили</h2>
     <div class="b2b-built__card">
       {
@@ -140,7 +140,7 @@ const cards = [
     </div>
   </CaseBlock>
 
-  <CaseBlock class="b2b-results" title="Что получилось" bw={356}>
+  <CaseBlock sectionId="case_results" class="b2b-results" title="Что получилось" bw={356}>
     <p>Главный результат этого кейса для меня не отдельный Telegram-канал, готовая коробка или образовательная презентация.</p>
     <p class="g">Мы построили B2B-направление AceCase как самостоятельную систему бренда: с собственной коммуникацией, контентом, визуальными носителями, образовательными материалами и процессами внутри команды.</p>
   </CaseBlock>

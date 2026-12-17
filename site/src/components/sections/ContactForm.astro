@@ -4,12 +4,14 @@
 import Img from '@/components/ui/Img.astro';
 import { ROUTES } from '@/data/site';
 
-interface Props { modal?: boolean }
+import { stableId } from '@/lib/work';
+interface Props { modal?: boolean; formId?: string }
 const { modal = false } = Astro.props;
-const prefix = modal ? 'dialog-' : '';
+const formId = stableId(Astro.props.formId ?? (modal ? 'contact_modal' : 'contact_inline'));
+const prefix = Astro.props.formId ? formId + '-' : modal ? 'dialog-' : '';
 ---
 
-<section class:list={["contact", { "contact--modal": modal }]} id={prefix + 'form'} aria-labelledby={prefix + 'form-title'} data-contact>
+<section class:list={["contact", { "contact--modal": modal }]} id={prefix + 'form'} aria-labelledby={prefix + 'form-title'} data-contact data-section-id={modal ? undefined : Astro.props.formId ?? 'contact'}>
   <div class="contact__content" data-contact-default>
     <div class="contact__photo">
       <Img
@@ -24,18 +26,18 @@ const prefix = modal ? 'dialog-' : '';
         <h2 class="contact__title t-heading-h1" id={prefix + 'form-title'}>Что у вас здесь происходит?</h2>
         <p class="contact__subtitle t-body-l-regular">Расскажите в форме ниже. Разберёмся.</p>
       </div>
-      <form class="contact__form ym-hide-content ym-disable-keys" action="/api/leads" method="post" novalidate data-contact-form>
+      <form class="contact__form ym-hide-content ym-disable-keys" action="/api/leads" method="post" novalidate data-contact-form data-form-id={formId}>
         <div class="contact__fields">
           <div class="field">
             <span class="field__step t-body-s-medium" aria-hidden="true">1</span>
             <label class="visually-hidden" for={prefix + 'f-name'}>Имя</label>
-            <input class="field__input t-body-l-regular" id={prefix + 'f-name'} name="name" autocomplete="name" required maxlength="80" placeholder="Имя" />
+            <input class="ym-disable-keys field__input t-body-l-regular" id={prefix + 'f-name'} name="name" autocomplete="name" required maxlength="80" placeholder="Имя" />
           </div>
           <div class="field">
             <span class="field__step t-body-s-medium" aria-hidden="true">2</span>
             <label class="visually-hidden" for={prefix + 'f-contact'}>Соцсеть, @никнейм/ссылка</label>
             <textarea
-              class="field__input field__input--auto t-body-l-regular"
+              class="ym-disable-keys field__input field__input--auto t-body-l-regular"
               id={prefix + 'f-contact'}
               name="contact"
               required
@@ -49,7 +51,7 @@ const prefix = modal ? 'dialog-' : '';
             <span class="field__step t-body-s-medium" aria-hidden="true">3</span>
             <label class="visually-hidden" for={prefix + 'f-msg'}>О проекте</label>
             <textarea
-              class="field__input field__textarea t-body-l-regular"
+              class="ym-disable-keys field__input field__textarea t-body-l-regular"
               id={prefix + 'f-msg'}
               name="message"
               maxlength="3000"
@@ -59,7 +61,7 @@ const prefix = modal ? 'dialog-' : '';
 
         <div class="consent">
           <label class="consent__label t-body-s-regular">
-            <input class="consent__input" type="checkbox" name="consent" value="yes" required data-consent />
+            <input class="consent__input ym-disable-keys" type="checkbox" name="consent" value="yes" required data-consent />
             <span class="consent__box" aria-hidden="true">
               <svg viewBox="0 0 20 20" width="20" height="20"><path d="M5.5 10.5l3 3 6-7" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
             </span>
@@ -68,8 +70,8 @@ const prefix = modal ? 'dialog-' : '';
           <p class="contact__error t-body-s-regular" id={prefix + 'consent-error'} hidden data-consent-error>Отметьте согласие, чтобы отправить форму</p>
         </div>
 
-        <input class="hp" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" />
-        <input type="hidden" name="page" data-page />
+        <input class="hp ym-disable-keys" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <input class="ym-disable-keys" type="hidden" name="page" data-page />
 
         <div class="contact__actions">
           <p class="contact__error t-body-s-regular" role="alert" hidden data-submit-error></p>
@@ -479,6 +481,8 @@ const prefix = modal ? 'dialog-' : '';
 <script>
   import { goals, leadContext, leadSaved, track } from '@/scripts/analytics/core';
 
+  import { formContext } from '@/scripts/analytics/context';
+
   const saved = new Set<string>();
   function confirmed(res: Response, body: unknown) {
     if (!res.ok || !body || typeof body !== 'object' || !('success' in body) ||
@@ -493,15 +497,15 @@ const prefix = modal ? 'dialog-' : '';
       dialog.querySelector('.modal__body')?.scrollTo({ top: 0, behavior: 'instant' });
     });
     const form = root.querySelector<HTMLFormElement>('[data-contact-form]')!;
-    const form_id = dialog ? 'contact_modal' : 'contact_inline';
     let complete = false;
     let requestId: string | undefined;
     form.addEventListener('input', (e) => {
       requestId = undefined;
-      if (fields.includes(e.target as HTMLInputElement)) track(goals.start, { form_id }, form_id);
+      if (fields.includes(e.target as HTMLInputElement)) {
+        const context = formContext(form);
+        track(goals.start, context, context.form_id + ':' + context.cta_id);
+      }
     });
-    const report = (error_type: 'validation_error' | 'consent_missing' | 'network_error' | 'server_error') =>
-      track(goals.error, { form_id, error_type });
     const consent = form.querySelector<HTMLInputElement>('[data-consent]')!;
     const consentError = form.querySelector<HTMLElement>('[data-consent-error]')!;
     const submit = form.querySelector<HTMLButtonElement>('[data-submit]')!;
@@ -528,7 +532,11 @@ const prefix = modal ? 'dialog-' : '';
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (submit.disabled || complete) return;
-      track(goals.submit, { form_id });
+      // Замыкаем источник попытки до fetch, даже если за время запроса диалог откроют заново.
+      const context = formContext(form);
+      const report = (error_type: 'validation_error' | 'consent_missing' | 'network_error' | 'server_error') =>
+        track(goals.error, { ...context, error_type });
+      track(goals.submit, context);
       submitError.hidden = true;
 
       const invalid = fields.filter((el) => !el.value.trim() || (el.minLength > 0 && el.value.trim().length < el.minLength));
@@ -561,7 +569,7 @@ const prefix = modal ? 'dialog-' : '';
             Accept: 'application/json',
             ...(requestId ? { 'Idempotency-Key': requestId } : {}),
           },
-          body: JSON.stringify({ ...data, ...leadContext() }),
+          body: JSON.stringify({ ...data, ...leadContext(), ...context }),
         });
         received = true;
         id = confirmed(res, await res.json());
@@ -578,7 +586,7 @@ const prefix = modal ? 'dialog-' : '';
       complete = true;
       if (!saved.has(id)) {
         saved.add(id);
-        leadSaved(id, form_id);
+        leadSaved(id, context);
       }
       showSuccess();
     });

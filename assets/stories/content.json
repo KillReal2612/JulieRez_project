@@ -3,11 +3,11 @@
  "page_title": "Сторитейлинги/Оформление сторис",
  "clients": [
   {
-   "label": "Клиент",
+   "id": "ecofur", "project_id": "ecofur", "label": "Клиент",
    "name": "Магазин экошуб 2023",
    "highlights": [
     {
-     "slug": "c1-01",
+     "id": "ecofur-1", "slug": "c1-01",
      "title": "Информативные сторис.",
      "stories": [
       {
@@ -67,7 +67,7 @@
      ]
     },
     {
-     "slug": "c1-02",
+     "id": "ecofur-2", "slug": "c1-02",
      "title": "Оформление отзывов.",
      "stories": [
       {
@@ -145,7 +145,7 @@
      ]
     },
     {
-     "slug": "c1-03",
+     "id": "ecofur-3", "slug": "c1-03",
      "title": "Вовлекающие сторис.",
      "stories": [
       {
@@ -196,7 +196,7 @@
      ]
     },
     {
-     "slug": "c1-04",
+     "id": "ecofur-4", "slug": "c1-04",
      "title": "Информативные/вовлекающие сторис",
      "stories": [
       {
@@ -337,7 +337,7 @@
      ]
     },
     {
-     "slug": "c1-05",
+     "id": "ecofur-5", "slug": "c1-05",
      "title": "Технические сторис.",
      "stories": [
       {
@@ -381,11 +381,11 @@
    ]
   },
   {
-   "label": "Клиент",
+   "id": "sneakers", "project_id": "mcross", "label": "Клиент",
    "name": "Магазин кроссовок 2023",
    "highlights": [
     {
-     "slug": "c2-01",
+     "id": "sneakers-1", "slug": "c2-01",
      "title": "Вовлекающие сторис.",
      "stories": [
       {
@@ -436,7 +436,7 @@
      ]
     },
     {
-     "slug": "c2-02",
+     "id": "sneakers-2", "slug": "c2-02",
      "title": "Вовлекающие сторис",
      "stories": [
       {
@@ -541,7 +541,7 @@
      ]
     },
     {
-     "slug": "c2-03",
+     "id": "sneakers-3", "slug": "c2-03",
      "title": "Технические сторис.",
      "stories": [
       {
@@ -574,7 +574,7 @@
      ]
     },
     {
-     "slug": "c2-04",
+     "id": "sneakers-4", "slug": "c2-04",
      "title": "Оформление отзывов.",
      "stories": [
       {
@@ -625,7 +625,7 @@
      ]
     },
     {
-     "slug": "c2-05",
+     "id": "sneakers-5", "slug": "c2-05",
      "title": "Товарные.",
      "stories": [
       {
@@ -676,7 +676,7 @@
      ]
     },
     {
-     "slug": "c2-06",
+     "id": "sneakers-6", "slug": "c2-06",
      "title": "Вовлекающие сторис.",
      "stories": [
       {

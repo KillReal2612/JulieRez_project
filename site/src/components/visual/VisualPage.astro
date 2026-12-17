@@ -83,7 +83,7 @@ const TABS = [
 const Heading = project ? 'p' : 'h1';
 ---
 
-<BaseLayout title={title} description={description} ogType={project ? 'article' : 'website'} ogImage={ogImage}>
+<BaseLayout pageId="visual" pageType="portfolio" analyticsPath={ROUTES.visual} title={title} description={description} ogType={project ? 'article' : 'website'} ogImage={ogImage}>
   <script type="application/ld+json" slot="head" set:html={jsonLd} />
 
   <div class="vis container" data-visual-root data-list-title={LIST_TITLE} data-active-slug={slug}>
@@ -94,7 +94,7 @@ const Heading = project ? 'p' : 'h1';
 
     <VisualTabs tabs={TABS} />
 
-    <div class="vis__panels">
+    <div data-section-id="portfolio" class="vis__panels">
       <div class="vis__panel" id="panel-concepts" role="tabpanel" aria-labelledby="tab-concepts" data-panel="concepts">
         <CaseCarousel projects={CONCEPTS} label="Визуальные концепции" priorityFirst />
       </div>
@@ -116,7 +116,7 @@ const Heading = project ? 'p' : 'h1';
       }
     </script>
 
-    <section class="vis__other" aria-labelledby="other-practices">
+    <section data-section-id="other_practices" class="vis__other" aria-labelledby="other-practices">
       <h2 class="vis__badge t-body-l-bold" id="other-practices">Другой контент</h2>
       <PracticeBento exclude="visual" />
     </section>

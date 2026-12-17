@@ -16,7 +16,7 @@ const F = 'figma/image-';
 const H = 'visual/hr-expert/';
 ---
 
-<CaseShell
+<CaseShell caseKey="personal-brand"
   page="lb"
   title="Кейс: личный бренд HR-эксперта с нуля | Юлия Резниченко"
   description="Личный бренд HR-эксперта с нуля: 10,7 млн просмотров за 198 Reels, рост с 344 до ≈1 600 подписчиков, около 15 заявок в месяц и закрытые вакансии. Читать кейс."
@@ -31,7 +31,7 @@ const H = 'visual/hr-expert/';
 >
   <!-- Шапка и старт -->
   <div class="lb-intro">
-    <div class="lb-hero">
+    <div data-section-id="hero" class="lb-hero">
       <div class="lb-hero__text">
         <CaseHead lead="Построение личного бренда с нуля" title="HR-эксперт" from="Сентябрь 2024" to="Март 2026" fromIso="2024-09" toIso="2026-03" rp={26} class="lb-head" />
         <div class="lb-intro__card cs-text t-body-l-regular">
@@ -79,7 +79,7 @@ const H = 'visual/hr-expert/';
   </div>
 
   <!-- От контента к результатам -->
-  <div class="lb-results">
+  <div data-section-id="case_results" class="lb-results">
     <div class="lb-results__l">
       <h2 class="cs-badge t-body-l-bold lb-results__badge" style="--bw:356px">От контента к результатам</h2>
       <CropImg src={`${F}b983db4f1684.jpg`} alt="Раздел Reels в Instagram* HR-эксперта: просмотры отдельных роликов" w={442} h={891} r={20} sizes="(min-width: 1024px) 442px, calc(100vw - 32px)" />
@@ -145,7 +145,7 @@ const H = 'visual/hr-expert/';
   </CaseBlock>
 
   <!-- HR-бренд -->
-  <div class="lb-hr">
+  <div data-section-id="team" class="lb-hr">
     <div class="lb-hr__top">
       <CaseBlock title="HR-бренд привлекал сотрудников" bw={477}>
         <p>Через блог мы показывали компанию изнутри: команду, рабочую атмосферу и корпоративную культуру. Контент помогал формировать привлекательный образ работодателя ещё до первого контакта с кандидатом.</p>
@@ -181,7 +181,7 @@ const H = 'visual/hr-expert/';
   </div>
 
   <!-- Реклама -->
-  <div class="lb-ads">
+  <div data-section-id="ads" class="lb-ads">
     <div class="lb-ads__r1">
       <CropImg src={`${F}a12cfde9408a.jpg`} alt="Анастасия на премьере проекта tomoru.team на фоне стены с логотипами партнёров" w={399} h={577} crop={[1, 1.0062, 0, -0.0017]} mw={358} mh={540} sizes="(min-width: 1024px) 399px, calc(100vw - 32px)" class="lb-ads__p1" />
       <div class="lb-ads__r1r">
@@ -210,7 +210,7 @@ const H = 'visual/hr-expert/';
       </div>
       <figure class="lb-vcard">
         <div class="lb-media">
-          <VkVideo
+          <VkVideo portfolioId="video_-243850647_456239095" projectId="hr-expert" category="case"
             class="lb-vk"
             embed="https://vk.com/video_ext.php?oid=-243850647&id=456239095&hd=2"
             poster="edits-1208/vk_095_poster.jpg"

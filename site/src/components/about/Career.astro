@@ -11,7 +11,7 @@ import VkVideo from '@/components/media/VkVideo.astro';
   <div class="career__panel" id="career" hidden="until-found" data-career-panel>
     <div class="career__inner">
       <!-- Ряд 1: Профессиональный путь + фото -->
-      <div class="row row--path">
+      <div data-section-id="career" class="row row--path">
         <TabBlock id="career-path-title" title="Профессиональный путь" badgeW={356} overlap={28} pad="46px 23px 27px" minH={532} trailing>
           <div class="rt">
             <p>В маркетинг я пришла не сразу и именно поэтому могу смотреть на него шире одной функции.</p>
@@ -34,7 +34,7 @@ import VkVideo from '@/components/media/VkVideo.astro';
       </div>
 
       <!-- Ряд 2: Обучение + фото/сертификаты -->
-      <div class="row row--study">
+      <div data-section-id="education" class="row row--study">
         <TabBlock id="career-study-title" title="Обучение" badgeW={356} overlap={30} pad="46px 27px 18px 23px" minH={685} shift={2}>
           <div class="rt">
             <p>Учиться я тоже люблю системно))<br />За последние годы прошла обучение по SMM, контенту, личному бренду и интернет-маркетингу:</p>
@@ -80,7 +80,7 @@ import VkVideo from '@/components/media/VkVideo.astro';
       </div>
 
       <!-- «Немного гордостей»: награждение, фото и мем -->
-      <section class="prides" aria-labelledby="career-prides-title">
+      <section data-section-id="award" class="prides" aria-labelledby="career-prides-title">
         <h2 class="prides__badge t-body-l-bold" id="career-prides-title">Немного гордостей</h2>
         <div class="prides__row prides__row--top">
           <div class="prides__card t-body-l-regular">
@@ -91,7 +91,7 @@ import VkVideo from '@/components/media/VkVideo.astro';
             </div>
           </div>
           <div class="prides__photos">
-            <VkVideo
+            <VkVideo portfolioId="video_-243850647_456239134" projectId="julierez" category="award"
               embed="https://vk.com/video_ext.php?oid=-243850647&id=456239134&hd=2"
               clipUrl="https://vk.ru/clip-243850647_456239134"
               poster="figma/image-697067252add.jpg"

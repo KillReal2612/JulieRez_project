@@ -1,4 +1,5 @@
 ---
+import { work } from '@/lib/work';
 // Модалка съёмки (Figma «Modal / Съемки / …», desktop 2060:3890…4000, mobile 2060:5174…5256).
 // Desktop — окно 1240, отступы 48/48/40/48, gap 24: плашки (название sage + категория серая), описание и бэкстейдж при наличии,
 // лента кадров (высота 520, у Cosworker 440; ширина кадра = высота × пропорция, gap 16) + стрелки prev/next 48.
@@ -25,7 +26,7 @@ const description = shoot.text.split(new RegExp('(' + emphasis.source + ')'));
 ---
 
 <Modal id={id} labelledby={titleId} class={catalog ? 'shoots-modal sneakers' : 'shoots-modal'}>
-  <div class:list={['shoot-modal', { 'shoot-modal--text': hasText }]}>
+  <div data-work={work('shoots', shoot.id, shoot.projectId, shoot.categoryId, gallery.map(im => im.src))} data-work-title={shoot.title} class:list={['shoot-modal', { 'shoot-modal--text': hasText }]}>
     <header class="shoot-modal__head">
       <div class="shoot-modal__badge shoot-modal__badge--accent">
         <h2 class="t-body-l-bold" id={titleId}>{shoot.title}</h2>

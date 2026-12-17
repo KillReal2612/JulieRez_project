@@ -15,8 +15,8 @@ const { reel, variant } = Astro.props;
 const text = variant === 'text';
 ---
 
-<li class:list={['reel', text ? 'reel--text' : 'reel--compact']} data-reel={reel.num}>
-  <VkVideo
+<li class:list={['reel', text ? 'reel--text' : 'reel--compact']} data-reel={reel.num} data-project={reel.project_id} data-project-label={reel.project}>
+  <VkVideo portfolioId={reel.portfolio_id} projectId={reel.project_id} category="reels"
     class="reel__player"
     embed={reel.embed}
     poster={reel.poster}

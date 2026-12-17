@@ -48,13 +48,13 @@ const jsonLd = {
 };
 ---
 
-<BaseLayout title={title} description={description} ogType="website">
+<BaseLayout pageId="design_posts" pageType="portfolio" title={title} description={description} ogType="website">
   <script type="application/ld+json" slot="head" set:html={JSON.stringify(jsonLd)} />
 
   <div class="design container">
     <DesignHero />
 
-    <div class="design__content">
+    <div data-section-id="portfolio" class="design__content">
       <DesignTabs active="posts" />
       {
         POST_CLIENTS.map((client) => (

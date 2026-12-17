@@ -20,7 +20,7 @@ const breadcrumbs = {
 };
 ---
 
-<BaseLayout title={title} description={description}>
+<BaseLayout pageId="cases" pageType="page" title={title} description={description}>
   <script type="application/ld+json" slot="head" set:html={JSON.stringify(breadcrumbs)} />
   <h1 class="visually-hidden">Кейсы</h1>
 
@@ -28,7 +28,7 @@ const breadcrumbs = {
     <KeyCases variant="cases" />
   </div>
 
-  <section class="content" id="content" aria-labelledby="content-title">
+  <section data-section-id="portfolio" class="content" id="content" aria-labelledby="content-title">
     <div class="container">
       <h2 class="badge t-body-l-bold" id="content-title">02 / КОНТЕНТ</h2>
       <div class="content__bento">

@@ -1,13 +1,6 @@
+import { openWork } from './portfolio';
 import { enabled, goals, page, syncPage, track } from './core';
-
-const sections: Record<string, string> = {
-  '.hero,.about,.b2b-hero,.b2c-hero,.lb-hero': 'hero',
-  '#proofs': 'results', '.pains': 'situations', '.kc': 'key_cases',
-  '.steps': 'directions', '.formats': 'formats', '.approach__body': 'steps',
-  '.row--path': 'career', '#match': 'match',
-  '.b2b-results,.b2c-s7,.lb-results': 'case_results', '.b2c-pair2': 'commercial_results',
-  '#content': 'portfolio',
-};
+import { beginModal, blocks, clearModal, formContext, position, section } from './context';
 
 // Ограничиваем расчёты элементами в окне. Таймер прерывается при уходе
 // вкладки в фон, открытии диалога или выходе из зоны просмотра.
@@ -28,11 +21,12 @@ function measure() {
       clearTimeout(timers.get(el));
       timers.delete(el);
     } else if (form) {
-      track(goals.view, { form_id: id }, id);
+      const context = formContext(el);
+      track(goals.view, context, context.form_id + ':' + context.cta_id);
     } else if (!timers.has(el)) {
       timers.set(el, window.setTimeout(() => {
         measure();
-        if (timers.has(el)) track(goals.section, { section_id: id }, id);
+        if (timers.has(el)) track(goals.section, section(el), id);
       }, 1000));
     }
   }
@@ -51,9 +45,7 @@ if ('IntersectionObserver' in window) {
     }
     measure();
   }, { threshold: [0, 0.001, 0.5] });
-  for (const [selector, id] of Object.entries(sections)) {
-    document.querySelector('main')?.querySelectorAll(selector).forEach(el => ids.set(el, id));
-  }
+  blocks.forEach((id, el) => ids.set(el, id));
   document.querySelectorAll('[data-contact-form]').forEach(el =>
     ids.set(el, el.closest('dialog') ? 'contact_modal' : 'contact_inline'));
   ids.forEach((_, el) => observer.observe(el));
@@ -67,43 +59,59 @@ if ('IntersectionObserver' in window) {
 function opened(dialog: HTMLDialogElement) {
   syncPage();
   schedule();
-  const type = { 'm-': 'visual', 'shoot-': 'shoots', 'post-': 'posts', 'story-': 'stories' };
-  for (const [prefix, portfolio_type] of Object.entries(type)) {
-    if (dialog.id.startsWith(prefix)) {
-      track(goals.portfolio, { portfolio_type, item_id: dialog.id.slice(prefix.length) });
-      break;
-    }
-  }
+  openWork(dialog);
 }
 document.addEventListener('modal:open', e => {
   const dialog = e.target;
+  const form = dialog instanceof HTMLDialogElement && dialog.querySelector('[data-contact-form]');
+  if (form) {
+    const trigger = (e as CustomEvent).detail?.trigger;
+    const button = trigger instanceof HTMLElement && trigger.hasAttribute('data-cta-id')
+      ? trigger : undefined;
+    const context = beginModal(form, button);
+    if (button) track(goals.cta, context);
+  }
   // Обработчик самого диалога меняет путь после фазы capture.
   if (dialog instanceof HTMLDialogElement) queueMicrotask(() => opened(dialog));
 }, true);
 document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach(opened);
-document.addEventListener('modal:close', () => queueMicrotask(() => { syncPage(); schedule(); }), true);
+document.addEventListener('modal:close', e => {
+  if (e.target instanceof Element) clearModal(e.target);
+  queueMicrotask(() => { syncPage(); schedule(); });
+}, true);
 window.addEventListener('popstate', () => { syncPage(); schedule(); });
 
 document.addEventListener('click', e => {
   if (!enabled() || !(e.target instanceof Element)) return;
-  const trigger = e.target.closest<HTMLElement>('[data-modal-open="contact-dialog"]');
-  if (trigger) {
-    const service = trigger.closest<HTMLElement>('[data-fmt-panel]')?.dataset.fmtPanel;
-    const cta_source = service ? 'formats' : page().page_id === 'not_found' && trigger.closest('main') ? '404' : 'header';
-    const cta_id = service ? 'discuss_' + service : trigger.matches('.mm__cta') ? 'mobile_menu' : cta_source + '_discuss';
-    track(goals.cta, { cta_id, cta_source });
-    return;
-  }
   const link = e.target.closest<HTMLAnchorElement>('a[href]');
   if (!link) return;
   if (link.matches('[data-practice], [data-key-case]')) {
-    track(goals.case, { case_id: link.dataset.practice || link.pathname.split('/').pop()! });
+    const destination_path = link.pathname.replace(/\/$/, '');
+    if (link.origin !== location.origin || !(link.dataset.practice || link.dataset.caseId)) return;
+    track(goals.case, {
+      ...section(link), case_id: link.dataset.practice || link.dataset.caseId!,
+      ...(link.dataset.practice ? { portfolio_category: link.dataset.practice }
+        : { project_id: link.dataset.projectId }),
+      case_category: link.dataset.practice ? 'practice' : 'key_case', destination_path,
+      case_position: position(link, link.dataset.practice ? '[data-practice]' : '[data-key-case]'),
+    });
     return;
   }
   if (link.matches('[data-vk-play],[data-vk-fallback]') || link.closest('.footer__links')) return;
-  const name = link.hostname.replace(/^www\./, '');
-  const channel = link.protocol === 'mailto:' ? 'email' : name === 't.me' ? 'telegram'
-    : name === 'instagram.com' ? 'instagram' : ['vk.com','vk.ru'].includes(name) ? 'vk' : '';
-  if (channel) track(goals.contact, { channel, contact_purpose: channel === 'email' ||
-    (channel === 'telegram' && link.closest('footer')) ? 'contact' : 'social' });
+  const channels: Record<string, string> = {
+    't.me': 'telegram', 'instagram.com': 'instagram', 'vk.com': 'vk', 'vk.ru': 'vk',
+    'tiktok.com': 'tiktok', 'youtube.com': 'youtube', 'max.ru': 'max', 'ru.pinterest.com': 'pinterest',
+  };
+  const channel = link.protocol === 'mailto:' ? 'email' : channels[link.hostname.replace(/^www\./, '')];
+  if (!channel) return;
+  const block = link.closest('footer') ? { section_id: 'footer' } : section(link);
+  const contact_location = block.section_id;
+  const slot = link.closest('.sec')?.id ||
+    (contact_location === 'socials' && channel === 'instagram'
+      ? link.pathname === '/acecase_ru/' ? 'primary' : 'secondary' : '');
+  track(goals.contact, {
+    ...block, channel, contact_channel: channel, contact_location,
+    contact_id: [page().page_id, contact_location, channel, slot].filter(Boolean).join('_'),
+    contact_purpose: channel === 'email' || (channel === 'telegram' && link.closest('footer')) ? 'contact' : 'social',
+  });
 }, true);

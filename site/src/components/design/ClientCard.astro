@@ -10,7 +10,7 @@ const { name, id, class: cls } = Astro.props;
 const titleId = id ? `${id}-title` : undefined;
 ---
 
-<section class:list={['client', cls]} id={id} aria-labelledby={titleId}>
+<section data-section-id={'client_' + id} class:list={['client', cls]} id={id} aria-labelledby={titleId}>
   <h2 class="client__head t-body-l-bold" id={titleId}>
     <span class="client__badge">Клиент</span>
     <span class="client__name">{name}</span>

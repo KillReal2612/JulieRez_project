@@ -26,12 +26,12 @@ const breadcrumbs = {
 };
 ---
 
-<BaseLayout title={title} description={description}>
+<BaseLayout pageId="approach" pageType="page" title={title} description={description}>
   <script type="application/ld+json" slot="head" set:html={JSON.stringify(breadcrumbs)} />
 
   <div class="approach">
     <div class="container">
-      <div class="approach__body">
+      <div data-section-id="steps" class="approach__body">
         <h1 class="approach__h1 t-heading-h1">Как я работаю</h1>
 
         <div class="row row--1">

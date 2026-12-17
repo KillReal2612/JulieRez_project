@@ -8,7 +8,9 @@ export type PracticeKey = 'visual' | 'shoots' | 'reels' | 'design';
 export type Crop = [a: number, d: number, tx: number, ty: number];
 
 export interface KeyCase {
-  key: 'b2b' | 'b2c' | 'personal-brand';
+  key: string;
+  caseId: string;
+  projectId: string;
   href: string;
   /** Стеклянный тег поверх фото */
   tag: string;
@@ -30,7 +32,7 @@ export interface KeyCase {
 
 export const KEY_CASES: KeyCase[] = [
   {
-    key: 'b2b',
+    key: 'b2b', caseId: 'acecase-b2b', projectId: 'acecase',
     href: ROUTES.b2b,
     tag: 'AceCase B2B',
     title: 'Построение B2B-бренда с нуля',
@@ -49,7 +51,7 @@ export const KEY_CASES: KeyCase[] = [
     cropMobile: [0.739, 0.326, 0.129, 0.477],
   },
   {
-    key: 'b2c',
+    key: 'b2c', caseId: 'acecase-b2c', projectId: 'acecase',
     href: ROUTES.b2c,
     tag: 'AceCase B2C',
     title: 'Построение розничного бренда с нуля',
@@ -72,7 +74,7 @@ export const KEY_CASES: KeyCase[] = [
     cropMobile: [0.809, 0.357, 0.191, 0.416],
   },
   {
-    key: 'personal-brand',
+    key: 'personal-brand', caseId: 'personal-brand', projectId: 'hr-expert',
     href: ROUTES.personalBrand,
     tag: 'HR-эксперт – ЛБ',
     title: 'Построение личного бренда с нуля',

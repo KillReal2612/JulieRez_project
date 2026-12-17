@@ -1,0 +1,9 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import { stableId } from '@/lib/work';
+interface Props { articleId: string; title: string; description: string }
+const { articleId, title, description } = Astro.props;
+---
+<BaseLayout pageId={'article_' + stableId(articleId)} pageType="article" title={title} description={description} ogType="article">
+  <article data-section-id="article"><slot /></article>
+</BaseLayout>

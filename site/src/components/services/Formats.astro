@@ -1,4 +1,5 @@
 ---
+import { contactTrigger } from '@/lib/work';
 // «Форматы работы» — кадр 9:325 (desktop), 2029:2366 (mobile). Переработано по референсу автора (2026-12-11): список форматов слева
 // и карточка «Подходящий формат» справа; заметка про «снежинки», кнопка «Мой подход ↗» → /approach.
 import { ROUTES } from '@/data/site';
@@ -45,12 +46,12 @@ const formats = {
 };
 const f = formats;
 // порядок в списке: 01…05 + «Нужна помощь с отдельной задачей?»
-const order = ['consult', 'audit', 'strategy', 'support', 'manage', 'single'] as const;
+const order = Object.keys(formats) as (keyof typeof formats)[];
 /** «01. Консультация» → «Консультация» (номер выводится отдельным элементом) */
 const label = (t: string) => t.replace(/^\d+\.\s*/, '');
 ---
 
-<section class="formats container" aria-labelledby="formats-title">
+<section data-section-id="formats" class="formats container" aria-labelledby="formats-title">
   <h2 class="formats__title t-heading-h1" id="formats-title">Форматы работы</h2>
 
   <div class="formats__content">
@@ -91,7 +92,7 @@ const label = (t: string) => t.replace(/^\d+\.\s*/, '');
                   <p>{t}</p>
                 ))}
               </div>
-              <button type="button" class="fmt__cta t-body-s-medium" data-modal-open="contact-dialog" aria-haspopup="dialog" aria-controls="contact-dialog">Обсудить формат <span class="arrow arrow--up" aria-hidden="true">↗</span></button>
+              <button type="button" class="fmt__cta t-body-s-medium" {...contactTrigger('discuss_' + k, 'formats', 'Обсудить формат')}>Обсудить формат <span class="arrow arrow--up" aria-hidden="true">↗</span></button>
             </section>
           ))
         }
@@ -277,6 +278,7 @@ const label = (t: string) => t.replace(/^\d+\.\s*/, '');
 </style>
 
 <script>
+  import { section } from '@/scripts/analytics/context';
   import { goals, track } from '@/scripts/analytics/core';
 
   // Выбор формата: клик / ←↑→↓ / Home / End; без JS все панели видны подряд
@@ -287,7 +289,10 @@ const label = (t: string) => t.replace(/^\d+\.\s*/, '');
     const select = (key: string, focus = false) => {
       const previous = tabs.find(t => t.getAttribute('aria-selected') === 'true');
       if (previous && previous.dataset.fmtTab !== key) {
-        track(goals.service, { service_group: 'format', service_id: key });
+        track(goals.service, {
+          ...section(root), service_group: 'format', service_id: key, service_category: 'format',
+          service_position: tabs.findIndex(t => t.dataset.fmtTab === key) + 1,
+        });
       }
       tabs.forEach((t) => {
         const on = t.dataset.fmtTab === key;

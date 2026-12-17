@@ -4,7 +4,11 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import { SITE_URL } from '@/data/site';
 import './case.css';
 
+import { KEY_CASES } from '@/components/shared-cases/data';
+const record = KEY_CASES.find(c => c.key === Astro.props.caseKey);
+if (!record) throw new Error('Unknown case key ' + Astro.props.caseKey);
 interface Props {
+  caseKey: string;
   title: string;
   description: string;
   /** путь страницы без слэша в конце: /cases/acecase-b2b */
@@ -64,7 +68,7 @@ const jsonLd = {
 };
 ---
 
-<BaseLayout title={title} description={description} ogType="article" ogImage={og.src}>
+<BaseLayout pageId={'case_' + record.caseId} pageType="case" caseId={record.caseId} projectId={record.projectId} title={title} description={description} ogType="article" ogImage={og.src}>
   <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} />
   <article class:list={['case container', `case--${page}`]}>
     <slot />

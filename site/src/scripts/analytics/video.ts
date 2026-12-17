@@ -1,7 +1,9 @@
-import { enabled, goals, page, track } from './core';
+import { section } from './context';
+import { enabled, goals, track } from './core';
 
 // Сумма уникальных интервалов. Повторный просмотр тех же секунд не увеличивает охват.
 export class Coverage {
+  percent = 0;
   private ranges: [number, number][] = [];
   private previous?: { time: number; at: number };
   resetPosition() { this.previous = undefined; }
@@ -21,7 +23,9 @@ export class Coverage {
       return false;
     });
     this.ranges.push([start, end]);
-    return this.ranges.reduce((sum, [a,b]) => sum + b - a, 0) >= duration * 0.75;
+    const watched = this.ranges.reduce((sum, [a,b]) => sum + b - a, 0);
+    this.percent = Math.min(100, Math.floor(100 * watched / duration));
+    return watched >= duration * 0.75;
   }
 }
 
@@ -29,10 +33,12 @@ export class Coverage {
 // Слушаем только окно конкретного плеера с подтверждённым origin VK.
 export function watchVK(frame: HTMLIFrameElement) {
   const url = new URL(frame.src);
-  const video_id = url.searchParams.get('oid') + '_' + url.searchParams.get('id');
-  if (!/^-?\d+_\d+$/.test(video_id)) return () => {};
-  const portfolio_type = page().page_id === 'about' ? 'award' : page().page_type === 'case' ? 'case' : 'reels';
-  const params = { video_id, portfolio_type };
+  const provider_id = url.searchParams.get('oid') + '_' + url.searchParams.get('id');
+  if (!/^-?\d+_\d+$/.test(provider_id)) return () => {};
+  const meta = frame.closest<HTMLElement>('[data-vk]')?.dataset;
+  if (!meta?.portfolioId || !meta.projectId || !meta.category) return () => {};
+  const { portfolioId: portfolio_id, projectId: project_id, category: portfolio_type } = meta;
+  const video_id = portfolio_id.replace(/^video_/, '');
   let coverage = new Coverage();
   let duration = 0;
   let playing = false;
@@ -67,8 +73,16 @@ export function watchVK(frame: HTMLIFrameElement) {
         break;
       default: return;
     }
+    const engaged = coverage.sample(data.time, duration, performance.now());
+    const block = section(frame);
+    const params = {
+      ...block, portfolio_id, portfolio_category: portfolio_type, content_type: 'video', project_id,
+      video_id, portfolio_type, video_platform: 'vk', video_location: block.section_id,
+      video_category: frame.closest('.rsec')?.id || portfolio_type,
+      ...(duration ? { video_duration: duration, progress_percent: coverage.percent } : {}),
+    };
     track(goals.play, params, video_id);
-    if (coverage.sample(data.time, duration, performance.now())) track(goals.engaged, params, video_id);
+    if (engaged) track(goals.engaged, params, video_id);
   }
   window.addEventListener('message', message);
   document.addEventListener('jr:consent', reset);

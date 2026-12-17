@@ -11,6 +11,8 @@ export interface Reel {
   num: string;
   title: string;
   project: string;
+  project_id: string;
+  portfolio_id: string;
   year: string | null;
   dur: string | null;
   /** ISO 8601 duration для разметки */
@@ -112,6 +114,8 @@ interface RawVideo {
   n: number;
   cat: string;
   project: string;
+  project_id: string;
+  portfolio_id: string;
   title: string;
   url: string;
   b1: string | null;
@@ -154,6 +158,7 @@ function toReel(v: RawVideo): Reel {
     num,
     title: v.title,
     project: v.project,
+    project_id: v.project_id, portfolio_id: v.portfolio_id,
     year: v.year,
     dur: v.dur,
     isoDur: isoDuration(v.dur),

@@ -1,4 +1,5 @@
 ---
+import { work } from '@/lib/work';
 // Модалка поста «как в Instagram» (UI_SPEC §3.9, Figma «Modal / Post / …»): слева медиа 640×800 (карусель: стрелки внутри,
 // точки, клик по фото — вперёд, свайп), справа ник, плашка «Дизайн команды / Мой дизайн» (AceCase), подпись 1:1, дата.
 // Desktop: стрелки по краям экрана — соседний пост клиента (jrModal.swap, URL ?post=<id>), на крайних постах стрелки нет.
@@ -23,6 +24,7 @@ const total = post.slides.length;
 <Modal id={id} labelledby={`${id}-title`} class="post-modal">
   <article
     class="pm"
+    data-work={work('posts', post.id, client.projectId, client.key, post.slides)} data-work-title={client.name + ' · ' + post.date + ' · ' + post.text.slice(0, 55)}
     data-post
     data-post-id={post.id}
     data-count={total}

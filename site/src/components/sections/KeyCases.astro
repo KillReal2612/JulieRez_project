@@ -19,7 +19,7 @@ const { variant, hideHeading = false, labelledby } = Astro.props;
 ---
 
 <section
-  class:list={['kc', { 'kc--no-heading': hideHeading }]}
+  data-section-id="key_cases" class:list={['kc', { 'kc--no-heading': hideHeading }]}
   data-variant={variant}
   id={variant === 'cases' ? 'key-cases' : undefined}
   aria-labelledby={hideHeading ? labelledby : `kc-title-${variant}`}

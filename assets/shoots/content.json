@@ -5,6 +5,9 @@
  ],
  "projects": [
   {
+   "id": "makeup-portfolio",
+   "project_id": "makeup-portfolio",
+   "category_id": "shoots",
    "slug": "makeup-portfolio",
    "title": "Съемка для портфолио визажиста",
    "category": "Съемки",
@@ -565,6 +568,9 @@
    "cover_index": 7
   },
   {
+   "id": "spring-blog",
+   "project_id": "spring-blog",
+   "category_id": "shoots",
    "slug": "spring-blog",
    "title": "Весенняя съемка для личного блога",
    "category": "Съемки",
@@ -647,6 +653,9 @@
    "cover_index": 0
   },
   {
+   "id": "product-glinka",
+   "project_id": "glinka",
+   "category_id": "product_photo",
    "slug": "product-glinka",
    "title": "Гончарная мастерская Глин'Ка",
    "category": "Предметные фото",
@@ -756,6 +765,9 @@
    "cover_index": 0
   },
   {
+   "id": "product-sneakers",
+   "project_id": "mcross",
+   "category_id": "product_photo",
    "slug": "product-sneakers",
    "title": "Каталог для магазина кроссовок",
    "category": "Предметные фото",
@@ -839,6 +851,9 @@
    "text_after": "Зато какой результат!))"
   },
   {
+   "id": "product-cosworker",
+   "project_id": "cosworker",
+   "category_id": "product_photo",
    "slug": "product-cosworker",
    "title": "Cosworker увлажняющий крем",
    "category": "Предметные фото",

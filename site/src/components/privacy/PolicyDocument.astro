@@ -41,7 +41,7 @@ const mail = `mailto:${CONTACTS.email}`;
   </nav>
 
   <div class="doc">
-    <article class="doc__part" aria-labelledby="policy-title">
+    <article data-section-id="policy" class="doc__part" aria-labelledby="policy-title">
       <h1 class="doc__h1 t-heading-h1" id="policy-title">Политика обработки персональных данных</h1>
 
       <section class="sec" id="policy-1" aria-labelledby="h-1">
@@ -129,7 +129,7 @@ const mail = `mailto:${CONTACTS.email}`;
       </section>
     </article>
 
-    <article class="doc__part doc__part--consent" id="consent" aria-labelledby="consent-title">
+    <article data-section-id="consent" class="doc__part doc__part--consent" id="consent" aria-labelledby="consent-title">
       <h2 class="doc__h2 t-heading-h1" id="consent-title">Согласие на обработку персональных данных</h2>
       <p>Отмечая чекбокс «Даю согласие на обработку данных» в форме на сайте <a href={SITE_URL}>{SITE_URL}</a> и отправляя форму, я свободно, своей волей и в своём интересе даю согласие Резниченко Юлии Юрьевны (самозанятая (НПД), ИНН 362403277862) на обработку моих персональных данных на следующих условиях.</p>
       <ol class="consent__list">

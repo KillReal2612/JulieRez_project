@@ -1,4 +1,5 @@
 ---
+import { contactTrigger } from '@/lib/work';
 // Шапка: Header / Liquid Glass (2033:4060) и Header / Mobile (2029:1789). Поведение — UI_SPEC §1, §3.7.
 // Desktop ≥ 1024: стеклянный бар 1340×62, fixed (top 38), стеклянный индикатор активного пункта, дропдаун «Кейсы».
 // Mobile < 1024: бар 358×56 (fixed, top 16), бургер ↔ ✕, меню вниз, «Кейсы» — аккордеон.
@@ -57,7 +58,7 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
           )
         }
         <li class="nav__item nav__item--cta">
-          <button type="button" class="nav__link nav__cta t-nav-cta" data-modal-open="contact-dialog" aria-haspopup="dialog" aria-controls="contact-dialog">
+          <button type="button" class="nav__link nav__cta t-nav-cta" {...contactTrigger('header', 'header')}>
             <span class="nav__label">Обсудить задачу</span>
           </button>
         </li>
@@ -124,7 +125,7 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
           </ul>
         </nav>
         <div class="mm__actions">
-          <button type="button" class="btn-accent mm__cta" data-modal-open="contact-dialog" aria-haspopup="dialog" aria-controls="contact-dialog">Обсудить задачу <span aria-hidden="true">↗</span></button>
+          <button type="button" class="btn-accent mm__cta" {...contactTrigger('mobile_menu', 'mobile_menu')}>Обсудить задачу <span aria-hidden="true">↗</span></button>
         </div>
       </div>
     </div>

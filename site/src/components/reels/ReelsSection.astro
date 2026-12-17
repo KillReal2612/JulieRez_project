@@ -14,7 +14,7 @@ const text = category.style === 'case';
 const { intro, groups } = category;
 ---
 
-<section class="rsec" id={category.id} aria-labelledby={`${category.id}-title`}>
+<section data-section-id={'reels_' + category.id} class="rsec" id={category.id} aria-labelledby={`${category.id}-title`}>
   <header class="rsec__head">
     <h2 class="rsec__badge t-body-l-bold" id={`${category.id}-title`}>{category.name}</h2>
     {

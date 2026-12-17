@@ -1,4 +1,5 @@
 ---
+import { work } from '@/lib/work';
 // Gallery / Yoliba (Figma D 2267:9580, M 2267:9752; UI_SPEC §3.13): 7 элементов — 6 фото в порядке автора (кадр Reels «шарашкина контора» убран 2026-12-10) + ролик VK (постер + Play).
 // Стрелки Button / Arrow по бокам, тап по левой трети — назад, по правым двум третям — вперёд, свайп (scroll-snap),
 // точки Pagination / Dots Count=7 на стеклянной плашке, при уходе со слайда видео ставится на паузу (iframe удаляется).
@@ -18,7 +19,8 @@ const photos = [
 const total = photos.length + 1;
 ---
 
-<div class="yg" data-yg role="region" aria-roledescription="карусель" aria-label="Yoliba: фото и видео, 7 слайдов">
+<div class="yg" data-work={work('carousel', 'yoliba', 'hr-expert', 'case', [...photos.map(p => p.src), 'vk_456239096'])} data-work-title={'Интеграция Yoliba'}
+    data-yg role="region" aria-roledescription="карусель" aria-label="Yoliba: фото и видео, 7 слайдов">
   <div class="yg__viewport" tabindex="0" data-yg-vp>
     <ul class="yg__track" role="list">
       {
@@ -29,7 +31,7 @@ const total = photos.length + 1;
         ))
       }
       <li class="yg__slide yg__slide--video" aria-roledescription="слайд" aria-label={`${total} из ${total}`} data-yg-slide>
-        <VkVideo
+        <VkVideo portfolioId="video_-243850647_456239096" projectId="hr-expert" category="case"
           class="yg__vk lb-vk"
           embed="https://vk.com/video_ext.php?oid=-243850647&id=456239096&hd=2"
           poster="edits-1208/vk_096_poster.jpg"

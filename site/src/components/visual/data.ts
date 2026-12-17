@@ -54,6 +54,8 @@ export interface AwardData {
 }
 
 export interface Project {
+  id: string;
+  projectId: string;
   slug: string;
   /** есть отдельный URL /practice/visual/{slug} (SEO_SPEC §1.2) */
   url: boolean;
@@ -83,6 +85,7 @@ const lines = (s: string) => s.split('\n');
 // ── Визуальные концепции ──────────────────────────────────────────────
 
 const sneakers: Project = {
+  id: 'sneakers', projectId: 'mcross',
   slug: 'sneakers',
   url: true,
   tab: 'concepts',
@@ -118,6 +121,7 @@ const sneakers: Project = {
 };
 
 const sellerWb: Project = {
+  id: 'seller-wb', projectId: 'seller-wb',
   slug: 'seller-wb',
   url: true,
   tab: 'concepts',
@@ -154,6 +158,7 @@ const sellerWb: Project = {
 };
 
 const sellerWb2: Project = {
+  id: 'seller-wb-2', projectId: 'seller-wb',
   slug: 'seller-wb-2',
   url: false,
   tab: 'concepts',
@@ -210,6 +215,7 @@ const sellerWb2: Project = {
 };
 
 const hrExpert: Project = {
+  id: 'hr-expert', projectId: 'hr-expert',
   slug: 'hr-expert',
   url: false,
   tab: 'concepts',
@@ -251,6 +257,7 @@ const hrExpert: Project = {
 };
 
 const tangens: Project = {
+  id: 'tangens', projectId: 'tangens',
   slug: 'tangens',
   url: false,
   tab: 'concepts',
@@ -299,6 +306,7 @@ const tangens: Project = {
 };
 
 const glinka: Project = {
+  id: 'glinka', projectId: 'glinka',
   slug: 'glinka',
   url: true,
   tab: 'concepts',
@@ -329,6 +337,7 @@ const glinka: Project = {
 };
 
 const digitalAgency: Project = {
+  id: 'digital-agency', projectId: 'digital-agency',
   slug: 'digital-agency',
   url: true,
   tab: 'concepts',
@@ -354,6 +363,7 @@ const digitalAgency: Project = {
 };
 
 const webDesigner: Project = {
+  id: 'web-designer', projectId: 'web-designer',
   slug: 'web-designer',
   url: true,
   tab: 'concepts',
@@ -392,6 +402,7 @@ const webDesigner: Project = {
 };
 
 const leMondoDelif: Project = {
+  id: 'le-mondo-delif', projectId: 'le-mondo-delif',
   slug: 'le-mondo-delif',
   url: true,
   tab: 'concepts',
@@ -432,6 +443,7 @@ export const CONCEPTS: Project[] = [sneakers, sellerWb, sellerWb2, hrExpert, tan
 const PDF_PAGES = 18;
 
 const producingSeller: Project = {
+  id: 'producing-seller', projectId: 'seller-wb',
   slug: 'producing-seller',
   url: false,
   tab: 'producing',
@@ -472,6 +484,7 @@ const producingSeller: Project = {
 };
 
 const producingBlog: Project = {
+  id: 'producing-blog', projectId: 'producing-blog',
   slug: 'producing-blog',
   url: false,
   tab: 'producing',

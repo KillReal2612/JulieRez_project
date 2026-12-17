@@ -1,4 +1,5 @@
 ---
+import { work } from '@/lib/work';
 // Модалка кейса Визуала / Продюсирования (Figma: «Modal / Визуал / …», «Modal / Продюсирование / …», UI_SPEC §3.3).
 // Desktop: окно 1160×≤780 (поля 56/64/48/48), колонка текста 580 (свой скролл) + слайдер 420, gap 48.
 // Mobile < 768: bottom sheet (общий Modal), поля 56/16/32/16, gap 24, всё в один столбец; в одном столбце (≤899) слайдер идёт ПЕРВЫМ, текст под ним (правка 2026-12-10).
@@ -26,6 +27,7 @@ const { award } = project;
 <Modal id={id} labelledby={titleId} class="visual-modal">
   <div
     class:list={['cm', { 'cm--award': !!award }]}
+    data-work={work('visual', project.id, project.projectId, project.tab, project.slides.map(s => s.file))} data-work-title={project.title}
     data-visual-modal
     data-slug={project.slug}
     data-tab={project.tab}

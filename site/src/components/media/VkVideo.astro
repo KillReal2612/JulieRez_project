@@ -4,7 +4,11 @@
 // Резерв: если iframe не загрузился за 8 с — постер + «Открыть в VK».
 import Img from '@/components/ui/Img.astro';
 
+import { stableId } from '@/lib/work';
 interface Props {
+  portfolioId: string;
+  projectId: string;
+  category: string;
   /** Embed URL (video_ext.php?…) */
   embed: string;
   /** Постер — путь от assets/ */
@@ -23,7 +27,8 @@ const { embed, poster, title, clipUrl, sizes = '(min-width: 1024px) 252px, 260px
 const src = embed + (embed.includes('?') ? '&' : '?') + 'autoplay=1&js_api=1';
 ---
 
-<div class:list={['vk', cls]} data-vk data-src={src} data-title={`${title} — видео`}>
+<div class:list={['vk', cls]} data-vk data-portfolio-id={stableId(Astro.props.portfolioId)}
+  data-project-id={stableId(Astro.props.projectId)} data-category={stableId(Astro.props.category)} data-src={src} data-title={`${title} — видео`}>
   <Img src={poster} alt={`Постер видео «${title}»`} sizes={sizes} class="vk__poster" />
   <div class="vk__overlay" data-vk-overlay>
     <slot />

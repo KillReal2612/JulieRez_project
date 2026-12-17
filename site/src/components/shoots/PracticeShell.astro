@@ -17,11 +17,11 @@ const { title, exclude } = Astro.props;
     <h1 class="t-heading-h1">{title}</h1>
   </header>
 
-  <div class="shell__content">
+  <div data-section-id="portfolio" class="shell__content">
     <slot />
   </div>
 
-  <section class="shell__others" aria-labelledby="other-practices">
+  <section data-section-id="other_practices" class="shell__others" aria-labelledby="other-practices">
     <h2 class="badge t-body-l-bold" id="other-practices">Другой контент</h2>
     <PracticeBento exclude={exclude} />
   </section>

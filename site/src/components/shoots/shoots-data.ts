@@ -15,6 +15,9 @@ export interface ShootImage {
 }
 
 export interface Shoot {
+  id: string;
+  projectId: string;
+  categoryId: string;
   slug: string;
   title: string;
   category: 'Съемки' | 'Предметные фото';
@@ -43,6 +46,7 @@ export const shoots: Shoot[] = content.projects.map((p, i, all) => {
   const category = p.category as Shoot['category'];
   const firstOfGroup = all.findIndex((x) => x.category === p.category) === i;
   return {
+    id: p.id, projectId: p.project_id, categoryId: p.category_id,
     slug: p.slug,
     title: p.title,
     category,

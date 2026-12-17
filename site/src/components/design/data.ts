@@ -36,6 +36,7 @@ export type StoryCta = {
 
 export type Highlight = {
   /** Уникальный slug рубрики: идёт в ?story= */
+  id: string;
   slug: string;
   /** Подпись под кружком хайлайта */
   title: string;
@@ -56,6 +57,7 @@ export type Highlight = {
 };
 
 export type StoryClient = {
+  projectId: string;
   key: string;
   /** Название клиента в карточке (H2) */
   name: string;
@@ -72,23 +74,25 @@ const noDot = (s: string) => s.replace(/\.$/, '');
 const aceFiles = folder('stories/acecase2');
 const aceGroup = (n: number) => aceFiles.filter((f) => f.split('/').pop()!.startsWith(`s${n}_`));
 const ACE_TITLES = [
-  ['Прогрев — доказательство качества', 'Март 2025'],
-  ['Прогрев — работа с возражениями', 'Март 2025'],
-  ['Прогрев — социальное доказательство', 'Март 2025'],
-  ['Прогрев — ценность бренда', 'Апрель 2025'],
-  ['Прогрев — актуализация проблемы', 'Апрель 2025'],
+  [1, 'Прогрев — доказательство качества', 'Март 2025'],
+  [2, 'Прогрев — работа с возражениями', 'Март 2025'],
+  [3, 'Прогрев — социальное доказательство', 'Март 2025'],
+  [4, 'Прогрев — ценность бренда', 'Апрель 2025'],
+  [5, 'Прогрев — актуализация проблемы', 'Апрель 2025'],
 ] as const;
 
 const aceCase: StoryClient = {
+  projectId: 'acecase',
   key: 'acecase',
   name: 'AceCase 2024-2026',
   altName: 'AceCase',
   avatar: 'design/tg/avatar.jpg',
-  highlights: ACE_TITLES.map(([title, date], i) => {
-    const slides = aceGroup(i + 1);
+  highlights: ACE_TITLES.map(([id, title, date], i) => {
+    const slides = aceGroup(id);
     const last = i === ACE_TITLES.length - 1;
     return {
-      slug: `acecase-${i + 1}`,
+      id: `acecase-${id}`,
+      slug: `acecase-${id}`,
       title,
       viewerTitle: 'acecase_opt',
       date,
@@ -119,27 +123,29 @@ const anS7 = (() => {
   return [lead, ...all.filter((f) => f !== lead)];
 })();
 
-type AnDef = { title: string; date?: string; slides: string[]; fit: 'contain' | 'cover'; cta?: boolean };
+type AnDef = { id: number; title: string; date?: string; slides: string[]; fit: 'contain' | 'cover'; cta?: boolean };
 const AN_DEFS: AnDef[] = [
-  { title: 'Прогрев — актуализация проблемы', date: 'Ноябрь 2024', slides: an(1), fit: 'contain' },
-  { title: 'Прогрев — личный опыт и экспертность', date: 'Октябрь 2024', slides: an(2), fit: 'contain' },
-  { title: 'Прогрев — экспертность через разбор кейса', date: '12 декабря 2024', slides: an(3), fit: 'contain' },
-  { title: 'Прогрев — экспертность через разбор кейса', date: 'Февраль–апрель 2025', slides: an(4), fit: 'contain' },
-  { title: 'Конверсия — запись на консультацию', date: 'Июнь 2025', slides: an(5), fit: 'contain' },
-  { title: 'Прогрев — работа с возражениями', date: 'Март 2026', slides: an(6), fit: 'contain' },
-  { title: 'Прогрев — экспертность через разбор кейса', date: 'Март 2026', slides: anS7, fit: 'contain', cta: true },
+  { id: 3, title: 'Прогрев — актуализация проблемы', date: 'Ноябрь 2024', slides: an(1), fit: 'contain' },
+  { id: 4, title: 'Прогрев — личный опыт и экспертность', date: 'Октябрь 2024', slides: an(2), fit: 'contain' },
+  { id: 5, title: 'Прогрев — экспертность через разбор кейса', date: '12 декабря 2024', slides: an(3), fit: 'contain' },
+  { id: 6, title: 'Прогрев — экспертность через разбор кейса', date: 'Февраль–апрель 2025', slides: an(4), fit: 'contain' },
+  { id: 7, title: 'Конверсия — запись на консультацию', date: 'Июнь 2025', slides: an(5), fit: 'contain' },
+  { id: 8, title: 'Прогрев — работа с возражениями', date: 'Март 2026', slides: an(6), fit: 'contain' },
+  { id: 9, title: 'Прогрев — экспертность через разбор кейса', date: 'Март 2026', slides: anS7, fit: 'contain', cta: true },
 ];
 
 const AN_AVATAR = 'edits-1208/an-stories/s6/IMG_9267.PNG';
 const hrExpert: StoryClient = {
+  projectId: 'hr-expert',
   key: 'hr-expert',
   name: 'Личный бренд HR-эксперт 2024-2026',
   altName: 'личного бренда HR-эксперта',
   avatar: AN_AVATAR,
-  highlights: AN_DEFS.map((d, i) => {
+  highlights: AN_DEFS.map((d) => {
     // Сохраняем адреса ранее опубликованных рубрик после удаления первых двух.
     return {
-      slug: `hr-expert-${i + 3}`,
+      id: `hr-expert-${d.id}`,
+      slug: `hr-expert-${d.id}`,
       title: d.title,
       viewerTitle: HR_INSTAGRAM_HANDLE,
       date: d.date,
@@ -168,6 +174,7 @@ const STORY_AUTHOR = 'Текст и дизайн · мои';
 
 type MetaDef = {
   /** Папка кадров в assets/stories/ (кадры по номерам файлов: 1, 2, 3 …) */
+  id: number;
   dir: string;
   /** Подпись под кружком хайлайта: «Тип — задача» (как у AceCase и HR-эксперта) */
   title: string;
@@ -178,11 +185,12 @@ type MetaDef = {
   task: string;
 };
 
-function metaHighlights(prefix: string, startAt: number, defs: MetaDef[], withMeta = true): Highlight[] {
-  return defs.map((d, i) => {
+function metaHighlights(prefix: string, defs: MetaDef[], withMeta = true): Highlight[] {
+  return defs.map((d) => {
     const slides = folder(`stories/${d.dir}`);
     return {
-      slug: `${prefix}-${startAt + i}`,
+      id: `${prefix}-${d.id}`,
+      slug: `${prefix}-${d.id}`,
       title: d.title,
       viewerTitle: d.viewerTitle,
       date: d.date,
@@ -198,6 +206,7 @@ function metaHighlights(prefix: string, startAt: number, defs: MetaDef[], withMe
 // ---------- Риелтор ----------
 const realtorSlides = folder('edits-1208/realtor');
 const realtorOld: Highlight = {
+  id: 'realtor-1',
   slug: 'realtor-1',
   title: 'Прогрев к курсу',
   viewerTitle: 'Прогрев к курсу',
@@ -207,16 +216,16 @@ const realtorOld: Highlight = {
   slides: realtorSlides,
   fit: 'contain',
 };
-const realtorNew = metaHighlights('realtor', 2, [
+const realtorNew = metaHighlights('realtor', [
   {
-    dir: 'realtor-0731',
+    id: 2, dir: 'realtor-0731',
     title: 'Прогрев к покупке дома — формирование потребности',
     viewerTitle: 'Прогрев к покупке дома',
     date: '31 июля 2024',
     task: 'Прогрев к покупке дома · Формирование потребности',
   },
   {
-    dir: 'realtor-0905',
+    id: 3, dir: 'realtor-0905',
     title: 'Прогрев к курсу — социальное доказательство',
     viewerTitle: 'Прогрев к курсу',
     date: '5 сентября 2024',
@@ -225,6 +234,7 @@ const realtorNew = metaHighlights('realtor', 2, [
   // плашек под кадром нет (правка автора 2026-12-11)
 ], false);
 const realtor: StoryClient = {
+  projectId: 'realtor',
   key: 'realtor',
   name: 'Риелтор по загородной недвижимости 2024',
   altName: 'риелтора по загородной недвижимости',
@@ -235,14 +245,14 @@ const realtor: StoryClient = {
 };
 
 // ---------- Клиника превентивной медицины «Превентика» ----------
-const clinicHighlights = metaHighlights('clinic', 1, [
-  { dir: 'clinic-0210', title: 'Прогрев — работа со страхами', date: '10 февраля 2025', task: 'Прогрев · Работа со страхами' },
-  { dir: 'clinic-0213', title: 'Прогрев — актуализация проблемы', date: '13 февраля 2025', task: 'Прогрев · Актуализация проблемы' },
-  { dir: 'clinic-0215', title: 'Прогрев — работа с возражениями', date: '15 февраля 2025', task: 'Прогрев · Работа с возражениями' },
-  { dir: 'clinic-0218', title: 'Продажи — презентация услуги и вовлечение', date: '18 февраля 2025', task: 'Продажи · Презентация услуги и вовлечение' },
-  { dir: 'clinic-0220', title: 'Прогрев — самодиагностика и вовлечение', date: '20 февраля 2025', task: 'Прогрев · Самодиагностика и вовлечение' },
+const clinicHighlights = metaHighlights('clinic', [
+  { id: 1, dir: 'clinic-0210', title: 'Прогрев — работа со страхами', date: '10 февраля 2025', task: 'Прогрев · Работа со страхами' },
+  { id: 2, dir: 'clinic-0213', title: 'Прогрев — актуализация проблемы', date: '13 февраля 2025', task: 'Прогрев · Актуализация проблемы' },
+  { id: 3, dir: 'clinic-0215', title: 'Прогрев — работа с возражениями', date: '15 февраля 2025', task: 'Прогрев · Работа с возражениями' },
+  { id: 4, dir: 'clinic-0218', title: 'Продажи — презентация услуги и вовлечение', date: '18 февраля 2025', task: 'Продажи · Презентация услуги и вовлечение' },
+  { id: 5, dir: 'clinic-0220', title: 'Прогрев — самодиагностика и вовлечение', date: '20 февраля 2025', task: 'Прогрев · Самодиагностика и вовлечение' },
   {
-    dir: 'clinic-0222',
+    id: 6, dir: 'clinic-0222',
     title: 'Прогрев — формирование потребности мужского чекапа',
     date: '22 февраля 2025',
     task: 'Прогрев · Формирование потребности мужского чекапа',
@@ -250,6 +260,7 @@ const clinicHighlights = metaHighlights('clinic', 1, [
 ].map((d) => ({ ...d, viewerTitle: 'Превентика' })), false);
 
 const clinic: StoryClient = {
+  projectId: 'clinic',
   key: 'clinic',
   name: 'Клиника превентивной медицины «Превентика» 2025',
   altName: 'клиники превентивной медицины «Превентика»',
@@ -259,12 +270,13 @@ const clinic: StoryClient = {
 };
 
 // ---------- Магазины (Тильда): content.json ----------
-function shop(key: string, idx: number, name: string, altName: string): StoryClient {
-  const client = shopStories.clients[idx];
-  const hs: Highlight[] = client.highlights.map((h, i) => {
+function shop(key: string, name: string, altName: string): StoryClient {
+  const client = shopStories.clients.find(c => c.id === key)!;
+  const hs: Highlight[] = client.highlights.map((h) => {
     const slides = h.stories.map((s) => s.file.replace(/^assets\//, ''));
     return {
-      slug: `${key}-${i + 1}`,
+      id: h.id,
+      slug: `${key}-${Number(h.slug.split('-').pop())}`,
       title: noDot(h.title),
       viewerTitle: h.title,
       cover: slides[0],
@@ -272,11 +284,11 @@ function shop(key: string, idx: number, name: string, altName: string): StoryCli
       fit: 'cover' as const,
     };
   });
-  return { key, name, altName, avatar: hs[0].cover, highlights: hs };
+  return { key, projectId: client.project_id, name, altName, avatar: hs[0].cover, highlights: hs };
 }
 
-const ecoFur = shop('ecofur', 0, 'Магазин экошуб Moscowfur 2023', 'магазина экошуб');
-const sneakers = shop('sneakers', 1, 'Магазин кроссовок MCROSS 2023', 'магазина кроссовок');
+const ecoFur = shop('ecofur', 'Магазин экошуб Moscowfur 2023', 'магазина экошуб');
+const sneakers = shop('sneakers', 'Магазин кроссовок MCROSS 2023', 'магазина кроссовок');
 // avatar у магазинов — по-рубрично (первый кадр своей рубрики), см. storyAvatar()
 
 export const STORY_CLIENTS: StoryClient[] = [aceCase, hrExpert, realtor, clinic, ecoFur, sneakers];
@@ -305,6 +317,7 @@ export type Post = {
 };
 
 export type PostClient = {
+  projectId: string;
   key: string;
   name: string;
   handle: string;
@@ -320,6 +333,7 @@ const base = (p: string) => p.split('/').pop()!;
 
 export const POST_CLIENTS: PostClient[] = [
   {
+    projectId: 'hr-expert',
     key: 'anastasia',
     name: 'Личный бренд Анастасия HR',
     handle: HR_INSTAGRAM_HANDLE,
@@ -333,6 +347,7 @@ export const POST_CLIENTS: PostClient[] = [
     })),
   },
   {
+    projectId: 'acecase',
     key: 'acecase',
     name: 'AceCase B2B',
     handle: 'acecase_opt',

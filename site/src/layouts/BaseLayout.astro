@@ -11,7 +11,13 @@ import ContactForm from '@/components/sections/ContactForm.astro';
 import { SITE_NAME } from '@/data/site';
 import '@/styles/global.css';
 
+import { stableId } from '@/lib/work';
 interface Props {
+  pageId: string;
+  pageType?: 'page' | 'portfolio' | 'system' | 'case' | 'article';
+  caseId?: string;
+  projectId?: string;
+  analyticsPath?: string;
   title: string;
   description?: string;
   /** noindex для служебных страниц (404) */
@@ -68,7 +74,9 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
     <Font cssVariable="--font-inter" preload={[{ style: 'normal' }]} />
     <slot name="head" />
   </head>
-  <body>
+  <body data-page-id={stableId(Astro.props.pageId)} data-page-type={Astro.props.pageType ?? 'page'}
+    data-page-path={Astro.props.pageId === 'not_found' ? '/404' : Astro.props.analyticsPath ?? path}
+    data-case-id={Astro.props.caseId} data-project-id={Astro.props.projectId}>
     <a class="skip-link" href="#main">Перейти к содержимому</a>
     <Header />
     <main id="main">

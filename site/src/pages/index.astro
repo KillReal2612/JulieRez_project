@@ -57,7 +57,7 @@ const jsonLd = {
 };
 ---
 
-<BaseLayout title={title} description={description}>
+<BaseLayout pageId="home" pageType="page" title={title} description={description}>
   <script type="application/ld+json" slot="head" set:html={JSON.stringify(jsonLd)} />
   <Hero />
   <Stats />

@@ -1,4 +1,5 @@
 ---
+import { work } from '@/lib/work';
 // Просмотр сторис одной рубрики — «как в Instagram» (UI_SPEC §3.8, Figma «Modal / Stories / …», desktop 1440×900 / mobile 390×844).
 // Одна модалка <dialog> на рубрику (общий Modal); переход между рубриками клиента — jrModal.swap, URL ?story=<slug> (UI_SPEC §3.3).
 // Кадры лежат в DOM, видим один; картинки грузятся при открытии (закрытый <dialog> не рисуется — lazy не срабатывает).
@@ -33,6 +34,7 @@ const ctaIcon = h.cta ? icon(h.cta.icon === 'telegram' ? telegram : instagram, h
 <Modal id={id} labelledby={`${id}-title`} class="story-modal">
   <div
     class:list={['sv', { 'sv--meta': Boolean(h.meta) }]}
+    data-work={work('stories', h.id, client.projectId, client.key, h.cta ? [...h.slides, 'cta'] : h.slides)} data-work-title={[client.name, h.title, h.date].filter(Boolean).join(' · ')}
     data-story
     data-count={frames}
     data-prev-id={idOf(client.highlights[index - 1])}

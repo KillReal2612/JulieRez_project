@@ -1,4 +1,5 @@
 ---
+import { contactTrigger } from '@/lib/work';
 // 404, вариант B «Фото + навигация» — Figma 2092:5282 (desktop), 2092:5354 (mobile). SEO_SPEC §1.5.
 import Kittens from './Kittens.astro';
 import { ROUTES } from '@/data/site';
@@ -11,7 +12,7 @@ const links = [
 ];
 ---
 
-<section class="nf container">
+<section data-section-id="not_found" class="nf container">
   <div class="nf__media">
     <Kittens />
     <p class="nf__badge glass-card glass-rim t-label-section" aria-hidden="true">404</p>
@@ -39,7 +40,7 @@ const links = [
     </nav>
 
     <div class="nf__actions">
-      <button type="button" class="nf__btn btn-accent link-arrow" data-modal-open="contact-dialog" aria-haspopup="dialog" aria-controls="contact-dialog">Обсудить задачу <span class="arrow arrow--up" aria-hidden="true">↗</span></button>
+      <button type="button" class="nf__btn btn-accent link-arrow" {...contactTrigger('404', '404')}>Обсудить задачу <span class="arrow arrow--up" aria-hidden="true">↗</span></button>
     </div>
   </div>
 </section>

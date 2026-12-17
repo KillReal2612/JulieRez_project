@@ -21,7 +21,7 @@ const mobile = item.cropMobile;
 const style = `--a:${mobile[0]};--d:${mobile[1]};--tx:${mobile[2]};--ty:${mobile[3]};--da:${crop[0]};--dd:${crop[1]};--dtx:${crop[2]};--dty:${crop[3]}`;
 ---
 
-<a data-key-case class="card link-arrow" href={item.href} style={style} aria-labelledby={`${tagId} ${titleId}`}>
+<a data-key-case data-case-id={item.caseId} data-project-id={item.projectId} class="card link-arrow" href={item.href} style={style} aria-labelledby={`${tagId} ${titleId}`}>
   <div class="media">
     <div class="crop">
       <Img

@@ -23,7 +23,7 @@ const SOCIALS: { name: string; note?: string; icon: 'instagram' | 'telegram' | '
 ];
 ---
 
-<CaseShell
+<CaseShell caseKey="b2c"
   page="b2c"
   title="Кейс AceCase B2C: 119,5 млн просмотров с нуля | Юлия Резниченко"
   description="B2C-бренд с нуля: 119,5 млн просмотров коротких видео за 7 месяцев, +98,4 тыс. подписчиков, ×200+ брендовых запросов, +30,4% к среднему чеку. Читать кейс."
@@ -37,7 +37,7 @@ const SOCIALS: { name: string; note?: string; icon: 'instagram' | 'telegram' | '
   coverPosition="50% 30%"
 >
   <!-- Шапка -->
-  <div class="b2c-hero">
+  <div data-section-id="hero" class="b2c-hero">
     <div class="b2c-hero__text">
       <CaseHead lead="Построение розничного бренда с нуля" title="AceCase B2C" from="Сентябрь 2025" to="Сентябрь 2026" fromIso="2025-09" toIso="2026-09" rp={9} class="b2c-head" />
       <div class="b2c-intro tb1 cs-text t-body-l-regular">
@@ -91,7 +91,7 @@ const SOCIALS: { name: string; note?: string; icon: 'instagram' | 'telegram' | '
   </div>
 
   <!-- 119,5 млн просмотров -->
-  <CaseBlock title="119,5 млн просмотров" bw={493} class="b2c-s7 b2c-narrow" cardStyle="--pb:26px">
+  <CaseBlock title="119,5 млн просмотров" bw={493} sectionId="case_results" class="b2c-s7 b2c-narrow" cardStyle="--pb:26px">
     <p class="b2c-narrow__t">По итогам семи месяцев совместной работы команды AceCase и агентства короткие видео бренда набрали <strong>119,5 млн просмотров</strong>.</p>
   </CaseBlock>
 
@@ -118,7 +118,7 @@ const SOCIALS: { name: string; note?: string; icon: 'instagram' | 'telegram' | '
   </CaseBlock>
 
   <!-- Подписчики по площадкам: сетка 4 колонки с общей верхней линией; список площадок растянут по высоте (правка автора 2026-12-11) -->
-  <div class="b2c-soc b2c-s10" role="group" aria-label="Подписчики по площадкам, листайте по горизонтали" data-strip>
+  <div data-section-id="socials" class="b2c-soc b2c-s10" role="group" aria-label="Подписчики по площадкам, листайте по горизонтали" data-strip>
     <div class="b2c-soc__col">
       <div class="b2c-ig t-body-l-regular">
         <ul class="b2c-ig__list" role="list">
@@ -168,7 +168,7 @@ const SOCIALS: { name: string; note?: string; icon: 'instagram' | 'telegram' | '
   </Strip>
 
   <!-- Pinterest -->
-  <div class="b2c-pin">
+  <div data-section-id="pinterest" class="b2c-pin">
     <CaseBlock title="Не только короткие видео" bw={493} cardClass="b2c-pin__card" cardStyle="--pb:67px">
       <p>
         <a class="b2c-pin__link" href="https://ru.pinterest.com/acecase_official/" target="_blank" rel="noopener noreferrer" aria-label="Pinterest: открыть аккаунт AceCase">
@@ -184,7 +184,7 @@ const SOCIALS: { name: string; note?: string; icon: 'instagram' | 'telegram' | '
   </div>
 
   <!-- Интернет-магазин -->
-  <div class="b2c-site">
+  <div data-section-id="store" class="b2c-site">
     <div class="b2c-site__l">
       <CaseBlock title="От узнаваемости — к собственному каналу продаж" bw={543} cardClass="tb1 b2c-site__card" cardStyle="--pb:40px">
         <p>Когда AceCase начал развивать прямые B2C-продажи, моя работа вышла далеко за пределы соцсетей.</p>
@@ -210,7 +210,7 @@ const SOCIALS: { name: string; note?: string; icon: 'instagram' | 'telegram' | '
     <a class="b2c-cjm__full" href="/cases/cjm-acecase.png" target="_blank" rel="noopener">Открыть CJM в полном размере ↗</a>
   </CaseBlock>
 
-  <div class="cs-pair b2c-pair2" style="--pgap:22px">
+  <div data-section-id="commercial_results" class="cs-pair b2c-pair2" style="--pgap:22px">
     <CaseBlock title="Коммерческие результаты" bw={376} cardClass="tb2" cardStyle="--pb:38px">
       <p><strong>С момента запуска продаж через сайт в мае до августа:</strong><br />трафик вырос в 3,7 раза;<br />количество продаж — в 11 раз;<br />выручка — почти в 4,7 раза.</p>
       <p class="g">Следующей задачей стал рост среднего чека. Я анализировала экономику магазина, разрабатывала и приоритизировала гипотезы по увеличению стоимости заказа.</p>

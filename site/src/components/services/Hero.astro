@@ -57,10 +57,10 @@ const blocks = [
 ];
 ---
 
-<section class="hero container" aria-labelledby="services-title">
+<section data-section-id="hero" class="hero container" aria-labelledby="services-title">
   <h1 class="hero__title t-heading-h1" id="services-title">Чем могу помочь</h1>
 
-  <ol class="steps" role="list">
+  <ol data-section-id="directions" class="steps" role="list">
     {
       blocks.map((b) => (
         <li class={`step step--${b.key}`}>

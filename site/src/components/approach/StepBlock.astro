@@ -25,7 +25,7 @@ const { badge, id, badgePl = 24, minH, pad = '35px 25px 22px 26px', top = 0, ove
 const style = [`--badge-pl:${badgePl}px`, minH ? `--card-min:${minH}px` : '', `--card-pad:${pad}`, `--blk-top:${top}px`, `--ov:${overlap}px`, `--trail:${trail}px`].filter(Boolean).join(';');
 ---
 
-<section class:list={['step', cls]} id={id} style={style} aria-labelledby={`${id}-h`}>
+<section data-section-id={'approach_' + id} class:list={['step', cls]} id={id} style={style} aria-labelledby={`${id}-h`}>
   <p class="step__badge t-body-l-bold" aria-hidden="true">{badge}</p>
   <div class="step__card">
     <slot />
