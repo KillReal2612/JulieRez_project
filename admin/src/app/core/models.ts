@@ -1,16 +1,27 @@
 export type LeadStatus = 'new' | 'in_progress' | 'closed';
 
+export interface JourneySummary {
+  duration: number;
+  cases: number;
+  works: number;
+  slides_seen: number;
+  slides_total: number;
+  videos: number;
+  videos_full: number;
+}
+
 export interface LeadListItem {
   id: number;
   created_at: string;
   status: LeadStatus;
   name: string;
   contact: string;
-  message_preview: string | null;
   service_id: string | null;
-  page: string;
-  source: string | null;
-  has_note: boolean;
+  form_type: string | null;
+  source_group: string | null;
+  /** Посетитель разрешил аналитику (сайт прислал источник визита). */
+  analytics: boolean;
+  journey_summary: JourneySummary | null;
 }
 
 export interface LeadList {
@@ -19,6 +30,26 @@ export interface LeadList {
   page: number;
   per_page: number;
   counts: Record<LeadStatus, number>;
+  /** Группа источника → число заявок; `none` — без аналитики. */
+  sources: Record<string, number>;
+}
+
+/** Шаг пути до заявки (site/src/scripts/analytics/journey.ts → api JourneyParser). */
+export interface JourneyStep {
+  at: string;
+  type: 'page' | 'work' | 'video' | 'cta' | 'service' | 'contact';
+  path: string;
+  title?: string;
+  id?: string;
+  kind?: string;
+  slides?: string;
+  percent?: number;
+}
+
+export interface LeadNote {
+  id: number;
+  created_at: string;
+  body: string;
 }
 
 export interface Lead {
@@ -29,10 +60,13 @@ export interface Lead {
   name: string;
   contact: string;
   message: string | null;
-  note: string | null;
   page: string;
+  source_group: string | null;
   form: Record<string, string | number | null>;
   attribution: Record<string, string | null>;
+  journey: JourneyStep[] | null;
+  journey_summary: JourneySummary | null;
+  notes: LeadNote[];
   consent: {
     created_at: string;
     ip: string | null;
@@ -40,6 +74,17 @@ export interface Lead {
     page_url: string;
     version: string;
   } | null;
+}
+
+/** Поля, которые админка заводит и правит (api LeadInput). created_at — московское «2026-12-18T14:05». */
+export interface LeadFields {
+  name?: string;
+  contact?: string;
+  message?: string | null;
+  service_id?: string | null;
+  source_group?: string | null;
+  status?: LeadStatus;
+  created_at?: string;
 }
 
 /** Тело ошибки API: {"success": false, "error": "…"} */

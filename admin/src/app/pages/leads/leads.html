@@ -1,75 +1,64 @@
-<div class="head">
+<div class="row">
   <h1>Заявки</h1>
-  @if (list.isLoading()) { <mat-progress-bar mode="indeterminate" class="progress" /> }
-</div>
-
-<div class="filters">
-  <mat-button-toggle-group [value]="filter().status ?? ''" (change)="setStatus($event.value)" aria-label="Статус" hideSingleSelectionIndicator>
-    <mat-button-toggle value="">Все @if (allCount() !== null) { <span class="count">{{ allCount() }}</span> }</mat-button-toggle>
-    @for (s of statuses; track s) {
-      <mat-button-toggle [value]="s">
-        {{ filterLabels[s] }} @if (list.hasValue()) { <span class="count">{{ list.value().counts[s] }}</span> }
-      </mat-button-toggle>
-    }
-  </mat-button-toggle-group>
-
-  <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
-    <mat-label>Поиск по имени, контакту, тексту</mat-label>
-    <input matInput type="search" [formControl]="search" autocomplete="off" />
-  </mat-form-field>
-</div>
-
-@if (list.error()) {
-  <div class="empty">
-    <p>Не удалось загрузить заявки.</p>
-    <button mat-stroked-button type="button" (click)="list.reload()">Повторить</button>
+  <div class="fields">
+    <a class="btn" routerLink="/leads/new">+　Новая заявка</a>
+    <a class="btn ink" [href]="csv()" download>↓　Скачать CSV</a>
   </div>
-} @else if (list.hasValue()) {
-  @let l = list.value();
-  @if (l.items.length) {
-    <div class="table">
-      <table mat-table [dataSource]="l.items">
-        <ng-container matColumnDef="created_at">
-          <th mat-header-cell *matHeaderCellDef>Дата</th>
-          <td mat-cell *matCellDef="let r" class="date">{{ r.created_at | date: 'd MMM, HH:mm' }}</td>
-        </ng-container>
-        <ng-container matColumnDef="name">
-          <th mat-header-cell *matHeaderCellDef>Имя</th>
-          <td mat-cell *matCellDef="let r">
-            <a [routerLink]="['/leads', r.id]" class="name" (click)="$event.stopPropagation()">{{ r.name }}</a>
-            <span class="sub">{{ r.contact }}</span>
-            <span class="sub">{{ r.created_at | date: 'd MMM, HH:mm' }}</span>
-          </td>
-        </ng-container>
-        <ng-container matColumnDef="contact">
-          <th mat-header-cell *matHeaderCellDef>Контакт</th>
-          <td mat-cell *matCellDef="let r">{{ r.contact }}</td>
-        </ng-container>
-        <ng-container matColumnDef="service">
-          <th mat-header-cell *matHeaderCellDef>Услуга</th>
-          <td mat-cell *matCellDef="let r">{{ r.service_id ? (serviceLabels[r.service_id] ?? r.service_id) : '—' }}</td>
-        </ng-container>
-        <ng-container matColumnDef="message">
-          <th mat-header-cell *matHeaderCellDef>Сообщение</th>
-          <td mat-cell *matCellDef="let r" class="message">
-            {{ r.message_preview ?? '—' }}
-            @if (r.has_note) { <span class="has-note" title="Есть заметка">заметка</span> }
-          </td>
-        </ng-container>
-        <ng-container matColumnDef="status">
-          <th mat-header-cell *matHeaderCellDef>Статус</th>
-          <td mat-cell *matCellDef="let r"><span class="status status--{{ r.status }}">{{ statusLabels[r.status] }}</span></td>
-        </ng-container>
-        <tr mat-header-row *matHeaderRowDef="columns"></tr>
-        <tr mat-row *matRowDef="let r; columns: columns" (click)="open(r.id)" class="row"></tr>
-      </table>
-    </div>
-    @if (l.total > l.per_page) {
-      <mat-paginator [length]="l.total" [pageSize]="l.per_page" [pageIndex]="l.page - 1" hidePageSize showFirstLastButtons (page)="setPage($event)" />
+</div>
+
+<div class="row">
+  <nav class="tabs" aria-label="Статус">
+    @for (tab of tabs; track tab.label) {
+      <button type="button" [class.active]="filter().status === tab.status" [attr.aria-pressed]="filter().status === tab.status"
+              (click)="setStatus(tab.status)">{{ tab.label }}@if (count(tab.status) !== null) {<b>{{ count(tab.status) }}</b>}</button>
     }
-  } @else {
-    <div class="empty">
-      <p>{{ filter().q || filter().status ? 'Ничего не найдено.' : 'Заявок пока нет.' }}</p>
+  </nav>
+  <div class="fields">
+    <input type="search" aria-label="Поиск заявок" placeholder="Поиск по имени, №, услуге" [formControl]="search" autocomplete="off" />
+    <select aria-label="Источник" [value]="filter().source ?? ''" (change)="setSource($any($event.target).value)">
+      <option value="">Все источники</option>
+      @for (key of sourceOptions(); track key) {
+        <option [value]="key" [selected]="filter().source === key">{{ sourceNames[key] }}</option>
+      }
+    </select>
+  </div>
+</div>
+
+<section class="list">
+  <div class="cols"><span>Клиент</span><span>Услуга</span><span>Источник</span><span>Путь до заявки</span><span>Дата ↓</span><span>Статус</span><span></span></div>
+  @if (list.error()) {
+    <p class="empty-row error">Не удалось загрузить заявки. <button type="button" (click)="list.reload()">Повторить</button></p>
+  } @else if (list.hasValue()) {
+    @let l = list.value();
+    <div>
+      @for (r of l.items; track r.id) {
+        <a class="line" [routerLink]="['/leads', r.id]">
+          <span class="person"><span class="avatar">{{ helpers.initials(r.name) }}</span><span><b>{{ r.name }}</b><small>№ {{ r.id }}</small></span></span>
+          <span>{{ r.service_id ? (services[r.service_id] ?? r.service_id) : 'Без услуги' }}<small>{{ helpers.formLabel(r.form_type) }}</small></span>
+          <span>{{ helpers.sourceLabel(r.source_group) }}</span>
+          @if (r.journey_summary; as s) {
+            <span>{{ helpers.duration(s.duration) }}<small>{{ helpers.summaryLine(s) }}</small></span>
+          } @else {
+            <span>Нет данных<small>{{ r.form_type === 'manual' ? 'Заведена вручную' : r.analytics ? 'Путь не сохранён' : 'Без аналитики' }}</small></span>
+          }
+          <span>{{ r.created_at | msk: 'day' }}<small>{{ r.created_at | msk: 'time' }}</small></span>
+          <span><span class="pill {{ helpers.statusClass(r.status) }}">{{ statusLabels[r.status] }}</span></span>
+          <i class="chevron" aria-hidden="true">›</i>
+        </a>
+      } @empty {
+        <p class="empty-row">{{ filter().q || filter().status || filter().source ? 'Заявок по этим условиям нет.' : 'Заявок пока нет.' }}</p>
+      }
     </div>
+  } @else {
+    <p class="empty-row muted">Загружаем…</p>
   }
+</section>
+
+@if (list.hasValue() && list.value().total > list.value().per_page) {
+  @let l = list.value();
+  <div class="pager">
+    <button type="button" [disabled]="l.page <= 1" (click)="setPage(l.page - 1)">← Новее</button>
+    <span class="muted">{{ (l.page - 1) * l.per_page + 1 }}–{{ Math.min(l.page * l.per_page, l.total) }} из {{ l.total }}</span>
+    <button type="button" [disabled]="l.page * l.per_page >= l.total" (click)="setPage(l.page + 1)">Старше →</button>
+  </div>
 }

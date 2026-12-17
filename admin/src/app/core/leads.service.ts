@@ -1,27 +1,55 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Lead, LeadList, LeadStatus } from './models';
+import { Lead, LeadFields, LeadList, LeadNote, LeadStatus } from './models';
+
+export interface LeadFilter {
+  status: LeadStatus | null;
+  source: string | null;
+  q: string;
+  page: number;
+}
 
 @Injectable({ providedIn: 'root' })
 export class LeadsService {
   private readonly http = inject(HttpClient);
 
-  /** Адрес списка с фильтром и страницей — «← Все заявки» из карточки возвращает туда же. */
+  /** Адрес списка с фильтром — «← Все заявки» из карточки возвращает туда же. */
   lastListUrl = '/leads';
 
-  list(filter: { status: LeadStatus | null; q: string; page: number }): Observable<LeadList> {
-    let params = new HttpParams().set('page', filter.page);
+  private params(filter: Omit<LeadFilter, 'page'>): HttpParams {
+    let params = new HttpParams();
     if (filter.status) params = params.set('status', filter.status);
+    if (filter.source) params = params.set('source', filter.source);
     if (filter.q) params = params.set('q', filter.q);
-    return this.http.get<LeadList>('/api/admin/leads', { params });
+    return params;
+  }
+
+  list(filter: LeadFilter): Observable<LeadList> {
+    return this.http.get<LeadList>('/api/admin/leads', { params: this.params(filter).set('page', filter.page) });
+  }
+
+  /** Ссылка на CSV с тем же фильтром: cookie сессии уйдёт сама, отдельный запрос не нужен. */
+  csvUrl(filter: Omit<LeadFilter, 'page'>): string {
+    const query = this.params(filter).toString();
+    return '/api/admin/leads/export' + (query ? '?' + query : '');
   }
 
   get(id: number): Observable<Lead> {
     return this.http.get<Lead>(`/api/admin/leads/${id}`);
   }
 
-  update(id: number, changes: { status?: LeadStatus; note?: string | null }): Observable<Lead> {
-    return this.http.patch<Lead>(`/api/admin/leads/${id}`, changes);
+  /** Заявка, заведённая вручную. */
+  create(fields: LeadFields): Observable<Lead> {
+    return this.http.post<Lead>('/api/admin/leads', fields);
+  }
+
+  /** Статус и данные заявки: передаются только изменённые поля. */
+  update(id: number, fields: LeadFields): Observable<Lead> {
+    return this.http.patch<Lead>(`/api/admin/leads/${id}`, fields);
+  }
+
+  addNote(id: number, body: string): Observable<LeadNote> {
+    return this.http.post<LeadNote>(`/api/admin/leads/${id}/notes`, { body });
   }
 }

@@ -1,92 +1,133 @@
-<a routerLink="/leads" class="back" (click)="$event.preventDefault(); back()" href="/leads">← Все заявки</a>
+<button type="button" class="back" (click)="back()">←　Все заявки</button>
 
 @if (notFound()) {
-  <p class="empty">Заявки №{{ id() }} нет.</p>
+  <h1>Заявки № {{ id() }} нет</h1>
 } @else if (lead.error()) {
-  <div class="empty">
-    <p>Не удалось загрузить заявку.</p>
-    <button mat-stroked-button type="button" (click)="lead.reload()">Повторить</button>
-  </div>
+  <p class="error">Не удалось загрузить заявку. <button type="button" (click)="lead.reload()">Повторить</button></p>
 } @else if (!lead.hasValue()) {
-  <mat-progress-bar mode="indeterminate" />
-} @else if (lead.value(); as l) {
-  <header class="head">
-    <div>
-      <h1>{{ l.name }}</h1>
-      <p class="meta">№{{ l.id }} · {{ l.created_at | date: 'd MMMM y, HH:mm' }}</p>
-    </div>
-    <span class="status status--{{ l.status }}">{{ statusLabels[l.status] }}</span>
-  </header>
+  <p class="muted">Загружаем…</p>
+} @else {
+  @let l = lead.value();
+  <div class="row">
+    <h1>{{ l.name }}</h1>
+    <select aria-label="Статус" class="status {{ helpers.statusClass(l.status) }}" [disabled]="saving()"
+            (change)="setStatus($any($event.target).value)">
+      @for (s of statuses; track s) {
+        <option [value]="s" [selected]="s === l.status">{{ statusLabels[s] }}</option>
+      }
+    </select>
+  </div>
+  @if (actionError()) { <p class="error" role="alert">{{ actionError() }}</p> }
 
   <div class="grid">
-    <section class="card">
-      <h2>Обращение</h2>
-      <dl>
-        <dt>Контакт</dt>
-        <dd>
-          @if (contactLink(); as href) {
-            <a [href]="href" target="_blank" rel="noopener noreferrer">{{ l.contact }}</a>
-          } @else { {{ l.contact }} }
-        </dd>
-        <dt>Сообщение</dt>
-        <dd class="text">{{ l.message ?? '—' }}</dd>
-      </dl>
-    </section>
-
-    <section class="card work">
-      <h2>Работа с заявкой</h2>
-      <mat-button-toggle-group [formControl]="status" aria-label="Статус" hideSingleSelectionIndicator>
-        @for (s of statuses; track s) {
-          <mat-button-toggle [value]="s">{{ statusLabels[s] }}</mat-button-toggle>
+    <aside>
+      <section class="pad">
+        <div class="row">
+          <b>Заявка № {{ l.id }}</b>
+          <span class="row"><time>{{ l.created_at | msk: 'short' }}</time>
+            @if (!editing()) { <button type="button" class="link" (click)="editing.set(true)">Изменить</button> }
+          </span>
+        </div>
+        @if (editing()) {
+          <h2 style="margin-top:22px">Данные заявки</h2>
+          <app-lead-form [lead]="l" (saved)="saved($event)" (cancelled)="editing.set(false)" />
+        } @else {
+          <h2 style="margin-top:22px">{{ service() }}</h2>
+          @if (l.message) { <p class="msg">{{ l.message }}</p> } @else { <p class="muted">Без сообщения</p> }
+          <div class="row">
+            <b id="contact" class="contact">
+              @if (contactLink(); as href) { <a [href]="href" target="_blank" rel="noopener noreferrer">{{ l.contact }}</a> } @else { {{ l.contact }} }
+            </b>
+            <button type="button" class="ink" (click)="copy()">{{ copied() ? 'Скопировано' : 'Скопировать контакт' }}</button>
+          </div>
         }
-      </mat-button-toggle-group>
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Заметка</mat-label>
-        <textarea matInput [formControl]="note" rows="5" cdkTextareaAutosize></textarea>
-        @if (note.hasError('maxlength')) { <mat-error>Не длиннее {{ noteMax }} символов</mat-error> }
-      </mat-form-field>
-      <div class="actions">
-        <button mat-flat-button type="button" (click)="save()" [disabled]="!dirty() || saving() || note.invalid">Сохранить</button>
-        @if (dirty()) { <button mat-button type="button" (click)="cancel()">Отменить</button> }
-        @if (l.updated_at) { <span class="meta">Изменено {{ l.updated_at | date: 'd MMM, HH:mm' }}</span> }
-      </div>
-    </section>
+      </section>
 
-    <section class="card">
-      <h2>Откуда заявка</h2>
-      <dl>
-        @for (r of formRows(); track r.label) {
-          <dt>{{ r.label }}</dt><dd>{{ r.value ?? '—' }}</dd>
-        }
-      </dl>
-    </section>
-
-    <section class="card">
-      <h2>Источник визита</h2>
-      @if (attributionRows().length) {
+      <section class="pad">
+        <h2>Откуда пришла заявка</h2>
         <dl>
-          @for (r of attributionRows(); track r.label) {
-            <dt>{{ r.label }}</dt><dd>{{ r.value }}</dd>
+          @for (r of origin(); track r.label) {
+            <dt>{{ r.label }}</dt>
+            <dd>@if (r.href) { <a [href]="r.href" target="_blank" rel="noopener noreferrer">{{ r.value }} ↗</a> } @else { {{ r.value }} }</dd>
           }
         </dl>
-      } @else {
-        <p class="meta">Нет данных: посетитель не дал согласие на аналитику или пришёл напрямую.</p>
-      }
-    </section>
+        @if (!manual()) {
+          <details>
+            <summary>Метки и идентификаторы</summary>
+            <dl>
+              @for (t of tags(); track t.label) { <dt>{{ t.label }}</dt><dd>{{ t.value }}</dd> }
+            </dl>
+          </details>
+        }
+      </section>
 
-    <section class="card">
-      <h2>Согласие на обработку данных</h2>
-      @if (l.consent; as c) {
-        <dl>
-          <dt>Дата</dt><dd>{{ c.created_at | date: 'd MMMM y, HH:mm:ss' }}</dd>
-          <dt>Версия текста</dt><dd>{{ c.version }}</dd>
-          <dt>Страница</dt><dd>{{ c.page_url }}</dd>
-          <dt>IP</dt><dd>{{ c.ip ?? '—' }}</dd>
-          <dt>Браузер</dt><dd class="ua">{{ c.user_agent ?? '—' }}</dd>
-        </dl>
-      } @else {
-        <p class="meta">Записи нет.</p>
-      }
-    </section>
+      <section class="pad">
+        <h2>Мои заметки</h2>
+        <div>
+          @for (n of l.notes; track n.id) {
+            <p class="note"><small>{{ n.created_at | msk: 'note' }}</small>{{ n.body }}</p>
+          }
+        </div>
+        <form (submit)="$event.preventDefault(); addNote()">
+          <textarea placeholder="Добавить заметку" aria-label="Новая заметка" [formControl]="note" rows="3"></textarea>
+          @if (note.hasError('maxlength')) { <p class="error">Не длиннее 5000 символов</p> }
+          <button type="submit" class="ink" [disabled]="addingNote() || !note.value.trim()">Добавить</button>
+        </form>
+      </section>
+    </aside>
+
+    <aside>
+      <section class="pad">
+        <h2>Путь до заявки</h2>
+        @if (summary(); as s) {
+          <div class="summary">
+            <b>{{ s.duration }}</b>@for (p of s.first; track p) {　·　{{ p }}}
+            @if (s.second.length) {<br>@for (p of s.second; track p; let i = $index) {@if (i) {　·　}{{ p }}}}
+          </div>
+          @for (e of events(); track $index) {
+            <div class="event">
+              <time>{{ e.at | msk: 'seconds' }}</time>
+              <div>
+                <b>{{ e.title }}</b>
+                <small>{{ e.text }}</small>
+                @if (e.slides) {
+                  <div class="bar">@for (seen of e.slides; track $index) {<em [class.seen]="seen" [title]="'Слайд ' + ($index + 1)"></em>}</div>
+                } @else if (e.percent !== undefined) {
+                  <div class="bar"><span [style.width.%]="e.percent"></span></div>
+                }
+              </div>
+            </div>
+          }
+          @if (hasSlides()) { <small>Зелёные сегменты отмечают просмотренные слайды. Серые — пропущенные.</small> }
+        } @else if (manual()) {
+          <p class="muted">Заявка заведена вручную: пути по сайту нет.</p>
+        } @else if (!l.attribution['source']) {
+          <p class="muted">Аналитика отключена. История не собиралась.</p>
+        } @else {
+          <p class="muted">Путь не сохранён: заявка отправлена до того, как сайт начал его собирать.</p>
+        }
+      </section>
+
+      <section class="pad">
+        <h2>Согласие на обработку данных</h2>
+        @if (l.consent; as c) {
+          <span class="tag">✓ Получено</span>
+          <small style="margin-top:12px">{{ c.created_at | msk: 'long' }} МСК</small>
+          <details>
+            <summary>Подробнее</summary>
+            <dl>
+              <dt>Версия текста</dt><dd>{{ c.version }}</dd>
+              <dt>Страница</dt><dd>{{ c.page_url }}</dd>
+              <dt>IP</dt><dd>{{ c.ip ?? '—' }}</dd>
+              <dt>Браузер</dt><dd>{{ c.user_agent ?? '—' }}</dd>
+            </dl>
+          </details>
+        } @else if (manual()) {
+          <p class="muted">Заявка заведена вручную: согласие через форму сайта не давалось.</p>
+        } @else {
+          <p class="muted">Записи о согласии нет.</p>
+        }
+      </section>
+    </aside>
   </div>
 }
