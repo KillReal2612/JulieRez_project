@@ -1,6 +1,6 @@
 # 17 декабря 2026 · Кирилл · API заявок и регрессия фронта
 
-Ветка `codex/leads-form`, HEAD `8c1834b`. Патч `julierez-analytics-af21d0f.patch` совпал с этим коммитом байт в байт, отдельно его не применяли. Изменения лежат в рабочем дереве. Коммитов и push нет.
+Ветка `codex/leads-form`. Патч `julierez-analytics-af21d0f.patch` совпал с коммитом `8c1834b` байт в байт, отдельно его не применяли. Сверху три коммита: `002bac2` (VK), `caa52bb` (API), `02dbc67` (деплой). Ветка запушена, `main` перемотан на неё fast-forward, тоже запушен. Ветки `release` пока нет, сервер не куплен, публикации не было.
 
 - **API** (`api/`, новые файлы): Symfony 7.4 LTS, PHP 8.3, PostgreSQL 16+, миграция `lead` + `consent_log`, `POST /api/leads` с валидацией, honeypot, лимитом 5 заявок за 10 минут по IP, allowlist Origin и Idempotency-Key (`ON CONFLICT`, 409 при другом содержании). 15 функциональных тестов на PostgreSQL зелёные, `doctrine:schema:validate` OK. Одновременные запросы с одним ключом дают одну запись и один `lead_id`. Запуск, коды ответов и переменные описаны в [api/README.md](../api/README.md). В git только `api/.env.example`.
 - **Исправлено:** `site/src/components/media/VkVideo.astro`. В `8c1834b` `watchVK` вызывался до вставки iframe в DOM, `closest('[data-vk]')` возвращал null, и `video_start`/`video_engaged` не отправлялись ни для одного ролика. Теперь сначала `appendChild`, потом `watchVK`. Проверено на реальном плеере VK: 390 и 1440, ролик -243850647_456239028, по одному старту и одному 75%, повтор по кругу дублей не дал.
