@@ -100,7 +100,16 @@
 
 После перехода на HTTPS включить HSTS: `Strict-Transport-Security: max-age=31536000; includeSubDomains`.
 
+Условия редиректов проверяют `$request_uri`, то есть исходный запрос. При внутреннем переходе на `error_page` он не меняется. Если вместо этого переписывать `$uri` через `rewrite` на уровне `server`, то `/404.html` превратится в 301 на `/404`. Тогда несуществующий адрес ответит 200 вместо 404, и цепочка станет длиннее одного прыжка (исправлено 2026-12-17). Рабочий конфиг: [deploy/nginx/julierez.ru.conf](../deploy/nginx/julierez.ru.conf).
+
 ```nginx
+map $request_uri $redirect_to {                      # один прыжок на любой случай
+  default                                     "";
+  ~^/api/                                     "";   # POST /api/... не редиректим
+  ~^/index(?:\.html)?/*(?:\?|$)               "/";
+  ~^/practice(?:\.html)?/*(?:\?|$)            "/approach#practice";
+  ~^/(?<path>.+?)(?:\.html|/+)(?<qs>\?.*)?$   "/$path$qs";   # слэш в конце и .html
+}
 server {
   listen 80;  server_name julierez.ru www.julierez.ru;
   return 301 https://julierez.ru$request_uri;
@@ -112,14 +121,15 @@ server {
 server {
   listen 443 ssl; http2 on; server_name julierez.ru;
   add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-  rewrite ^/(.+)/$ /$1 permanent;          # слэш в конце
-  rewrite ^/(.*)\.html$ /$1 permanent;     # расширение
-  location = /index    { return 301 /; }
-  location = /practice { return 301 /approach#practice; }
-  location / { try_files $uri $uri.html $uri/index.html =404; }
+  if ($redirect_to) { return 301 $redirect_to; }
+  location = /     { try_files /index.html =404; }
+  location = /404  { return 404; }                   # сама страница ошибки — тоже 404
+  location /       { try_files $uri $uri.html =404; }
   error_page 404 /404.html;
 }
 ```
+
+`http2 on` есть в nginx с версии 1.25.1. В nginx 1.24 из Ubuntu 24.04 пишется `listen 443 ssl http2;`.
 
 Для Astro: `trailingSlash: 'never'`, `build.format: 'file'`, `site: 'https://julierez.ru'`.
 
