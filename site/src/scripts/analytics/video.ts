@@ -1,5 +1,6 @@
 import { section } from './context';
 import { enabled, goals, track } from './core';
+import { journey } from './journey';
 
 // Сумма уникальных интервалов. Повторный просмотр тех же секунд не увеличивает охват.
 export class Coverage {
@@ -83,6 +84,7 @@ export function watchVK(frame: HTMLIFrameElement) {
     };
     track(goals.play, params, video_id);
     if (engaged) track(goals.engaged, params, video_id);
+    if (enabled()) journey.video(video_id, meta?.title?.replace(/ — видео$/, ''), coverage.percent);
   }
   window.addEventListener('message', message);
   document.addEventListener('jr:consent', reset);

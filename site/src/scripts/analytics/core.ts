@@ -1,4 +1,5 @@
 import type { Conversion } from './context';
+import { journey, journeySteps, startJourney, stopJourney } from './journey';
 
 // Публичные маршруты — единственный источник URL, попадающих в счётчик.
 export const counter = { id: 114972544, origin: 'https://julierez.ru' };
@@ -38,7 +39,10 @@ export function choice(): Choice {
 const entry = page().page_path;
 const query = new URLSearchParams(location.search);
 const keys = ['utm_source','utm_medium','utm_campaign','utm_content','utm_term'];
+// Новый визит или продолжение прошлого в той же вкладке — от этого зависит путь до заявки.
+let freshVisit = true;
 function visitContext() {
+  freshVisit = true;
   const now = Date.now();
   const utm = Object.fromEntries(keys.filter(k => query.has(k)).map(k => [k, query.get(k)!.slice(0, 256)]));
   let origin = '';
@@ -51,6 +55,7 @@ function visitContext() {
     const prev = JSON.parse(sessionStorage.getItem(visitKey) || 'null');
     if (prev?.visit?.utm && now - prev.at < 1800000 && !referrer && (internal || !Object.keys(utm).length)) {
       visit = { ...prev.visit, source: prev.visit.source || prev.visit.utm.utm_source || (prev.visit.referrer ? 'referral' : 'direct') };
+      freshVisit = false;
     }
     sessionStorage.setItem(visitKey, JSON.stringify({ at: now, visit }));
   } catch { /* хранилище недоступно */ }
@@ -78,7 +83,8 @@ function entrySource() {
   return visit?.referrer ? 'referral' : 'direct';
 }
 export function leadContext() {
-  return { ...visit, page: page().page_path, client_id: clientID };
+  // Путь до заявки — только при согласии на аналитику, как источник и ClientID.
+  return { ...visit, page: page().page_path, client_id: clientID, ...(active ? { journey: journeySteps() } : {}) };
 }
 
 type Ym = (id: number, method: string, ...args: unknown[]) => void;
@@ -148,6 +154,14 @@ export function syncPage() {
   lastPath = params.page_path;
   seen.clear();
   call('hit', counter.origin + lastPath, { referer, title: params.page_id, params });
+  journey.page(params.page_path, pageTitle(params.page_type), params.page_type);
+}
+
+// Название для пути до заявки: открытая работа или заголовок страницы без «| Юлия Резниченко».
+function pageTitle(type: string) {
+  const dialog = type === 'portfolio' && document.querySelector('dialog[open][aria-labelledby]');
+  const label = dialog ? document.getElementById(dialog.getAttribute('aria-labelledby')!)?.textContent : '';
+  return label || document.title.split(' | ')[0];
 }
 
 export function track(event: typeof goals[keyof typeof goals], params: Record<string, string | number | undefined>, once?: string) {
@@ -158,6 +172,10 @@ export function track(event: typeof goals[keyof typeof goals], params: Record<st
   if (once) seen.add(key);
   touch();
   call('reachGoal', event, { ...page(), entry_source: entrySource(), ...params });
+  const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
+  if (event === goals.cta) journey.action('cta', text(params.cta_text), text(params.cta_source), text(params.service_id));
+  else if (event === goals.service) journey.action('service', undefined, undefined, text(params.service_id));
+  else if (event === goals.contact) journey.action('contact', undefined, text(params.channel));
 }
 
 export function setConsent(value: Choice, save = true) {
@@ -170,6 +188,7 @@ export function setConsent(value: Choice, save = true) {
     active = false;
     generation++;
     clientID = visit = undefined;
+    stopJourney();
     try { sessionStorage.removeItem(visitKey); sessionStorage.removeItem(leadKey); } catch { /* storage отключён */ }
     if (production && value === '0') {
       for (const key of ['_ym_uid','_ym_d','_ym_isad','_ym_visorc']) {
@@ -182,6 +201,7 @@ export function setConsent(value: Choice, save = true) {
   } else if (!active) {
     active = true;
     visit = visitContext();
+    startJourney(freshVisit);
     const current = ++generation;
     if (production) {
       try { initCounter(); } catch { /* блокировщик */ }

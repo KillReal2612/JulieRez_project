@@ -1,5 +1,6 @@
 import { enabled, goals, page, track } from './core';
 import { section } from './context';
+import { journey } from './journey';
 
 type Work = {
   frames: string[];
@@ -40,10 +41,15 @@ function observe(root: HTMLElement, dialog?: HTMLDialogElement) {
   const pending = new Map<Element, number>();
   const slides = [...root.querySelectorAll<HTMLElement>('[data-slide], .strip__item, [data-yg-slide]')];
   let opened = false;
+  // Название для пути до заявки: заголовок диалога или ближайшего блока с подписью.
+  const labelled = dialog?.getAttribute('aria-labelledby');
+  const title = (labelled && document.getElementById(labelled)?.textContent) ||
+    root.closest<HTMLElement>('[aria-label]')?.getAttribute('aria-label') || undefined;
   function start() {
     if (opened) return;
     opened = true;
     track(goals.portfolio, params);
+    journey.work(work.portfolio_id, title, work.portfolio_type, total);
   }
   if (dialog) start();
   const depth = () => ({ slides_viewed: seen.size, depth_percent: Math.floor(100 * seen.size / total) });
@@ -77,6 +83,7 @@ function observe(root: HTMLElement, dialog?: HTMLDialogElement) {
       seen.add(index);
       pending.delete(el);
       track(goals.slide, { ...params, slide_id: frames[index], slide_index: index + 1 });
+      journey.slide(work.portfolio_id, index);
       if (seen.size === total) track(goals.complete, { ...params, ...depth() });
     }
   }
