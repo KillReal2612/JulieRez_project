@@ -36,6 +36,7 @@ final readonly class LeadSubmission
         public array $utm = [],
         public ?string $clientId = null,
         public array $journey = [],
+        public ?string $heardFrom = null,
     ) {
     }
 

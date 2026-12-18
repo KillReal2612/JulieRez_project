@@ -13,12 +13,13 @@ use App\Lead\SourceGroup;
  */
 final class LeadInput
 {
-    public const FIELDS = ['status', 'name', 'contact', 'message', 'service_id', 'source_group', 'created_at'];
+    public const FIELDS = ['status', 'name', 'contact', 'message', 'heard_from', 'service_id', 'source_group', 'created_at'];
 
     private const NAME_MAX = 80;
     private const CONTACT_MIN = 3;
     private const CONTACT_MAX = 200;
     private const MESSAGE_MAX = 3000;
+    private const HEARD_FROM_MAX = 200;
 
     /** Дата обращения в поле datetime-local, московское время: 2026-12-18T14:05 */
     private const DATETIME = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/';
@@ -64,6 +65,18 @@ final class LeadInput
                     $errors['message'] = 'too_long';
                 }
                 $fields['message'] = '' === $message ? null : $message;
+            }
+        }
+        if (\array_key_exists('heard_from', $data)) {
+            $value = $data['heard_from'];
+            if (null !== $value && !\is_string($value)) {
+                $errors['heard_from'] = 'invalid';
+            } else {
+                $heardFrom = self::line($value);
+                if (mb_strlen($heardFrom) > self::HEARD_FROM_MAX) {
+                    $errors['heard_from'] = 'too_long';
+                }
+                $fields['heard_from'] = '' === $heardFrom ? null : $heardFrom;
             }
         }
         if (\array_key_exists('status', $data) || $create) {

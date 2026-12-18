@@ -97,7 +97,7 @@ final class DemoLeadsCommand extends Command
                 ],
             ] + $formatForm,
             [
-                'at' => [1, '12:08'], 'status' => 'new', 'name' => 'Мария Белова', 'contact' => '@maria_belova', 'service_id' => 'consult',
+                'at' => [1, '12:08'], 'status' => 'new', 'name' => 'Мария Белова', 'contact' => '@maria_belova', 'service_id' => 'consult', 'heard_from' => 'Увидела пост в Telegram-канале',
                 'message' => 'Хочу обсудить продвижение студии.',
                 'source_group' => 'telegram', 'source' => 'referral', 'referrer' => 'https://t.me', 'landing_page' => '/cases/personal-brand',
                 'form_id' => 'contact_inline', 'form_type' => 'inline', 'page' => '/', 'cta_source' => 'inline_form', 'section_id' => 'contact', 'ua' => self::IPHONE,
@@ -159,7 +159,7 @@ final class DemoLeadsCommand extends Command
             ] + $formatForm,
             [
                 // Заведена вручную: звонок по рекомендации
-                'at' => [0, null], 'status' => 'new', 'name' => 'Ксения Морозова', 'contact' => '+7 999 123-45-67', 'service_id' => 'consult',
+                'at' => [0, null], 'status' => 'new', 'name' => 'Ксения Морозова', 'contact' => '+7 999 123-45-67', 'service_id' => 'consult', 'heard_from' => 'Рекомендация Анны Крыловой',
                 'message' => 'Позвонила по рекомендации Анны Крыловой. Нужна консультация по запуску онлайн-школы.',
                 'source_group' => 'referral', 'form_type' => LeadAdminQuery::FORM_MANUAL, 'page' => '', 'journey' => [], 'manual' => true,
                 'notes' => [[5, 'Договорились созвониться в пятницу.']],
@@ -173,7 +173,7 @@ final class DemoLeadsCommand extends Command
         $created = $this->createdAt(...$lead['at']);
         $journey = array_map(static fn (array $s) => ['at' => self::utc($created->modify("-{$s[0]} seconds"))] + $s[1], $lead['journey']);
         $row = array_intersect_key($lead, array_flip([
-            'status', 'name', 'contact', 'message', 'page', 'form_id', 'form_type', 'cta_id', 'cta_source', 'cta_text', 'section_id', 'service_id',
+            'status', 'name', 'contact', 'message', 'heard_from', 'page', 'form_id', 'form_type', 'cta_id', 'cta_source', 'cta_text', 'section_id', 'service_id',
             'landing_page', 'source', 'referrer', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'source_group',
         ]));
         $row += [

@@ -59,6 +59,13 @@ final class LeadRequestParser
             $errors['message'] = 'too_long';
         }
 
+        $heardFrom = $this->line($data['heard_from'] ?? null);
+        if (\array_key_exists('heard_from', $data) && null !== $data['heard_from'] && null === $heardFrom) {
+            $errors['heard_from'] = 'invalid';
+        } elseif (null !== $heardFrom && mb_strlen($heardFrom) > 200) {
+            $errors['heard_from'] = 'too_long';
+        }
+
         $consent = $data['consent'] ?? null;
         if ('yes' !== $consent && true !== $consent) {
             $errors['consent'] = 'required';
@@ -101,6 +108,7 @@ final class LeadRequestParser
             utm: $utm,
             clientId: $this->clientId($data['client_id'] ?? null),
             journey: $this->journey->parse($data['journey'] ?? null),
+            heardFrom: '' === $heardFrom ? null : $heardFrom,
         );
     }
 

@@ -21,6 +21,13 @@ final class Labels
         'single' => 'Отдельная задача',
     ];
 
+    /** Причина удаления заявки (журнал lead_deletion). */
+    public const DELETE_REASONS = [
+        'withdrawn' => 'Отзыв согласия или просьба клиента',
+        'expired' => 'Истёк срок хранения',
+        'spam' => 'Спам или тестовая заявка',
+    ];
+
     /** Время в админке и выгрузке — московское (решение 2026-12-18). */
     public const TIMEZONE = 'Europe/Moscow';
 }

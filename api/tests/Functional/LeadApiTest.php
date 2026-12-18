@@ -42,6 +42,7 @@ final class LeadApiTest extends WebTestCase
         self::assertSame('Юлия', $lead['name']);
         self::assertSame('@julierez', $lead['contact']);
         self::assertSame("Строка 1\nСтрока 2", $lead['message']);
+        self::assertSame('Посоветовала подруга', $lead['heard_from']);
         self::assertSame('new', $lead['status']);
         self::assertSame('/services', $lead['page']);
         self::assertSame('contact_modal', $lead['form_id']);
@@ -157,13 +158,13 @@ final class LeadApiTest extends WebTestCase
 
     public function testValidationErrorsReturn422WithoutLeadId(): void
     {
-        $this->post(['name' => '  ', 'contact' => 'ab', 'message' => str_repeat('я', 3001), 'page' => 'services'], [], null);
+        $this->post(['name' => '  ', 'contact' => 'ab', 'message' => str_repeat('я', 3001), 'heard_from' => str_repeat('я', 201), 'page' => 'services'], [], null);
 
         self::assertResponseStatusCodeSame(422);
         self::assertSame([
             'success' => false,
             'error' => 'validation_failed',
-            'fields' => ['name' => 'required', 'contact' => 'too_short', 'message' => 'too_long', 'consent' => 'required', 'page' => 'invalid'],
+            'fields' => ['name' => 'required', 'contact' => 'too_short', 'message' => 'too_long', 'heard_from' => 'too_long', 'consent' => 'required', 'page' => 'invalid'],
         ], $this->json());
         self::assertSame(0, (int) $this->db()->fetchOne('SELECT count(*) FROM lead'));
     }
@@ -276,6 +277,7 @@ final class LeadApiTest extends WebTestCase
             'name' => '  Юлия ',
             'contact' => '@julierez',
             'message' => "Строка 1\r\nСтрока 2\u{0007}",
+            'heard_from' => " Посоветовала\tподруга ",
             'consent' => 'yes',
             'company' => '',
             'page' => '/services',

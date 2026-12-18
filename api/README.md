@@ -41,7 +41,7 @@ php -S 127.0.0.1:8000 -t public   # POST http://127.0.0.1:8000/api/leads
 | 403 | `forbidden_origin` | Заголовок Origin не из `ALLOWED_ORIGINS` (запрос без Origin пропускается) |
 | 409 | `idempotency_conflict` | Тот же ключ, другие имя/контакт/сообщение |
 | 413 / 415 | `payload_too_large` / `unsupported_media_type` | Тело > 64 КБ; не JSON и не form-data |
-| 422 | `validation_failed` + `fields` (`name`, `contact`, `message`, `consent`, `page`), либо `rejected` | Ошибки полей; заполнена ловушка `company` |
+| 422 | `validation_failed` + `fields` (`name`, `contact`, `message`, `heard_from`, `consent`, `page`), либо `rejected` | Ошибки полей; заполнена ловушка `company` |
 | 429 | `rate_limited` + `Retry-After` | Больше 5 новых заявок с IP за 10 минут |
 | 5xx | `server_error` | Сбой БД и пр.; подробности в ответ не попадают |
 
@@ -59,8 +59,9 @@ php -S 127.0.0.1:8000 -t public   # POST http://127.0.0.1:8000/api/leads
 | `GET /api/admin/leads?status=new,in_progress&source=vk&q=…&page=1` | `{"items","total","page","per_page":50,"counts":{статус→N},"sources":{группа→N, none}}`; в строке — `source_group`, `form_type`, `journey_summary`; поиск по имени, контакту, сообщению, заметкам, № и названию услуги, сортировка от новых |
 | `GET /api/admin/leads/export?…` | CSV с тем же фильтром: UTF-8 с BOM, «;», время МСК, ячейки с `= + - @` экранируются апострофом (защита от формул Excel) |
 | `GET /api/admin/leads/{id}` | карточка: поля формы, `source_group`, `form` (контекст кнопки), `attribution` (UTM, ClientID), `journey` + `journey_summary`, `notes`, `consent` (журнал согласия); 404 |
-| `POST /api/admin/leads` `{name, contact, message?, service_id?, source_group?, status?, created_at?}` | 201 карточка. Заявка «вручную» (звонок, личное сообщение, рекомендация): `form_type = manual`, без страницы, пути и согласия. `created_at` — московское `2026-12-18T14:05`, не раньше 2020 года и не в будущем; без него — сейчас. 422 `validation_failed` с `fields` |
-| `PATCH /api/admin/leads/{id}` — любые из `status, name, contact, message, service_id, source_group, created_at` | обновлённая карточка; ограничения те же, что у формы сайта (имя ≤ 80, контакт 3–200, сообщение ≤ 3000). `created_at` меняется только у заявок «вручную», иначе 422 `readonly`. Пустое тело — 422 `fields: required`; 404 |
+| `POST /api/admin/leads` `{name, contact, message?, heard_from?, service_id?, source_group?, status?, created_at?}` | 201 карточка. Заявка «вручную» (звонок, личное сообщение, рекомендация): `form_type = manual`, без страницы, пути и согласия. `created_at` — московское `2026-12-18T14:05`, не раньше 2020 года и не в будущем; без него — сейчас. 422 `validation_failed` с `fields` |
+| `PATCH /api/admin/leads/{id}` — любые из `status, name, contact, message, heard_from, service_id, source_group, created_at` | обновлённая карточка; ограничения те же, что у формы сайта (имя ≤ 80, контакт 3–200, сообщение ≤ 3000, «откуда узнали» ≤ 200). `created_at` меняется только у заявок «вручную», иначе 422 `readonly`. Пустое тело — 422 `fields: required`; 404 |
+| `DELETE /api/admin/leads/{id}` `{"reason": "withdrawn"\|"expired"\|"spam"}` | 204. Безвозвратно: заявка, согласие и заметки (каскад). В `lead_deletion` — номер, дата заявки, кто и когда удалил, причина, без ПДн (подтверждение уничтожения, ст. 21 152-ФЗ). В дампах заявка остаётся до их ротации (14 дней). 422 `reason`; 404 |
 | `POST /api/admin/leads/{id}/notes` `{"body"}` | 201 `{id, created_at, body}`; 422 (`body` пусто или длиннее 5000 символов); 404. Заметки только добавляются (`lead_note`) |
 
 `source_group` — группа из `App\Lead\SourceGroup`; `referral` («Рекомендация») сайт не присваивает, её выбирают вручную. В строке списка `analytics` — посетитель разрешил аналитику (сайт прислал источник визита).
@@ -71,7 +72,7 @@ php -S 127.0.0.1:8000 -t public   # POST http://127.0.0.1:8000/api/leads
 
 ## Контракт POST /api/leads
 
-Обе формы отправляют JSON с полями `name`, `contact`, `message`, `consent` («yes»), `company` (ловушка для ботов), `page` (путь страницы отправки), `landing_page` (путь первой страницы визита), `referrer` (внешний origin или пустая строка) и `utm` (объект с необязательными `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term` до 256 символов каждый).
+Обе формы отправляют JSON с полями `name`, `contact`, `message`, `heard_from` (необязательный ответ «Откуда вы обо мне узнали?», до 200 символов), `consent` («yes»), `company` (ловушка для ботов), `page` (путь страницы отправки), `landing_page` (путь первой страницы визита), `referrer` (внешний origin или пустая строка) и `utm` (объект с необязательными `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term` до 256 символов каждый).
 
 Сервер проверяет данные и сохраняет заявку и согласие в одной транзакции. Только после успешного COMMIT он возвращает HTTP 201 с Content-Type application/json и идентификатором сохранённой записи.
 

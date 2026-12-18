@@ -46,6 +46,10 @@ class Lead
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $message = null;
 
+    /** Ответ на необязательный вопрос формы «Откуда вы обо мне узнали?» — со слов клиента, в отличие от source_group. */
+    #[ORM\Column(length: 200, nullable: true)]
+    private ?string $heardFrom = null;
+
     /** Путь страницы, с которой отправлена форма. */
     #[ORM\Column(length: 255)]
     private string $page;

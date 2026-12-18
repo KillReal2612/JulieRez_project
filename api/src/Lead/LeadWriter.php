@@ -54,13 +54,13 @@ final class LeadWriter
         $id = $this->connection->transactional(function (Connection $db) use ($lead, $consent, $now): ?string {
             $id = $db->fetchOne(
                 'INSERT INTO lead (
-                    created_at, status, name, contact, message, page,
+                    created_at, status, name, contact, message, heard_from, page,
                     form_id, form_type, origin_page_id, origin_page_path, cta_id, cta_source, cta_text,
                     section_id, section_position, service_id,
                     landing_page, source, referrer, utm_source, utm_medium, utm_campaign, utm_content, utm_term,
                     client_id, idempotency_key, request_hash, source_group, journey
                 ) VALUES (
-                    :created_at, :status, :name, :contact, :message, :page,
+                    :created_at, :status, :name, :contact, :message, :heard_from, :page,
                     :form_id, :form_type, :origin_page_id, :origin_page_path, :cta_id, :cta_source, :cta_text,
                     :section_id, :section_position, :service_id,
                     :landing_page, :source, :referrer, :utm_source, :utm_medium, :utm_campaign, :utm_content, :utm_term,
@@ -74,6 +74,7 @@ final class LeadWriter
                     'name' => $lead->name,
                     'contact' => $lead->contact,
                     'message' => $lead->message,
+                    'heard_from' => $lead->heardFrom,
                     'page' => $lead->page,
                     'form_id' => $lead->formId,
                     'form_type' => $lead->formType,

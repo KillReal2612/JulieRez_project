@@ -26,7 +26,7 @@ final class AdminApiTest extends WebTestCase
     protected function setUp(): void
     {
         $this->client = self::createClient();
-        $this->db()->executeStatement('TRUNCATE lead, consent_log, lead_note, admin_user RESTART IDENTITY');
+        $this->db()->executeStatement('TRUNCATE lead, consent_log, lead_note, lead_deletion, admin_user RESTART IDENTITY');
         self::getContainer()->get('cache.rate_limiter')->clear();
 
         $user = new AdminUser(self::LOGIN);
@@ -152,7 +152,7 @@ final class AdminApiTest extends WebTestCase
         self::assertStringContainsString('attachment; filename="leads-', $response->headers->get('Content-Disposition'));
         $csv = $response->getContent();
         self::assertStringStartsWith("\u{FEFF}\"№\";\"Дата (МСК)\"", $csv);
-        self::assertStringContainsString("\"1\";\"15.12.2026 12:00\";\"'=HYPERLINK(\"\"x\"\")\";\"'@anna\";\"Аудит проекта\";\"ВКонтакте\";\"Новая\";\"Строка 1\n\"\"Строка 2\"\"\"", $csv);
+        self::assertStringContainsString("\"1\";\"15.12.2026 12:00\";\"'=HYPERLINK(\"\"x\"\")\";\"'@anna\";\"Аудит проекта\";\"ВКонтакте\";\"Новая\";\"Строка 1\n\"\"Строка 2\"\"\";\"\"", $csv);
         self::assertStringNotContainsString('Борис', $csv, 'фильтр списка действует и на выгрузку');
 
         $this->client->request('GET', '/api/admin/leads/export');
@@ -240,11 +240,13 @@ final class AdminApiTest extends WebTestCase
         $this->post('/api/admin/leads', [
             'name' => " Ксения\tМорозова ", 'contact' => '+7 999 123-45-67', 'message' => "Звонок\r\nпо рекомендации",
             'service_id' => 'consult', 'source_group' => 'referral', 'status' => 'in_progress', 'created_at' => '2026-12-17T13:42',
+            'heard_from' => ' От Анны ',
         ]);
         self::assertResponseStatusCodeSame(201);
         $lead = $this->json();
         self::assertSame(['Ксения Морозова', '+7 999 123-45-67', "Звонок\nпо рекомендации", 'referral', 'in_progress', '2026-12-17T10:42:00Z'], [$lead['name'], $lead['contact'], $lead['message'], $lead['source_group'], $lead['status'], $lead['created_at']], 'время московское');
         self::assertSame(['manual', 'consult'], [$lead['form']['form_type'], $lead['form']['service_id']]);
+        self::assertSame('От Анны', $lead['heard_from']);
         self::assertNull($lead['consent']);
         self::assertNull($lead['journey']);
 
@@ -273,6 +275,14 @@ final class AdminApiTest extends WebTestCase
         self::assertSame(['Анна Крылова', 'anna@example.com', null, null, 'avito', 'new'], [$lead['name'], $lead['contact'], $lead['message'], $lead['form']['service_id'], $lead['source_group'], $lead['status']]);
         self::assertNotNull($lead['updated_at']);
 
+        self::assertNull($lead['heard_from']);
+        $this->patch(1, ['heard_from' => 'Реклама в ВК']);
+        self::assertSame('Реклама в ВК', $this->json()['heard_from']);
+        $this->patch(1, ['heard_from' => str_repeat('я', 201)]);
+        self::assertSame(['heard_from' => 'too_long'], $this->json()['fields']);
+        $this->patch(1, ['heard_from' => '  ']);
+        self::assertNull($this->json()['heard_from']);
+
         $this->patch(1, ['created_at' => '2026-12-14T10:00']);
         self::assertResponseStatusCodeSame(422);
         self::assertSame(['created_at' => 'readonly'], $this->json()['fields'], 'дату заявки с сайта не меняем');
@@ -286,6 +296,40 @@ final class AdminApiTest extends WebTestCase
         $this->patch(2, ['created_at' => '2026-12-14T10:00']);
         self::assertResponseIsSuccessful();
         self::assertSame('2026-12-14T07:00:00Z', $this->json()['created_at'], 'у заведённой вручную — можно');
+    }
+
+    public function testDeleteLeadForeverWithJournal(): void
+    {
+        $this->seedLead('Анна', '@anna', 'Удалите мои данные', 'new', '2026-12-15 09:00:00+00', 'vk');
+        $this->seedLead('Борис', '@boris', null, 'new', '2026-12-16 09:00:00+00');
+        $this->db()->insert('consent_log', ['lead_id' => 1, 'created_at' => '2026-12-15 09:00:00+00', 'ip' => '203.0.113.7', 'user_agent' => 'UA', 'page_url' => 'https://julierez.ru/', 'consent_version' => '2026-12-18']);
+        $this->delete(1, ['reason' => 'withdrawn']);
+        self::assertResponseStatusCodeSame(401);
+
+        $this->login();
+        $this->post('/api/admin/leads/1/notes', ['body' => 'Просила удалить']);
+        $this->delete(1, []);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(['reason' => 'required'], $this->json()['fields']);
+        $this->delete(1, ['reason' => 'because']);
+        self::assertSame(['reason' => 'invalid'], $this->json()['fields']);
+        $this->delete(1, ['reason' => 'withdrawn'], 'https://evil.example');
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame(1, (int) $this->db()->fetchOne('SELECT count(*) FROM lead WHERE id = 1'));
+
+        $this->delete(1, ['reason' => 'withdrawn']);
+        self::assertResponseStatusCodeSame(204);
+        $count = fn (string $table) => (int) $this->db()->fetchOne("SELECT count(*) FROM {$table} WHERE lead_id = 1");
+        self::assertSame([0, 0], [$count('consent_log'), $count('lead_note')], 'согласие и заметки удалены вместе с заявкой');
+        self::assertSame(['Борис'], $this->db()->fetchFirstColumn('SELECT name FROM lead'));
+        $journal = $this->db()->fetchAssociative("SELECT lead_id, to_char(lead_created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') AS created, deleted_by, reason FROM lead_deletion");
+        self::assertSame(['lead_id' => 1, 'created' => '2026-12-15 09:00', 'deleted_by' => self::LOGIN, 'reason' => 'withdrawn'], $journal, 'в журнале нет ПДн клиента');
+
+        $this->client->request('GET', '/api/admin/leads/1');
+        self::assertResponseStatusCodeSame(404);
+        $this->delete(1, ['reason' => 'withdrawn']);
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame(1, (int) $this->db()->fetchOne('SELECT count(*) FROM lead_deletion'));
     }
 
     public function testDemoCommandReplacesOnlyDemoLeads(): void
@@ -345,6 +389,11 @@ final class AdminApiTest extends WebTestCase
     private function login(string $login = self::LOGIN, string $password = self::PASSWORD, string $origin = self::ORIGIN): void
     {
         $this->client->request('POST', '/api/admin/login', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ORIGIN' => $origin], content: json_encode(['login' => $login, 'password' => $password], \JSON_THROW_ON_ERROR));
+    }
+
+    private function delete(int $id, array $data, string $origin = self::ORIGIN): void
+    {
+        $this->client->request('DELETE', '/api/admin/leads/'.$id, server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ORIGIN' => $origin], content: json_encode($data, \JSON_THROW_ON_ERROR));
     }
 
     private function patch(int $id, array $data, string $origin = self::ORIGIN): void

@@ -75,7 +75,7 @@ final class LeadAdminQuery
     public function export(array $filter): array
     {
         return $this->filtered($filter)
-            ->select('id, created_at, status, name, contact, service_id, source_group, message')
+            ->select('id, created_at, status, name, contact, service_id, source_group, message, heard_from')
             ->orderBy('created_at', 'DESC')->addOrderBy('id', 'DESC')
             ->setMaxResults(self::EXPORT_LIMIT)
             ->fetchAllAssociative();
@@ -103,6 +103,7 @@ final class LeadAdminQuery
             'name' => $lead['name'],
             'contact' => $lead['contact'],
             'message' => $lead['message'],
+            'heard_from' => $lead['heard_from'],
             'page' => $lead['page'],
             'source_group' => $lead['source_group'],
             'form' => [
@@ -151,8 +152,8 @@ final class LeadAdminQuery
         $now = $this->now();
 
         return (int) $this->db->fetchOne(
-            'INSERT INTO lead (created_at, status, name, contact, message, page, form_type, service_id, source_group, request_hash)
-             VALUES (:created_at, :status, :name, :contact, :message, :page, :form_type, :service_id, :source_group, :request_hash)
+            'INSERT INTO lead (created_at, status, name, contact, message, heard_from, page, form_type, service_id, source_group, request_hash)
+             VALUES (:created_at, :status, :name, :contact, :message, :heard_from, :page, :form_type, :service_id, :source_group, :request_hash)
              RETURNING id',
             [
                 'created_at' => $fields['created_at'] ?? $now,
@@ -160,6 +161,7 @@ final class LeadAdminQuery
                 'name' => $fields['name'],
                 'contact' => $fields['contact'],
                 'message' => $fields['message'] ?? null,
+                'heard_from' => $fields['heard_from'] ?? null,
                 'page' => '',
                 'form_type' => self::FORM_MANUAL,
                 'service_id' => $fields['service_id'] ?? null,
@@ -183,6 +185,31 @@ final class LeadAdminQuery
             'updated_at' => Types::DATETIMETZ_IMMUTABLE,
             'created_at' => Types::DATETIMETZ_IMMUTABLE,
         ]);
+    }
+
+    /**
+     * Безвозвратное удаление: заявка, согласие и заметки (ON DELETE CASCADE) + запись в журнал без ПДн.
+     * В ежедневных дампах заявка остаётся до их ротации (deploy/server/backup.sh, 14 дней).
+     *
+     * @return bool false — заявки нет
+     */
+    public function delete(int $id, string $deletedBy, string $reason): bool
+    {
+        return $this->db->transactional(function (Connection $db) use ($id, $deletedBy, $reason): bool {
+            $createdAt = $db->fetchOne('DELETE FROM lead WHERE id = ? RETURNING created_at', [$id], [ParameterType::INTEGER]);
+            if (false === $createdAt) {
+                return false;
+            }
+            $db->insert('lead_deletion', [
+                'lead_id' => $id,
+                'lead_created_at' => $createdAt,
+                'deleted_at' => $this->now(),
+                'deleted_by' => $deletedBy,
+                'reason' => $reason,
+            ], ['deleted_at' => Types::DATETIMETZ_IMMUTABLE]);
+
+            return true;
+        });
     }
 
     /** form_type заявки; false — заявки нет. */
@@ -273,7 +300,7 @@ final class LeadAdminQuery
         $search = $filter['search'];
         if ('' !== $search) {
             // Имя, контакт, сообщение, заметки, № заявки и название услуги («аудит» → audit)
-            $or = ['name ILIKE :q', 'contact ILIKE :q', 'message ILIKE :q', 'EXISTS (SELECT 1 FROM lead_note n WHERE n.lead_id = lead.id AND n.body ILIKE :q)'];
+            $or = ['name ILIKE :q', 'contact ILIKE :q', 'message ILIKE :q', 'heard_from ILIKE :q', 'EXISTS (SELECT 1 FROM lead_note n WHERE n.lead_id = lead.id AND n.body ILIKE :q)'];
             $qb->setParameter('q', '%'.addcslashes($search, '%_\\').'%');
             if (preg_match('/^(?:№\s*)?(\d{1,18})$/u', $search, $m)) {
                 $or[] = 'id = :number';

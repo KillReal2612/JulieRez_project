@@ -14,6 +14,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
+use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 /**
  * Раздел «Заявки». Доступ — ROLE_ADMIN (access_control), контракт — api/README.md, «Админка».
@@ -41,7 +43,7 @@ final class AdminLeadController
     public function export(Request $request): Response
     {
         $moscow = new \DateTimeZone(Labels::TIMEZONE);
-        $lines = [['№', 'Дата (МСК)', 'Клиент', 'Контакт', 'Услуга', 'Источник', 'Статус', 'Сообщение']];
+        $lines = [['№', 'Дата (МСК)', 'Клиент', 'Контакт', 'Услуга', 'Источник', 'Статус', 'Сообщение', 'Откуда узнали']];
         foreach ($this->leads->export($this->filter($request)) as $row) {
             $lines[] = [
                 $row['id'],
@@ -52,6 +54,7 @@ final class AdminLeadController
                 null === $row['source_group'] ? 'Нет данных' : SourceGroup::LABELS[$row['source_group']] ?? $row['source_group'],
                 Labels::STATUSES[$row['status']] ?? $row['status'],
                 $row['message'] ?? '',
+                $row['heard_from'] ?? '',
             ];
         }
         $csv = "\u{FEFF}".implode("\r\n", array_map($this->csvLine(...), $lines))."\r\n";
@@ -71,7 +74,7 @@ final class AdminLeadController
         return null === $lead ? $this->error(404, 'not_found') : new JsonResponse($lead);
     }
 
-    /** POST {name, contact, message?, service_id?, source_group?, status?, created_at?} → 201 карточка. Заявка «вручную». */
+    /** POST {name, contact, message?, heard_from?, service_id?, source_group?, status?, created_at?} → 201 карточка. Заявка «вручную». */
     #[Route('/api/admin/leads', name: 'api_admin_lead_create', methods: ['POST'])]
     public function create(Request $request): JsonResponse
     {
@@ -116,6 +119,25 @@ final class AdminLeadController
         $this->leads->update($id, $fields);
 
         return new JsonResponse($this->leads->find($id));
+    }
+
+    /**
+     * DELETE {"reason": "withdrawn"|"expired"|"spam"} → 204. Безвозвратно: заявка, согласие, заметки;
+     * в журнал lead_deletion — номер, даты, кто удалил и причина (без ПДн).
+     */
+    #[Route('/api/admin/leads/{id}', name: 'api_admin_lead_delete', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['DELETE'])]
+    public function delete(int $id, Request $request, #[CurrentUser] UserInterface $user): Response
+    {
+        $data = $this->json($request);
+        if ($data instanceof JsonResponse) {
+            return $data;
+        }
+        $reason = $data['reason'] ?? null;
+        if (!\is_string($reason) || !isset(Labels::DELETE_REASONS[$reason])) {
+            return $this->invalid(['reason' => null === $reason ? 'required' : 'invalid']);
+        }
+
+        return $this->leads->delete($id, $user->getUserIdentifier(), $reason) ? new Response(null, 204) : $this->error(404, 'not_found');
     }
 
     /** POST {"body": "…"} → 201 {id, created_at, body}. Заметки только добавляются. */
