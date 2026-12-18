@@ -24,6 +24,8 @@ final class LeadAdminQuery
 
     /** form_type заявки, заведённой в админке: у неё нет страницы, пути и согласия с сайта. */
     public const FORM_MANUAL = 'manual';
+    /** Процент просмотра, с которого видео считается досмотренным (как цель video_engaged). */
+    public const VIDEO_WATCHED = 75;
 
     private const LIST_COLUMNS = 'id, created_at, status, name, contact, service_id, form_type, source_group, source, journey';
 
@@ -270,7 +272,8 @@ final class LeadAdminQuery
             }
         }
         foreach ($videos as $video) {
-            $full += ($video['percent'] ?? 0) >= 90 ? 1 : 0;
+            // «Досмотрено» — тот же порог, что у цели video_engaged в Метрике (site/src/scripts/analytics/video.ts)
+            $full += ($video['percent'] ?? 0) >= self::VIDEO_WATCHED ? 1 : 0;
         }
 
         return [

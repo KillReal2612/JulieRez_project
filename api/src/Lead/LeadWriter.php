@@ -120,6 +120,9 @@ final class LeadWriter
                 'created_at' => Types::DATETIMETZ_IMMUTABLE,
             ]);
 
+            // Уведомление — в той же транзакции: заявка без строки в очереди невозможна (App\Notification\LeadNotifier)
+            $db->insert('notification_outbox', ['lead_id' => $id, 'created_at' => $now], ['created_at' => Types::DATETIMETZ_IMMUTABLE]);
+
             return (string) $id;
         });
 

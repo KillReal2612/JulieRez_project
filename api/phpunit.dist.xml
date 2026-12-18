@@ -17,6 +17,13 @@
         <server name="SHELL_VERBOSITY" value="-1" />
         <server name="KERNEL_CLASS" value="App\Kernel" />
         <server name="APP_SECRET" value="test-only-secret" />
+
+        <!-- ###+ symfony/mailer ### -->
+        <env name="MAILER_DSN" value="null://null"/>
+        <!-- ###- symfony/mailer ### -->
+        <env name="NOTIFY_EMAIL_FROM" value="robot@example.test"/>
+        <env name="NOTIFY_EMAIL_TO" value="julia@example.test,kirill@example.test"/>
+        <env name="ADMIN_URL" value="https://admin.julierez.ru/"/>
     </php>
 
     <testsuites>

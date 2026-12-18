@@ -26,7 +26,7 @@ final class AdminApiTest extends WebTestCase
     protected function setUp(): void
     {
         $this->client = self::createClient();
-        $this->db()->executeStatement('TRUNCATE lead, consent_log, lead_note, lead_deletion, admin_user RESTART IDENTITY');
+        $this->db()->executeStatement('TRUNCATE lead, consent_log, lead_note, lead_deletion, notification_outbox, admin_user RESTART IDENTITY');
         self::getContainer()->get('cache.rate_limiter')->clear();
 
         $user = new AdminUser(self::LOGIN);
@@ -373,7 +373,7 @@ final class AdminApiTest extends WebTestCase
         self::assertCount(6, $lead['journey']);
         self::assertSame(['page', 'page', 'work', 'video', 'video', 'cta'], array_column($lead['journey'], 'type'));
         self::assertSame('11001', $lead['journey'][2]['slides']);
-        self::assertSame(['duration' => 384, 'cases' => 1, 'works' => 1, 'slides_seen' => 3, 'slides_total' => 5, 'videos' => 2, 'videos_full' => 1], $lead['journey_summary']);
+        self::assertSame(['duration' => 384, 'cases' => 1, 'works' => 1, 'slides_seen' => 3, 'slides_total' => 5, 'videos' => 2, 'videos_full' => 2], $lead['journey_summary']);
 
         $this->client->request('GET', '/api/admin/leads');
         self::assertSame($lead['journey_summary'], $this->json()['items'][0]['journey_summary']);

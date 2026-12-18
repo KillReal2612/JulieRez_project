@@ -21,7 +21,7 @@ final class LeadApiTest extends WebTestCase
     protected function setUp(): void
     {
         $this->client = self::createClient();
-        $this->db()->executeStatement('TRUNCATE lead, consent_log, lead_note RESTART IDENTITY');
+        $this->db()->executeStatement('TRUNCATE lead, consent_log, lead_note, notification_outbox RESTART IDENTITY');
         self::getContainer()->get('cache.rate_limiter')->clear();
     }
 
