@@ -166,6 +166,26 @@ sudo -u julierez crontab -e
 # 30 3 * * * /srv/julierez/app/deploy/server/backup.sh >> /srv/julierez/backups/backup.log 2>&1
 ```
 
+Вручную `backup.sh` запускать из каталога, доступного пользователю `julierez` (`cd /srv/julierez`), иначе `find` споткнётся о `/root`.
+
+**10. Уведомления о заявках на почту**
+
+В `/srv/julierez/shared/api.env.local` (значения не коммитить; пароль — «пароль приложения» Яндекса, не основной):
+
+```bash
+MAILER_DSN=smtp://<ящик>%40yandex.ru:<пароль приложения>@smtp.yandex.ru:465
+NOTIFY_EMAIL_FROM=<ящик>@yandex.ru
+NOTIFY_EMAIL_TO=<получатель>[,<второй>]
+```
+
+Досылка того, что не ушло сразу, — cron пользователя `julierez`:
+
+```bash
+*/5 * * * * cd /srv/julierez/app && php api/bin/console app:notify:send >> /srv/julierez/backups/notify.log 2>&1
+```
+
+Проверка: `sudo -u julierez psql -d julierez -c 'select id, lead_id, sent_at, attempts, last_error from notification_outbox order by id desc limit 5'`.
+
 В дампах есть персональные данные. Хранить их не дольше 14 дней (`BACKUP_KEEP_DAYS`) и только в российском хранилище. Восстановление: `pg_restore --clean --no-owner -d julierez <файл.dump>`.
 
 ## Выкладка
