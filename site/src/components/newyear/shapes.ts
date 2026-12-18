@@ -33,6 +33,7 @@ export function snowflakePath(L: number): string {
  * Сугроб-пласт по рисунку Юли в Figma (2026-12-19, доска «Сугробы v4», 2515:44003): тонкий слой снега на верхней грани,
  * сверху — пологие бугры разной высоты, нижняя кромка почти ровная. Концы не выходят за карточку: снег ложится
  * на скругление угла и плавно сходит на нет; со стороны droop кончик опускается по углу чуть ниже.
+ * round — элемент круглый (кнопка): снег лежит шапочкой на макушке и повторяет дугу.
  * Координаты элемента: (0, 0) — его левый верхний угол; в SVG они сдвинуты на (ox, oy).
  */
 export function slabPath(
@@ -41,15 +42,18 @@ export function slabPath(
   radius: number,
   droop: 'left' | 'right' | 'none',
   rnd: () => number,
+  round = false,
 ): { d: string; width: number; height: number; ox: number; oy: number } {
-  const r = Math.min(radius, W / 2);
+  const r = round ? W / 2 : Math.min(radius, W / 2);
   const B = 0.8; // нижняя кромка — чуть ниже грани, чтобы между снегом и карточкой не было щели
   /** высота кромки карточки на расстоянии x от бокового края (скруглённый угол) */
   const edgeY = (x: number) => (x < r ? r - Math.sqrt(Math.max(0, r * r - (r - x) * (r - x))) : 0);
-  /** кончик: на скруглении угла, на глубине d; отступ от края — по форме угла */
+  /** верхняя кромка элемента в точке x: снег лежит по ней (на круглой кнопке — по дуге) */
+  const edge = (x: number) => Math.max(edgeY(x), edgeY(W - x));
+  /** кончик: на скруглении угла, на глубине d; отступ от края — по форме угла (на круге — макушка, ~⅕ ширины от края) */
   const tip = (d: number) => {
     const ins = r > d ? r - Math.sqrt(r * r - (r - d) * (r - d)) : 4;
-    const x = Math.min(Math.max(ins, 3), W * 0.06);
+    const x = round ? W * 0.18 : Math.min(Math.max(ins, 3), W * 0.06);
     return { x, y: Math.max(B, edgeY(x)) };
   };
   const dDroop = Math.min(Math.max(r * 0.2, 1.5), 6);
@@ -74,7 +78,7 @@ export function slabPath(
   P.push([x1, B - t * 0.62], [W - R.x - E * 0.45, B - t * 0.45], [W - R.x - E * 0.12, B - t * 0.22], [W - R.x, R.y]);
   // нижняя кромка справа налево: у концов лежит по скруглению угла, в середине — едва заметная волна
   const dist = R.x + E * 0.3;
-  P.push([W - dist, Math.max(B, edgeY(dist) + 0.3)]);
+  P.push([W - dist, round ? B : Math.max(B, edgeY(dist) + 0.3)]);
   x = W - R.x - E * 0.6;
   const stop = L.x + E * 0.6;
   while (x - stop > 20) {
@@ -83,7 +87,9 @@ export function slabPath(
     P.push([x, B + 1.4 * rnd()]);
   }
   const distL = L.x + E * 0.3;
-  P.push([distL, Math.max(B, edgeY(distL) + 0.3)]);
+  P.push([distL, round ? B : Math.max(B, edgeY(distL) + 0.3)]);
+  // на скруглениях снег опускается вместе с кромкой (на карточках это только углы, на круглой кнопке — вся дуга)
+  if (round) for (const p of P) if (p !== P[0] && p[0] !== W - R.x) p[1] += edge(p[0]);
 
   const ox = 4;
   const oy = Math.ceil(t * 1.05 + 4);

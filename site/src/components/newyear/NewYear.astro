@@ -6,7 +6,8 @@
 import { seeded, slabPath, snowflakePath } from './shapes';
 
 const flake = snowflakePath(13);
-const cap = slabPath(34, 6, 12, 'none', seeded(42));
+// размер кнопки — как у «Наверх» (44 px): снег шапочкой на макушке круга
+const cap = slabPath(44, 6, 0, 'none', seeded(42), true);
 ---
 
 <div class="ny-toggle" data-ny-root>
@@ -15,7 +16,7 @@ const cap = slabPath(34, 6, 12, 'none', seeded(42));
     <span class="ny-toggle__tip-off">Включить новогоднее настроение</span>
   </span>
   <button type="button" class="ny-toggle__btn" aria-pressed="true" aria-label="Выключить новогоднее настроение" data-ny-toggle>
-    <svg class="ny-toggle__flake" viewBox="-2 -2 30 30" width="30" height="30" aria-hidden="true" focusable="false">
+    <svg class="ny-toggle__flake" viewBox="-2 -2 30 30" width="24" height="24" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id="ny-ice" x1="0" y1="0" x2="1" y2="1">
           <stop class="ny-ice-0" offset="0" />
@@ -43,10 +44,10 @@ const cap = slabPath(34, 6, 12, 'none', seeded(42));
 
 <style>
   .ny-toggle {
-    --size: 56px;
+    --size: 44px; /* как «Наверх» — и стоит с ней в одном столбце (правка Юли 2026-12-19) */
     position: fixed;
     z-index: 90; /* как «Наверх»: ниже шапки (100) и плашки cookie (110), выше контента */
-    right: max(8px, calc(max(3px, (100vw - var(--container) - 44px) / 2) - 6px));
+    right: max(3px, (100vw - var(--container) - 44px) / 2);
     bottom: max(24px, env(safe-area-inset-bottom));
     display: none;
     align-items: center;
@@ -57,7 +58,7 @@ const cap = slabPath(34, 6, 12, 'none', seeded(42));
   :global(html[data-ny-season]) .ny-toggle { display: flex; }
 
   /* «Наверх» живёт на том же месте (и на телефоне) — кнопка поднимается над ней */
-  :global(html:has(.to-top.is-visible)) .ny-toggle { translate: 0 -60px; }
+  :global(html:has(.to-top.is-visible)) .ny-toggle { translate: 0 -56px; }
 
   :global(html:has(dialog[open])) .ny-toggle,
   :global(body:has([data-mobile].is-open)) .ny-toggle { visibility: hidden; }
@@ -110,9 +111,10 @@ const cap = slabPath(34, 6, 12, 'none', seeded(42));
 
   .ny-toggle__cap {
     position: absolute;
-    top: calc(7px - var(--oy)); /* верхняя «грань» сугроба — на 7 px ниже края кнопки */
-    left: 50%;
-    translate: -50% 0;
+    /* снег лежит на макушке кнопки: координаты сугроба — от внешнего края круга (с рамкой 1 px) */
+    top: calc(-1px - var(--oy));
+    left: calc(-1px - var(--ox));
+    max-width: none; /* иначе глобальное svg { max-width: 100% } сжимает сугроб до ширины кнопки и он «едет» */
     filter: drop-shadow(0 2px 2px rgb(63 86 117 / .16));
     transition: opacity var(--dur-base) var(--ease-out);
   }
@@ -152,8 +154,7 @@ const cap = slabPath(34, 6, 12, 'none', seeded(42));
 
   @media (max-width: 1023px) {
     .ny-toggle {
-      --size: 48px;
-      right: var(--gutter);
+      right: calc(var(--gutter) + 2px);
       bottom: max(16px, env(safe-area-inset-bottom));
     }
   }
