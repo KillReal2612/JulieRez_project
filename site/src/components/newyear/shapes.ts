@@ -12,43 +12,6 @@ export function seeded(seed: number): () => number {
 
 const q = (n: number) => Math.round(n * 10) / 10;
 
-/**
- * Снежная шапка шириной w и толщиной t: мягкие бугры сверху (Catmull-Rom) и капли снизу.
- * Нижняя кромка — y = base; капли свисают ниже неё.
- */
-export function capPath(w: number, t: number, drips: number, rnd: () => number): { d: string; base: number; height: number } {
-  const n = Math.max(3, Math.round(w / (t * 2.6)));
-  let pts: [number, number][] = [];
-  for (let i = 0; i <= n; i++) {
-    const edge = i === 0 || i === n;
-    const nearEdge = i === 1 || i === n - 1;
-    pts.push([(w * i) / n, edge ? t * 0.95 : t * 0.42 * rnd() + (nearEdge ? t * 0.3 : 0)]);
-  }
-  const min = Math.min(...pts.map((p) => p[1]));
-  pts = pts.map(([x, y]) => [x, y - min]);
-  const base = t - min;
-  let d = `M0 ${q(base)}L0 ${q(pts[0][1])}`;
-  for (let i = 0; i < n; i++) {
-    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n, i + 2)];
-    d += `C${q(p1[0] + (p2[0] - p0[0]) / 6)} ${q(p1[1] + (p2[1] - p0[1]) / 6)} ${q(p2[0] - (p3[0] - p1[0]) / 6)} ${q(p2[1] - (p3[1] - p1[1]) / 6)} ${q(p2[0])} ${q(p2[1])}`;
-  }
-  d += `L${q(w)} ${q(base)}`;
-  const xs: number[] = [];
-  for (let k = 0; k < drips; k++) xs.push(w * (0.12 + 0.76 * rnd()));
-  xs.sort((a, b) => b - a);
-  let last = w;
-  let depth = 0;
-  for (const cx of xs) {
-    const dw = Math.max(5, t * 0.5) * (0.8 + 0.5 * rnd());
-    const dd = t * (0.35 + 0.7 * rnd());
-    if (cx + dw / 2 > last - 3) continue;
-    d += `L${q(cx + dw / 2)} ${q(base)}C${q(cx + dw / 2)} ${q(base + dd * 1.3)} ${q(cx - dw / 2)} ${q(base + dd * 1.3)} ${q(cx - dw / 2)} ${q(base)}`;
-    last = cx - dw / 2;
-    depth = Math.max(depth, dd);
-  }
-  return { d: `${d}L0 ${q(base)}Z`, base, height: base + depth + 2 };
-}
-
 /** Снежинка-кристалл: 6 лучей с парой веточек, центр в (L, L). Рисуется обводкой. */
 export function snowflakePath(L: number): string {
   let d = '';
@@ -67,30 +30,77 @@ export function snowflakePath(L: number): string {
 }
 
 /**
- * Пышный сугроб для аватарки: мягкий холм, по бокам огибает скруглённые углы, снизу две капли.
- * Нижняя кромка снега — y = base … base + 3 (чуть заходит на фото).
+ * Сугроб, который свисает с угла (правка Юли 2026-12-19: «чтобы сугробики свисали, без острых капель»).
+ * Сверху — пышный холм, нижняя кромка — мягкие волны; с одного угла снег стекает по боковой грани
+ * округлыми комьями на глубину D. side: 'left' | 'right' — какой угол, 'none' — без свеса (маленькие круглые элементы).
+ * Координаты элемента: (0, 0) — его левый верхний угол; в SVG они сдвинуты на (ox, oy).
  */
-export function moundPath(w: number, t: number, rnd: () => number): { d: string; base: number; height: number } {
-  const xs = [0, 0.12, 0.3, 0.5, 0.7, 0.88, 1];
-  const ys = [0.82, 0.32, 0.1, 0, 0.12, 0.3, 0.82];
-  const pts = xs.map((x, i): [number, number] => [w * x, t * ys[i] + (i > 0 && i < 6 ? t * 0.12 * (rnd() - 0.5) : 0)]);
-  const base = t;
-  const b = base + 3;
-  let d = `M${q(pts[0][0])} ${q(pts[0][1])}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
-    d += `C${q(p1[0] + (p2[0] - p0[0]) / 6)} ${q(p1[1] + (p2[1] - p0[1]) / 6)} ${q(p2[0] - (p3[0] - p1[0]) / 6)} ${q(p2[1] - (p3[1] - p1[1]) / 6)} ${q(p2[0])} ${q(p2[1])}`;
+export function drapePath(
+  W: number,
+  t: number,
+  side: 'left' | 'right' | 'none',
+  D: number,
+  radius: number,
+  rnd: () => number,
+): { d: string; width: number; height: number; ox: number; oy: number } {
+  const drape = side !== 'none';
+  const o = 3; // снег чуть шире грани
+  const inset = Math.max(4, radius * 0.35);
+  const sw = t * 1.25; // ширина свеса
+  const b = t * 0.12; // нижняя кромка снега на верхней грани
+  const ox = Math.ceil(o + t * 0.5 + 4);
+  const oy = Math.ceil(t * 1.2 + 3);
+  const X = (x: number) => q((side === 'right' ? W - x : x) + ox);
+  const Y = (y: number) => q(y + oy);
+  const P = (x: number, y: number) => `${X(x)} ${Y(y)}`;
+  /** Гладкая кривая (Catmull-Rom → Безье) через точки, без начального M */
+  const smooth = (pts: [number, number][]) => {
+    let out = '';
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+      out += `C${P(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)} ${P(p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)} ${P(p2[0], p2[1])}`;
+    }
+    return out;
+  };
+
+  // верх — пышный холм
+  const xStart = drape ? -o : inset;
+  const xEnd = W - inset;
+  const n = Math.max(3, Math.round((xEnd - xStart) / (t * 2.4)));
+  const top: [number, number][] = [];
+  for (let i = 0; i <= n; i++) {
+    const x = xStart + ((xEnd - xStart) * i) / n;
+    let y = -t * (0.66 + 0.34 * rnd());
+    if (i === 0) y = drape ? -t * 0.6 : -t * 0.3;
+    else if (i === n) y = -t * 0.3;
+    else if (i === 1 && drape) y = -t * (0.95 + 0.2 * rnd()); // у угла снега больше
+    top.push([x, y]);
   }
-  // правый бок огибает угол аватарки
-  d += `C${q(w + 1.5)} ${q(t * 0.98)} ${q(w - 0.5)} ${q(b)} ${q(w - 6)} ${q(b)}`;
-  // нижняя кромка с двумя каплями
-  const drops: [number, number, number][] = [
-    [w * (0.6 + 0.1 * rnd()), Math.max(5, t * 0.36), t * 0.5],
-    [w * (0.26 + 0.08 * rnd()), Math.max(4, t * 0.28), t * 0.32],
-  ];
-  for (const [cx, dw, dd] of drops) {
-    d += `L${q(cx + dw / 2)} ${q(b)}C${q(cx + dw / 2)} ${q(b + dd * 1.3)} ${q(cx - dw / 2)} ${q(b + dd * 1.3)} ${q(cx - dw / 2)} ${q(b)}`;
+  let d = `M${P(top[0][0], top[0][1])}` + smooth(top);
+  // округлый конец без свеса
+  const endX = xEnd - t * 0.2;
+  d += `C${P(xEnd + t * 0.34, -t * 0.22)} ${P(xEnd + t * 0.2, b + t * 0.2)} ${P(endX, b + t * 0.16)}`;
+  // нижняя кромка — плавная волна (без зубцов): поочерёдно мягкий наплыв вниз и едва заметная впадина
+  const stopX = drape ? sw : xStart + t * 0.2;
+  const wave: [number, number][] = [[endX, b + t * 0.16]];
+  let x = endX;
+  let down = false;
+  while (x - stopX > t * 0.9) {
+    x -= t * (0.8 + 0.5 * rnd());
+    wave.push([x, down ? b + t * (0.2 + 0.16 * rnd()) : b + t * 0.02]);
+    down = !down;
   }
-  d += `L6 ${q(b)}C0.5 ${q(b)} -1.5 ${q(t * 0.98)} ${q(pts[0][0])} ${q(pts[0][1])}Z`;
-  return { d, base, height: b + t * 0.5 * 1.3 + 2 };
+  wave.push([stopX, b + t * 0.1]);
+  d += smooth(wave);
+  if (drape) {
+    // свес по боковой грани: выпуклый внутренний край и два крупных круглых кома внизу
+    d += `C${P(sw + t * 0.38, b + (D - b) * 0.28)} ${P(sw + t * 0.12, D * 0.66)} ${P(sw * 0.9, D - t * 0.45)}`;
+    d += `C${P(sw * 0.98, D + t * 0.28)} ${P(sw * 0.36, D + t * 0.34)} ${P(sw * 0.32, D - t * 0.08)}`;
+    d += `C${P(sw * 0.24, D + t * 0.1)} ${P(-o - 1, D - t * 0.12)} ${P(-o - 1, D - t * 0.55)}`;
+    d += `C${P(-o - 3.5, D * 0.5)} ${P(-o - 3, top[0][1] + t * 0.3)} ${P(top[0][0], top[0][1])}Z`;
+  } else {
+    d += `C${P(xStart - t * 0.2, b + t * 0.18)} ${P(xStart - t * 0.34, -t * 0.22)} ${P(top[0][0], top[0][1])}Z`;
+  }
+  const bottom = Math.max(drape ? D + t * 0.4 : 0, b + t * 0.45);
+  return { d, width: Math.ceil(W + 2 * ox), height: Math.ceil(oy + bottom + 3), ox, oy };
 }

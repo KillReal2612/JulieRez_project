@@ -4,7 +4,7 @@
 // в NewYear.astro, до первой отрисовки. Выбор посетителя — localStorage `jr.ny` (on/off).
 // Всё рисуется кодом (SVG + CSS), картинок нет; слой выключается целиком, страница остаётся прежней.
 
-import { capPath, moundPath, seeded } from './shapes';
+import { drapePath, seeded } from './shapes';
 
 const PREF_KEY = 'jr.ny';
 const root = document.documentElement;
@@ -41,20 +41,20 @@ function frame(fn: () => void): () => void {
 // (прогресс — sessionStorage, переход между страницами не сбрасывает). Шапку можно стряхнуть: клик / тап по снегу
 // или быстрый взмах мышью сквозь него, на Android — встряхнуть телефон. Стряхнутая шапка копится заново.
 
-type CapTarget = { selector: string; t: number; drips: number };
+type CapTarget = { selector: string; t: number; side: 'left' | 'right' };
 const CAP_TARGETS: CapTarget[] = [
-  { selector: '.author-badge', t: 15, drips: 2 },
-  { selector: '.hero__photo', t: 22, drips: 4 },
-  { selector: '.hero__glass--a', t: 15, drips: 2 },
-  { selector: '.hero__glass--b', t: 14, drips: 2 },
-  { selector: '[data-key-case]', t: 17, drips: 3 },
-  { selector: '.stats__photo', t: 18, drips: 3 },
-  { selector: '.stats__panel', t: 20, drips: 5 },
-  { selector: '.pains__panel', t: 22, drips: 7 },
-  { selector: '.pains__photo', t: 16, drips: 2 },
-  { selector: '.contact__photo', t: 20, drips: 4 },
-  { selector: '.contact__card', t: 20, drips: 4 },
-  { selector: '.footer__card', t: 20, drips: 6 },
+  { selector: '.author-badge', t: 15, side: 'right' },
+  { selector: '.hero__photo', t: 22, side: 'right' },
+  { selector: '.hero__glass--a', t: 15, side: 'left' },
+  { selector: '.hero__glass--b', t: 14, side: 'right' },
+  { selector: '[data-key-case]', t: 17, side: 'left' },
+  { selector: '.stats__photo', t: 18, side: 'left' },
+  { selector: '.stats__panel', t: 20, side: 'right' },
+  { selector: '.pains__panel', t: 22, side: 'left' },
+  { selector: '.pains__photo', t: 16, side: 'right' },
+  { selector: '.contact__photo', t: 20, side: 'left' },
+  { selector: '.contact__card', t: 20, side: 'right' },
+  { selector: '.footer__card', t: 20, side: 'left' },
 ];
 
 const DRIFT_KEY = 'jr.ny.drift';
@@ -63,7 +63,7 @@ const DRIFT_FULL_S = 25; // за сколько секунд снегопада 
 const DRIFT_TICK_MS = 1000;
 const SHAKEN = 0.04;
 
-type Cap = { el: Element; svg: SVGSVGElement; snow: SVGGElement | null; key: string; seed: number; t: number; drips: number; k: number; w: number; busy: boolean };
+type Cap = { el: Element; svg: SVGSVGElement; snow: SVGGElement | null; key: string; seed: number; t: number; side: 'left' | 'right'; k: number; w: number; busy: boolean };
 let capsLayer: HTMLElement | null = null;
 let caps: Cap[] = [];
 let capsObserver: ResizeObserver | null = null;
@@ -80,15 +80,16 @@ let drift = (() => {
   }
 })();
 
-function capTargets(): { el: Element; t: number; drips: number }[] {
-  const out: { el: Element; t: number; drips: number }[] = [];
-  for (const { selector, t, drips } of CAP_TARGETS) {
+function capTargets(): { el: Element; t: number; side: 'left' | 'right' }[] {
+  const out: { el: Element; t: number; side: 'left' | 'right' }[] = [];
+  for (const { selector, t, side } of CAP_TARGETS) {
     for (const el of document.querySelectorAll(selector)) {
       if (el.closest('dialog')) continue;
       // в прокручиваемой карусели (кейсы на телефоне) карточки уезжают за край — там шапки не ставим
       const track = el.closest<HTMLElement>('[data-carousel-track]');
       if (track && track.scrollWidth > track.clientWidth + 1) continue;
-      out.push({ el, t, drips });
+      // у одинаковых карточек подряд (кейсы) снег свисает то слева, то справа
+      out.push({ el, t, side: selector === '[data-key-case]' && out.filter((o) => o.t === t).length % 2 ? 'right' : side });
     }
   }
   return out;
@@ -113,7 +114,7 @@ function layoutCaps() {
       const svg = svgEl('svg', { class: 'ny-cap', 'aria-hidden': 'true', focusable: 'false' });
       capsLayer!.append(svg);
       capsObserver?.observe(w.el);
-      return { el: w.el, svg, snow: null, key: '', seed: 7 + i * 131, t: w.t, drips: w.drips, k: drift, w: 0, busy: false };
+      return { el: w.el, svg, snow: null, key: '', seed: 7 + i * 131, t: w.t, side: w.side, k: drift, w: 0, busy: false };
     });
   }
   for (const cap of caps) {
@@ -124,26 +125,29 @@ function layoutCaps() {
     }
     cap.svg.style.display = '';
     const radius = parseFloat(getComputedStyle(cap.el).borderTopLeftRadius) || 0;
-    const inset = Math.max(6, radius * 0.5);
-    const w = Math.round(r.width - 2 * inset + 8);
-    const t = Math.round(cap.t * scale);
-    const key = `${w}:${t}`;
+    const W = Math.round(r.width);
+    const t = Math.round(cap.t * scale * 1.2);
+    const key = `${W}:${t}:${Math.round(r.height)}`;
     if (cap.key !== key) {
-      const shape = capPath(w, t, cap.drips, seeded(cap.seed));
-      const h = Math.ceil(shape.height);
-      cap.svg.setAttribute('width', String(w));
-      cap.svg.setAttribute('height', String(h));
-      cap.svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-      // сугроб растёт от кромки карточки: scaleY вокруг нижней линии снега
-      cap.svg.innerHTML = `<g class="ny-cap__snow" style="transform-origin:0 ${shape.base.toFixed(1)}px"><path d="${shape.d}" fill="url(#ny-snow)"/></g>`;
+      // снег свисает с угла: стороны чередуются, глубина свеса — от толщины сугроба, но не больше 60 % высоты элемента
+      const rnd = seeded(cap.seed);
+      const D = Math.min(r.height * 0.55, t * (2.1 + 0.8 * rnd()));
+      const shape = drapePath(W, t, cap.side, D, radius, rnd);
+      cap.svg.setAttribute('width', String(shape.width));
+      cap.svg.setAttribute('height', String(shape.height));
+      cap.svg.setAttribute('viewBox', `0 0 ${shape.width} ${shape.height}`);
+      // сугроб растёт от верхней грани карточки: scaleY вокруг неё
+      cap.svg.innerHTML = `<g class="ny-cap__snow" style="transform-origin:0 ${shape.oy}px"><path d="${shape.d}" fill="url(#ny-snow)"/></g>`;
       cap.snow = cap.svg.querySelector('g');
-      cap.svg.dataset.base = String(shape.base);
+      cap.svg.dataset.base = String(shape.oy);
+      cap.svg.dataset.ox = String(shape.ox);
       cap.key = key;
-      cap.w = w;
+      cap.w = shape.width;
       setDepth(cap, cap.k);
     }
     const base = Number(cap.svg.dataset.base);
-    cap.svg.style.transform = `translate(${Math.round(r.left + scrollX + inset - 4)}px, ${Math.round(r.top + scrollY + 1 - base)}px)`;
+    const ox = Number(cap.svg.dataset.ox);
+    cap.svg.style.transform = `translate(${Math.round(r.left + scrollX - ox)}px, ${Math.round(r.top + scrollY - base)}px)`;
   }
 }
 
@@ -379,27 +383,28 @@ function drawGarland(g: Garland) {
 
 }
 
-/** Пышная снежная шапка на аватарке в шапке сайта (выбор Юли 2026-12-19, вариант A «побольше»): шире аватарки, с каплями */
+/** Снег на аватарке в шапке сайта — по наброску Юли 2026-12-19: шапка сверху и пышный свес по левому краю */
 function drawAvatarCap(g: Garland, box: DOMRect, mobile: boolean) {
-  const avatar = g.host.querySelector(mobile ? '.mh__logo' : '.hd__logo')?.getBoundingClientRect();
-  if (!avatar?.width) return;
-  const w = Math.round(avatar.width + 6);
-  const t = Math.round(avatar.width * 0.34);
-  const key = `${w}:${t}`;
+  const logo = g.host.querySelector(mobile ? '.mh__logo' : '.hd__logo');
+  const avatar = logo?.getBoundingClientRect();
+  if (!logo || !avatar?.width) return;
+  const W = Math.round(avatar.width);
+  const t = Math.round(W * 0.4);
+  const key = `${W}:${t}`;
   if (g.capKey !== key) {
-    const shape = moundPath(w, t, seeded(mobile ? 211 : 97));
-    const h = Math.ceil(shape.height);
+    const radius = parseFloat(getComputedStyle(logo).borderTopLeftRadius) || 0;
+    const shape = drapePath(W, t, 'left', W * 0.72, radius, seeded(mobile ? 211 : 97));
     const id = `ny-avatar-snow-${garlands.indexOf(g)}`;
     g.cap.innerHTML =
-      `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true" focusable="false"><defs>` +
-      `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#fcfdff"/><stop offset="1" stop-color="#dce5ef"/></linearGradient>` +
+      `<svg viewBox="0 0 ${shape.width} ${shape.height}" width="${shape.width}" height="${shape.height}" aria-hidden="true" focusable="false"><defs>` +
+      `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#fcfdff"/><stop offset="1" stop-color="#dce5ef"/></linearGradient>` +
       `</defs><path d="${shape.d}" fill="url(#${id})"/></svg>`;
-    g.cap.dataset.base = String(shape.base);
+    g.cap.dataset.ox = String(shape.ox);
+    g.cap.dataset.oy = String(shape.oy);
     g.capKey = key;
   }
-  const base = Number(g.cap.dataset.base);
-  g.cap.style.left = `${(avatar.left - box.left - 3).toFixed(1)}px`;
-  g.cap.style.top = `${(avatar.top - box.top + 1 - base).toFixed(1)}px`;
+  g.cap.style.left = `${(avatar.left - box.left - Number(g.cap.dataset.ox)).toFixed(1)}px`;
+  g.cap.style.top = `${(avatar.top - box.top - Number(g.cap.dataset.oy)).toFixed(1)}px`;
 }
 
 function createGarlands() {

@@ -3,10 +3,10 @@
 // Логика — ./newyear.ts. Сезон и выбор посетителя ставит инлайн-скрипт в <head> BaseLayout до первой отрисовки.
 // Подсказка «Включить / Выключить новогоднее настроение» — только при наведении (и фокусе с клавиатуры);
 // на телефоне — 2 секунды после нажатия.
-import { capPath, seeded, snowflakePath } from './shapes';
+import { drapePath, seeded, snowflakePath } from './shapes';
 
 const flake = snowflakePath(13);
-const cap = capPath(34, 10, 1, seeded(42));
+const cap = drapePath(34, 10, 'none', 0, 0, seeded(42));
 ---
 
 <div class="ny-toggle" data-ny-root>
@@ -26,7 +26,7 @@ const cap = capPath(34, 10, 1, seeded(42));
       <path d={flake} fill="none" stroke="url(#ny-ice)" stroke-width="3.4" stroke-linecap="round" />
       <path class="ny-toggle__shine" d={flake} fill="none" stroke="#fff" stroke-width=".9" stroke-linecap="round" transform="translate(-.45 -.55)" />
     </svg>
-    <svg class="ny-toggle__cap" viewBox={`0 0 34 ${Math.ceil(cap.height)}`} width="34" height={Math.ceil(cap.height)} aria-hidden="true" focusable="false">
+    <svg class="ny-toggle__cap" viewBox={`0 0 ${cap.width} ${cap.height}`} width={cap.width} height={cap.height} style={`--ox:${cap.ox}px;--oy:${cap.oy}px`} aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id="ny-cap-snow" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#fff" /><stop offset=".4" stop-color="#fcfdff" /><stop offset="1" stop-color="#dce5ef" />
@@ -110,7 +110,7 @@ const cap = capPath(34, 10, 1, seeded(42));
 
   .ny-toggle__cap {
     position: absolute;
-    top: 1px;
+    top: calc(7px - var(--oy)); /* верхняя «грань» сугроба — на 7 px ниже края кнопки */
     left: 50%;
     translate: -50% 0;
     filter: drop-shadow(0 2px 2px rgb(63 86 117 / .16));
@@ -175,8 +175,9 @@ const cap = capPath(34, 10, 1, seeded(42));
     position: absolute;
     top: 0;
     left: 0;
-    width: 0;
+    width: 100%;
     height: 0;
+    overflow-x: clip; /* свес у края экрана не даёт горизонтальной прокрутки */
     z-index: 3;
     pointer-events: none;
   }
