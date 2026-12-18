@@ -1,0 +1,155 @@
+<div class="row">
+  <h1>UTM и ссылки</h1>
+</div>
+
+<section class="pad generator">
+  <div class="row gen-head">
+    <h2>{{ editing() ? 'Ссылка julierez.ru/r/' + editing()!.slug : 'Генератор ссылок' }}</h2>
+    @if (editing(); as l) {
+      <span class="fields">
+        <span class="pill {{ l.active ? 'p0' : 'p2' }}">{{ l.active ? 'Активна' : 'Выключена' }}</span>
+        <button type="button" class="link" (click)="reset()">+ Новая ссылка</button>
+      </span>
+    }
+  </div>
+
+  <form class="form" (submit)="$event.preventDefault(); save()" [formGroup]="form" novalidate>
+    <div class="field">
+      <span class="field-label"><label for="link-page">Целевая страница</label></span>
+      <select id="link-page" formControlName="page" [attr.aria-invalid]="!!error('target')">
+        @for (p of pages; track p.path) { <option [value]="p.path">{{ p.label }} — julierez.ru{{ p.path === '/' ? '/' : p.path }}</option> }
+        <option [value]="CUSTOM">Свой адрес на julierez.ru…</option>
+      </select>
+      @if (form.controls.page.value === CUSTOM) {
+        <input id="link-url" formControlName="url" placeholder="https://julierez.ru/cases/acecase-b2b#results" autocomplete="off" inputmode="url"
+               aria-label="Адрес страницы" (paste)="pasted()" (blur)="pasted()" [attr.aria-invalid]="!!error('target')" />
+      }
+      @if (error('target'); as e) { <span class="error">{{ e }}</span> }
+    </div>
+
+    <div class="field">
+      <span class="field-label">Быстрые пресеты</span>
+      <div class="presets" role="group" aria-label="Быстрые пресеты источника">
+        @for (p of presets; track p.source) {
+          <button type="button" class="chip" [class.active]="isPreset(p)" [attr.aria-pressed]="isPreset(p)" (click)="applyPreset(p)">{{ p.label }}</button>
+        }
+      </div>
+    </div>
+
+    <div class="two">
+      @for (key of utmKeys; track key) {
+        <div class="field">
+          <span class="field-label">
+            <label [for]="'link-' + key">{{ utmTitles[key] }} · {{ key }}</label>
+            <app-hint [label]="key">
+              <b>{{ hints[key].title }} · {{ key }}</b>
+              <span>{{ hints[key].text }}</span>
+              <span><em>Примеры:</em> {{ hints[key].examples }}</span>
+              <small>Пишите латиницей строчными, вместо пробела — «_». {{ required(key) ? 'Обязательная метка.' : 'Необязательная.' }}</small>
+            </app-hint>
+          </span>
+          <input [id]="'link-' + key" [formControlName]="key" autocomplete="off" autocapitalize="none" spellcheck="false"
+                 [placeholder]="required(key) ? '' : 'Необязательно'" [attr.aria-invalid]="!!error(key)" />
+          @if (error(key); as e) { <span class="error">{{ e }}</span> }
+        </div>
+      }
+      <div class="field">
+        <span class="field-label"><label for="link-slug">Короткий идентификатор</label></span>
+        <div class="with-action">
+          <input id="link-slug" formControlName="slug" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="32"
+                 [readonly]="!!editing()" [placeholder]="editing() ? '' : 'Пусто — придумаем сами'" [attr.aria-invalid]="!!error('slug')" />
+          @if (!editing()) { <button type="button" class="ghost" (click)="generateSlug()">Сгенерировать</button> }
+        </div>
+        @if (error('slug'); as e) { <span class="error">{{ e }}</span> }
+        @else if (editing()) { <small>Не меняется: ссылка уже может быть опубликована. Нужен другой адрес — «Дублировать».</small> }
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="field-label"><label for="link-name">Название в списке</label></span>
+      <input id="link-name" formControlName="name" autocomplete="off" maxlength="120" [attr.aria-invalid]="!!error('name')" />
+      @if (error('name'); as e) { <span class="error">{{ e }}</span> }
+    </div>
+
+    <hr />
+
+    <div class="field">
+      <span class="field-label">Полная UTM-ссылка</span>
+      <div class="result">
+        <code>{{ fullUrl() ?? 'Укажите страницу на julierez.ru' }}</code>
+        <button type="button" class="ghost copy" [disabled]="!fullUrl()" (click)="copy(fullUrl(), 'full')">
+          {{ copied() === 'full' ? '✓ Скопировано' : '⧉ Копировать' }}
+        </button>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="field-label">Короткая ссылка</span>
+      <div class="short" [class.draft]="!editing()">
+        <strong>{{ shortPreview() }}</strong>
+        @if (!editing()) { <small>Заработает после «Создать ссылку»</small> }
+      </div>
+    </div>
+
+    @if (failed()) { <p class="error" role="alert">{{ failed() }}</p> }
+    @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+
+    <div class="actions gen-actions">
+      @if (editing(); as l) {
+        <button type="button" class="ink wide" (click)="copy(l.short_url, 'short')">
+          {{ copied() === 'short' ? '✓ Короткая ссылка скопирована' : '⧉ Копировать короткую ссылку' }}
+        </button>
+        <button type="submit" [disabled]="saving() || !dirty()">{{ saving() ? 'Сохраняем…' : 'Сохранить изменения' }}</button>
+        <button type="button" (click)="toggleActive(l)">{{ l.active ? 'Выключить' : 'Включить' }}</button>
+      } @else {
+        <button type="submit" class="ink wide" [disabled]="saving()">{{ saving() ? 'Создаём…' : 'Создать ссылку' }}</button>
+      }
+    </div>
+  </form>
+</section>
+
+<div class="row links-head">
+  <h2>Мои ссылки</h2>
+  <div class="fields">
+    <input type="search" aria-label="Поиск ссылок" placeholder="Поиск по названию, ссылке, меткам" [formControl]="search" autocomplete="off" />
+    <select aria-label="Источник" [value]="filter().source ?? ''" (change)="setSource($any($event.target).value)">
+      <option value="">Все источники</option>
+      @for (s of sourceOptions(); track s) { <option [value]="s" [selected]="filter().source === s">{{ s }}</option> }
+    </select>
+  </div>
+</div>
+<div class="row">
+  <nav class="tabs" aria-label="Статус ссылки">
+    @for (t of statusTabs; track t.label) {
+      <button type="button" [class.active]="filter().status === t.status" [attr.aria-pressed]="filter().status === t.status" (click)="setStatus(t.status)">{{ t.label }}</button>
+    }
+  </nav>
+  <p class="muted clicks-note">Клики — переходы по короткой ссылке. Это не визиты Метрики: часть людей уйдёт до загрузки страницы или не примет cookies.</p>
+</div>
+
+<section class="list links">
+  <div class="cols"><span>Название</span><span>Ссылка</span><span>Клики</span><span>Создана</span><span>Статус</span><span></span></div>
+  @if (list.error()) {
+    <p class="empty-row error">Не удалось загрузить ссылки. <button type="button" (click)="list.reload()">Повторить</button></p>
+  } @else if (list.hasValue()) {
+    @for (l of list.value().items; track l.id) {
+      <div class="line" [class.off]="!l.active" [class.current]="editing()?.id === l.id">
+        <span><b>{{ l.name }}</b><small>{{ pageLabel(l.target) }} · {{ l.utm_source }} / {{ l.utm_medium }} / {{ l.utm_campaign }}</small></span>
+        <span><button type="button" class="slug" (click)="copy(l.short_url, 'row' + l.id)" [attr.aria-label]="'Копировать ' + l.short_url">/r/{{ l.slug }}</button>
+          <small>{{ copied() === 'row' + l.id ? '✓ Скопировано' : 'нажмите, чтобы скопировать' }}</small></span>
+        <span><b class="num">{{ l.clicks }}</b><small>{{ l.last_click_at ? 'последний ' + (l.last_click_at | msk: 'day') : 'переходов не было' }}</small></span>
+        <span>{{ l.created_at | msk: 'day' }}<small>{{ l.created_at | msk: 'time' }}{{ l.created_by ? ' · ' + l.created_by : '' }}</small></span>
+        <span><span class="pill {{ l.active ? 'p0' : 'p2' }}">{{ l.active ? 'Активна' : 'Выключена' }}</span></span>
+        <span class="row-actions">
+          <button type="button" class="link" (click)="edit(l)">Изменить</button>
+          <button type="button" class="link" (click)="duplicate(l)">Дублировать</button>
+          <button type="button" class="link" (click)="toggleActive(l)">{{ l.active ? 'Выключить' : 'Включить' }}</button>
+        </span>
+      </div>
+    } @empty {
+      <p class="empty-row">{{ filter().q || filter().source || filter().status ? 'Ссылок по этим условиям нет.' : 'Ссылок пока нет — создайте первую в генераторе.' }}</p>
+    }
+  } @else {
+    <p class="empty-row muted">Загружаем…</p>
+  }
+</section>

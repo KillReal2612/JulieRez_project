@@ -122,6 +122,75 @@ details dl { margin-top: 14px; font-size: 14px; }
 .danger-link { background: none; padding: 0; margin-top: 12px; color: #b3261e; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 .danger-link:hover { box-shadow: none; color: #8c1d18; }
 
+// Разделы в шапке: «Заявки», «UTM и ссылки», «Оформление»
+nav.sections { display: flex; gap: 4px; background: #e9eaec; padding: 4px; border-radius: 15px; }
+nav.sections a { padding: 8px 14px; border-radius: 12px; font-size: 14px; text-decoration: none; color: #4c4e49; white-space: nowrap; }
+nav.sections a:hover { color: #181917; }
+nav.sections a.active { background: #fff; color: #181917; font-weight: 600; box-shadow: 0 2px 6px #0000000a; }
+
+// «UTM и ссылки»: генератор по прототипу Юли (пресеты, подсказки ⓘ, полная и короткая ссылка)
+.generator h2 { margin: 0; }
+.gen-head { margin-bottom: 18px; }
+.field { position: relative; display: grid; gap: 6px; font-size: 13px; color: #676965; align-content: start; min-width: 0; }
+.field-label { display: flex; align-items: center; gap: 6px; min-height: 20px; }
+.field-label label { color: inherit; }
+.field select + input { margin-top: 2px; }
+.form .field input, .form .field select { border-radius: 30px; padding: 12px 18px; }
+.form hr { border: 0; border-top: 1px solid #e6e7e3; margin: 6px 0; width: 100%; }
+.with-action { display: flex; gap: 8px; }
+.with-action input { flex: 1; min-width: 0; }
+.ghost { background: #f5f5f7; font-size: 14px; white-space: nowrap; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { background: #f5f5f7; border-radius: 30px; padding: 8px 16px; font-size: 14px; }
+.chip.active { background: #191a18; color: #fff; }
+.result { display: grid; gap: 10px; justify-items: center; background: #f7f7f5; border-radius: 14px; padding: 16px; }
+.result code { justify-self: stretch; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: #181917; overflow-wrap: anywhere; }
+.result .copy { background: transparent; }
+.short { display: grid; gap: 2px; background: #cfd9b6; border-radius: 14px; padding: 15px 18px; color: #181917; }
+.short strong { font-size: 18px; letter-spacing: -.3px; overflow-wrap: anywhere; }
+.short.draft { background: #e7ecdb; }
+.short small { margin: 0; color: #575d4a; }
+.gen-actions { margin-top: 4px; }
+.gen-actions .wide { flex: 1 1 100%; border-radius: 30px; padding: 14px; font-weight: 500; }
+.notice { margin: 0; color: #485038; font-size: 14px; }
+
+// Подсказка ⓘ: на ширину поля, поверх соседей
+app-hint { display: inline-flex; }
+.hint-icon { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border-radius: 50%; background: none; color: #8b8e87; }
+.hint-icon:hover, .hint-icon[aria-expanded="true"] { color: #181917; box-shadow: none; }
+.hint-tip {
+  position: absolute; z-index: 20; top: 26px; left: 0; right: 0; display: grid; gap: 6px;
+  background: #191a18; color: #f2f3ef; border-radius: 14px; padding: 13px 15px; font-size: 13px; line-height: 1.45;
+  box-shadow: 0 12px 30px #0000002e; text-align: left;
+}
+.hint-tip b { color: #fff; font-weight: 600; }
+.hint-tip em { font-style: normal; color: #cfd9b6; }
+.hint-tip small { margin: 0; color: #b5b8b0; }
+
+// «Оформление»: переключатель-тумблер
+.intro { margin: -8px 0 20px; }
+.switch { display: flex !important; grid-template-columns: none; align-items: center; gap: 14px; cursor: pointer; color: #181917 !important; font-size: 15px !important; }
+.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.switch .track { flex: none; position: relative; width: 50px; height: 30px; border-radius: 20px; background: #dcddd8; transition: background .2s; }
+.switch .track:after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px #0000002a; transition: transform .2s; }
+.switch input:checked + .track { background: #98a482; }
+.switch input:checked + .track:after { transform: translateX(20px); }
+.switch input:focus-visible + .track { outline: 2px solid #98a482; outline-offset: 2px; }
+.switch small { margin-top: 2px; }
+
+// «Мои ссылки»
+.links-head { margin-top: 34px; }
+.links-head h2 { margin: 0; }
+.clicks-note { margin: 0; max-width: 520px; }
+.links .cols, .links .line { grid-template-columns: 1.6fr 1fr .7fr .8fr .8fr 1.25fr; }
+.links .line { min-height: 76px; }
+.links .line.off { color: #8b8d88; }
+.links .line.current { background: #f8faf4; }
+.links .num { font-size: 17px; }
+.slug { background: none; padding: 0; font: 600 14px ui-monospace, SFMono-Regular, Menlo, monospace; color: #364922; }
+.slug:hover { box-shadow: none; text-decoration: underline; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: flex-end; }
+
 @media (max-width: 980px) {
   main.page { padding: 20px; }
   .row { flex-wrap: wrap; }
@@ -129,6 +198,10 @@ details dl { margin-top: 14px; font-size: 14px; }
   .line { grid-template-columns: 1.5fr 1fr 1fr 18px; }
   .line > :nth-child(4), .line > :nth-child(5), .line > :nth-child(3) { display: none; }
   .grid { grid-template-columns: 1fr; }
+  .top { flex-wrap: wrap; }
+  nav.sections { order: 3; width: 100%; overflow: auto; }
+  .links .line { grid-template-columns: 1.4fr 1fr .6fr 1.2fr; }
+  .links .line > :nth-child(4), .links .line > :nth-child(5) { display: none; }
 }
 @media (max-width: 650px) {
   main.page { padding: 15px; }
@@ -154,4 +227,13 @@ details dl { margin-top: 14px; font-size: 14px; }
   .ink { font-size: 13px; }
   .list { margin-top: 12px; }
   .top strong span, .top .who { font-size: 12px; }
+  nav.sections a { padding: 8px 10px; font-size: 13px; }
+  .links .line { grid-template-columns: 1fr auto; }
+  .links .line > :nth-child(2) { grid-area: 2/1; }
+  .links .line > :nth-child(3) { grid-area: 1/2; text-align: right; display: block; }
+  .links .line > :nth-child(6) { grid-area: 2/2; display: flex; }
+  .links .line > :nth-child(2) small, .links .line > :nth-child(3) small { display: none; }
+  .row-actions { flex-direction: column; align-items: flex-end; }
+  .with-action { flex-direction: column; }
+  .chip { padding: 8px 13px; }
 }

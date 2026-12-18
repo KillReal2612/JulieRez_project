@@ -97,3 +97,36 @@ export interface ApiError {
   fields?: Record<string, string>;
   retry_after_minutes?: number;
 }
+
+/** Короткая ссылка julierez.ru/r/{slug} — раздел «UTM и ссылки» (api AdminLinkController). */
+export interface ShortLink {
+  id: number;
+  slug: string;
+  name: string;
+  /** Путь на сайте без меток: /services?x=1#faq */
+  target: string;
+  utm_source: string;
+  utm_medium: string;
+  utm_campaign: string;
+  utm_content: string | null;
+  utm_term: string | null;
+  active: boolean;
+  /** Переходы по короткой ссылке — не визиты Метрики. */
+  clicks: number;
+  last_click_at: string | null;
+  created_at: string;
+  updated_at: string;
+  created_by: string | null;
+  full_url: string;
+  short_url: string;
+}
+
+export interface ShortLinkList {
+  items: ShortLink[];
+  total: number;
+  /** utm_source (строчными) → число ссылок */
+  sources: Record<string, number>;
+}
+
+export type ShortLinkFields = Partial<Pick<ShortLink,
+  'name' | 'target' | 'slug' | 'active' | 'utm_source' | 'utm_medium' | 'utm_campaign' | 'utm_content' | 'utm_term'>>;

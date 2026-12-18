@@ -27,6 +27,8 @@ export const SOURCE_LABELS: Record<string, string> = {
   google: 'Google',
   avito: 'Авито',
   instagram: 'Instagram',
+  hh: 'HeadHunter',
+  dzen: 'Дзен',
   referral: 'Рекомендация',
   other: 'Другое',
   direct: 'Прямой заход',

@@ -27,6 +27,7 @@ interface Event {
 /** «из рекламы ВКонтакте», «из Яндекса», «с Авито». */
 const FROM: Record<string, string> = {
   vk: 'ВКонтакте', telegram: 'Telegram', yandex: 'Яндекса', google: 'Google', avito: 'Авито', instagram: 'Instagram',
+  hh: 'HeadHunter', dzen: 'Дзена',
 };
 const PAID = /^(cpc|ppc|cpm|cpa|cpv|paid|ads?|target|promo|smm_ads)/i;
 
