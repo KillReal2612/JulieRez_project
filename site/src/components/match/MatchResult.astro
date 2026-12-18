@@ -1,7 +1,11 @@
 ---
-// Карточка-ответ Мэтча — Figma «Match / Карточка-ответ» 2512:12731 (Тон = Винный / Оранжевый / Лиловый), 500×841.
-// Фон — фото анкеты с блюром + тон, мягкий свет; по центру стеклянное сердце, заголовок и фраза.
-// Винный и оранжевый — «Отменить действие»; лиловый — «Оставить заявку» (форма, cta_source = match) и «Переиграть ситуацию».
+// Карточка-ответ Мэтча — Figma «Match / Карточка-ответ» 2512:12731, 500×841; сценарий красной анкеты — секция
+// «Мэтч · красная анкета: ✕ и ♥» (2026-12-19). Фон — фото анкеты с блюром + тон, мягкий свет; по центру стеклянное
+// сердце, заголовок и фраза.
+//   wine (✕ на красной) — «Отменить действие» и «Посмотреть другую анкету»;
+//   orange (✕ на зелёной, тон красный — правка Юли 2026-12-19) — «Отменить действие»;
+//   sage (♥ на красной: «Совпали по редфлагам») — «Оставить заявку» и «Посмотреть другую анкету»;
+//   lilac (♥ на зелёной) — «Оставить заявку» (форма, cta_source = match) и «Переиграть ситуацию».
 // Масштаб как у анкеты: --p = 1 px макета.
 import Img from '@/components/ui/Img.astro';
 import { contactTrigger } from '@/lib/work';
@@ -12,7 +16,8 @@ interface Props {
 }
 const { tone } = Astro.props;
 const { title, text } = RESULTS[tone];
-const photo = tone === 'wine' ? 'figma/image-77363965af86.jpg' : 'figma/image-db577f89e22c.jpg';
+const photo = tone === 'wine' || tone === 'sage' ? 'figma/image-77363965af86.jpg' : 'figma/image-db577f89e22c.jpg';
+const whole = tone === 'lilac' || tone === 'sage'; // целое сердце — мэтч, разбитое — нет
 const id = `match-result-${tone}`;
 ---
 
@@ -28,7 +33,7 @@ const id = `match-result-${tone}`;
     <div class="mr__body">
       <svg class="mr__heart" viewBox="0 0 147 130" aria-hidden="true">
         {
-          tone === 'lilac' ? (
+          whole ? (
             <path d="M73.5 15.1C65 6.2 53 0 42 0 18 0 0 18.5 0 45.4c0 28.5 16.8 53 50.2 74.2 10 6.4 18 9.9 23.3 9.9 5.4 0 13.4-3.5 23.4-9.9C130.3 98.4 147 73.9 147 45.4 147 18.5 129 0 105 0 94 0 82 6.2 73.5 15.1Z" />
           ) : (
             <>
@@ -44,14 +49,14 @@ const id = `match-result-${tone}`;
 
     <div class="mr__actions">
       {
-        tone === 'lilac' ? (
-          <>
-            <button type="button" class="mr__cta" {...contactTrigger('match', 'match', 'Оставить заявку')}>
-              Оставить заявку <span aria-hidden="true">↗</span>
-            </button>
-            <button type="button" class="mr__link" data-restart>Переиграть ситуацию</button>
-          </>
-        ) : (
+        whole && (
+          <button type="button" class="mr__cta" {...contactTrigger('match', 'match', 'Оставить заявку')}>
+            Оставить заявку <span aria-hidden="true">↗</span>
+          </button>
+        )
+      }
+      {
+        !whole && (
           <button type="button" class="mr__undo" data-undo>
             <svg viewBox="0 0 28 28" aria-hidden="true">
               <path d="M3.9 12.2h12.3c4.8 0 7.7 2.4 7.7 5.8 0 4.1-3.6 6.3-7.2 6.3M10.3 5.4 3 12.1l7.3 6.6" />
@@ -60,6 +65,8 @@ const id = `match-result-${tone}`;
           </button>
         )
       }
+      {tone === 'lilac' && <button type="button" class="mr__link" data-restart>Переиграть ситуацию</button>}
+      {(tone === 'wine' || tone === 'sage') && <button type="button" class="mr__link" data-next>Посмотреть другую анкету</button>}
     </div>
   </div>
 </div>
@@ -75,8 +82,11 @@ const id = `match-result-${tone}`;
   }
   .mr[hidden] { display: none; }
   .mr[data-tone='wine'] { --tone: var(--match-tone-wine); --accent: var(--red-600); --a1: 0.16; --a2: 0.12; --t0: 50%; }
-  .mr[data-tone='orange'] { --tone: var(--match-tone-orange); --accent: var(--match-accent-orange); --a1: 0.6; --a2: 0.45; --t0: 42%; }
+  /* «Эх, не судьба…» — тоже красная, как «Ой-ой…» (правка Юли 2026-12-19; раньше оранжевая) */
+  .mr[data-tone='orange'] { --tone: var(--match-tone-wine); --accent: var(--red-600); --a1: 0.16; --a2: 0.12; --t0: 50%; }
   .mr[data-tone='lilac'] { --tone: var(--match-tone-lilac); --accent: var(--match-accent-lilac); --a1: 0.32; --a2: 0.22; --t0: 50%; }
+  /* «Совпали по редфлагам» — зелёная, в цвет зелёной анкеты (тёмный тон из макета 2026-12-19, свет — шалфей) */
+  .mr[data-tone='sage'] { --tone: #29422a; --accent: var(--sage-300); --a1: 0.32; --a2: 0.22; --t0: 50%; }
 
   .mr__in {
     --p: calc(100cqw / 500);

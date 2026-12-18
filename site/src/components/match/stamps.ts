@@ -18,10 +18,12 @@ export const STAMPS: Record<StampKind, { w: number; h: number; d: string }> = {
 };
 
 /** Тексты карточек-ответов — согласованы с Юлей, в Figma «Match / Карточка-ответ» 2512:12731. */
-export type ResultTone = 'wine' | 'orange' | 'lilac';
+export type ResultTone = 'wine' | 'orange' | 'lilac' | 'sage';
 
 export const RESULTS: Record<ResultTone, { title: string; text: string }> = {
   wine: { title: 'Ой-ой…', text: 'Как говорится, дело не в\u00a0тебе, а\u00a0во\u00a0мне :)' },
   orange: { title: 'Эх, не судьба…', text: 'А я уже одной ногой была в\u00a0вашем проекте…' },
   lilac: { title: 'Вау, вот это мэтч!', text: 'Давайте скорее обсудим ваш проект' },
+  // ♥ на красной анкете: человек согласен, что всё написанное в ней — дичь (Юля, 2026-12-19)
+  sage: { title: 'Совпали по\u00a0редфлагам', text: 'А\u00a0это, говорят, крепче, чем по\u00a0интересам :)' },
 };

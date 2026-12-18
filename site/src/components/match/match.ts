@@ -1,8 +1,10 @@
 // «Случится ли у нас мэтч?» — свайп как в Twinby (сценарий согласован с Юлей 2026-12-18, Figma 2512:20207).
-// Колода: красная анкета (0 %) сверху, зелёная (96 %) сзади. Свайп, кнопки ✕ / ♥ на анкете или ←/→:
-//   красная ← — улетает без штампа, вперёд выходит зелёная;
-//   красная → — штамп «НЕ МЭТЧ» → карточка-ответ «Ой-ой…» (винная), «Отменить действие» вернёт красную;
-//   зелёная ← — штамп «НЕ МЭТЧ» → «Эх, не судьба…» (оранжевая), «Отменить действие» вернёт зелёную;
+// Колода: красная анкета (0 %) сверху, зелёная (96 %) сзади. Свайп, кнопки ✕ / ♥ на анкете или ←/→.
+// Красная анкета — мои редфлаги (сценарий изменён Юлей 2026-12-19, Figma «Мэтч · красная анкета: ✕ и ♥»):
+//   красная ← (✕, не согласен) — штамп «НЕ МЭТЧ» → «Ой-ой…» (винная): «Отменить действие» и «Посмотреть другую анкету»;
+//   красная → (♥, согласен, что это дичь) — штамп «МЭТЧ» → «Совпали по редфлагам» (зелёная):
+//     «Оставить заявку» (форма) и «Посмотреть другую анкету»; «Посмотреть другую анкету» выводит зелёную;
+//   зелёная ← — штамп «НЕ МЭТЧ» → «Эх, не судьба…» (красная), «Отменить действие» вернёт зелёную;
 //   зелёная → — штамп «МЭТЧ» → «Вау, вот это мэтч!» (лиловая): «Оставить заявку» (форма) и «Переиграть ситуацию».
 // Описание анкеты по клику раскрывается целиком (Figma 2407:5604 / 2407:5754): низ закреплён, текст растёт вверх.
 
@@ -75,7 +77,7 @@ export function initMatch() {
 
 type Card = 'no' | 'yes';
 type Dir = 'left' | 'right';
-/** start — красная сверху, зелёная сзади; yes — одна зелёная; wine / orange / lilac — карточка-ответ */
+/** start — красная сверху, зелёная сзади; yes — одна зелёная; wine / orange / lilac / sage — карточка-ответ */
 type Phase = 'start' | 'yes' | ResultTone;
 
 const FRONT: Partial<Record<Phase, Card>> = { start: 'no', yes: 'yes' };
@@ -99,6 +101,7 @@ function initDeck(root: HTMLElement) {
   let drag: { id: number; x: number; y: number; dx: number; moved: boolean; t: number } | null = null;
   let suppressClick = 0;
   let nudge: Animation | undefined;
+  let lastDir: Dir = 'left'; // куда улетела анкета перед карточкой-ответом — оттуда она вернётся по «Отменить действие»
 
   const front = () => FRONT[phase];
   const width = () => deck.offsetWidth;
@@ -110,7 +113,7 @@ function initDeck(root: HTMLElement) {
     phase = next;
     root.dataset.state = next;
     slots.no.dataset.pos = next === 'start' ? 'front' : 'gone';
-    slots.yes.dataset.pos = next === 'yes' ? 'front' : next === 'start' || next === 'wine' ? 'back' : 'gone';
+    slots.yes.dataset.pos = next === 'yes' ? 'front' : next === 'start' || next === 'wine' || next === 'sage' ? 'back' : 'gone';
     for (const card of ['no', 'yes'] as Card[]) {
       slots[card].querySelector<HTMLElement>('[data-tw]')!.inert = slots[card].dataset.pos !== 'front';
     }
@@ -194,17 +197,10 @@ function initDeck(root: HTMLElement) {
     const focus = hadFocus();
     const slot = slots[card];
 
-    if (card === 'no' && dir === 'left') {
-      await flyOut(slot, dir, from);
-      render('yes');
-      status.textContent = 'Следующая анкета: Юля, SMM — скорее да, 96 %';
-      if (focus) focusFront();
-      busy = false;
-      return;
-    }
-
-    const kind: StampKind = card === 'yes' && dir === 'right' ? 'match' : 'nope';
-    const tone: ResultTone = card === 'no' ? 'wine' : dir === 'left' ? 'orange' : 'lilac';
+    // ♥ — «МЭТЧ», ✕ — «НЕ МЭТЧ»; на красной анкете ♥ значит «согласен с моими редфлагами»
+    const kind: StampKind = dir === 'right' ? 'match' : 'nope';
+    const tone: ResultTone = card === 'no' ? (dir === 'left' ? 'wine' : 'sage') : dir === 'left' ? 'orange' : 'lilac';
+    lastDir = dir;
     clearInline(slot);
     if (from && !reduce()) {
       slot.animate([
@@ -226,12 +222,25 @@ function initDeck(root: HTMLElement) {
     busy = true;
     const focus = hadFocus();
     const back = phase === 'wine' ? 'start' : 'yes';
-    const dir: Dir = phase === 'wine' ? 'right' : 'left';
+    const dir = lastDir;
     const el = results[phase];
     if (!reduce()) await settle(el.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.94 }], { duration: 200, easing: 'ease-in' }));
     render(back);
     flyIn(slots[FRONT[back]!], dir);
     status.textContent = 'Анкета вернулась';
+    if (focus) focusFront();
+    busy = false;
+  }
+
+  /** «Посмотреть другую анкету» (с ответов на красную): вперёд выходит зелёная. */
+  async function next() {
+    if (busy || (phase !== 'wine' && phase !== 'sage')) return;
+    busy = true;
+    const focus = hadFocus();
+    const el = results[phase];
+    if (!reduce()) await settle(el.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.94 }], { duration: 200, easing: 'ease-in' }));
+    render('yes');
+    status.textContent = 'Следующая анкета: Юля, SMM — скорее да, 96 %';
     if (focus) focusFront();
     busy = false;
   }
@@ -262,6 +271,7 @@ function initDeck(root: HTMLElement) {
     if (choose) return void decide(choose.dataset.choose as Dir);
     if (target.closest('[data-undo]')) return void undo();
     if (target.closest('[data-restart]')) return void restart();
+    if (target.closest('[data-next]')) return void next();
   });
   root.addEventListener('keydown', (event) => {
     if ((event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') || !front()) return;
