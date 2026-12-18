@@ -8,12 +8,22 @@ import ShootCard from '@/components/shoots/ShootCard.astro';
 import ShootModal from '@/components/shoots/ShootModal.astro';
 import { shoots, SHOOTS_URL } from '@/components/shoots/shoots-data';
 import { ROUTES, SITE_URL } from '@/data/site';
+import { getImage } from 'astro:assets';
+import { loadImage } from '@/lib/images';
 
 const TITLE = 'Съемки и предметные фото для брендов | Юлия Резниченко';
 const DESCRIPTION =
   'Съемки для портфолио визажиста и личного блога, предметные фото для гончарной мастерской Глин\'Ка, магазина кроссовок и крема Cosworker. Смотреть работы.';
 
 const items = shoots.map((s) => ({ shoot: s, modalId: `shoot-${s.slug}` }));
+
+/** Абсолютный URL обложки для JSON-LD: обработанный JPEG до 1200 px (s.cover.src — путь исходника, на сайте его нет). */
+async function coverUrl(src: string) {
+  const meta = await loadImage(src);
+  const img = await getImage({ src: meta, format: 'jpg', width: Math.min(1200, meta.width) });
+  return new URL(img.src, SITE_URL).href;
+}
+const coverUrls = await Promise.all(shoots.map((s) => coverUrl(s.cover.src)));
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -26,13 +36,13 @@ const jsonLd = {
       description: DESCRIPTION,
       isPartOf: { '@id': `${SITE_URL}/#website` },
       author: { '@id': `${SITE_URL}/#person` },
-      hasPart: shoots.map((s) => ({
+      hasPart: shoots.map((s, i) => ({
         '@type': 'CreativeWork',
         name: s.title,
         url: `${SHOOTS_URL}#${s.slug}`,
         genre: s.category,
         creator: { '@id': `${SITE_URL}/#person` },
-        image: `${SITE_URL}/${s.cover.src}`,
+        image: coverUrls[i],
       })),
     },
     {

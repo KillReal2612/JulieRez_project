@@ -8,6 +8,7 @@ import Career from '@/components/about/Career.astro';
 import MatchSection from '@/components/sections/MatchSection.astro';
 import { loadImage } from '@/lib/images';
 import { SITE_URL } from '@/data/site';
+import { pageLastmod } from '@/lib/sitemap';
 
 const title = 'Обо мне: путь от SMM до руководителя маркетинга | Юлия Резниченко';
 const description =
@@ -33,7 +34,7 @@ const jsonLd = {
       name: 'Обо мне — Юлия Резниченко',
       inLanguage: 'ru-RU',
       isPartOf: { '@id': `${SITE_URL}/#website` },
-      dateModified: new Date().toISOString().slice(0, 10),
+      dateModified: pageLastmod('/about'), // как lastmod в sitemap.xml (git)
       mainEntity: { '@id': `${SITE_URL}/#person` },
     },
     {
@@ -68,7 +69,7 @@ const jsonLd = {
 };
 ---
 
-<BaseLayout pageId="about" pageType="page" title={title} description={description} ogType="profile" ogImage="/og/about.jpg">
+<BaseLayout pageId="about" pageType="page" title={title} description={description} ogType="profile" ogImage="/og/about.jpg" ogImageAlt="Юлия Резниченко, портрет">
   <Fragment slot="head">
     <meta property="profile:first_name" content="Юлия" />
     <meta property="profile:last_name" content="Резниченко" />

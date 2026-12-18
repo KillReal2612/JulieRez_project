@@ -34,7 +34,12 @@ async function imageUrl(file: string, width = 1200) {
   return new URL(img.src, SITE_URL).href;
 }
 
-const ogImage = await imageUrl((project ?? CONCEPTS[0]).cover.file);
+const ogCover = (project ?? CONCEPTS[0]).cover.file;
+const ogImage = await imageUrl(ogCover);
+const ogMeta = await loadImage(ogCover);
+const ogImageWidth = Math.min(1200, ogMeta.width);
+const ogImageHeight = Math.round((ogMeta.height * ogImageWidth) / ogMeta.width);
+const ogImageAlt = `Обложка работы «${(project ?? CONCEPTS[0]).title}»`;
 
 const PERSON = { '@id': `${SITE_URL}/#person` };
 const breadcrumbs = [
@@ -83,7 +88,7 @@ const TABS = [
 const Heading = project ? 'p' : 'h1';
 ---
 
-<BaseLayout pageId="visual" pageType="portfolio" analyticsPath={ROUTES.visual} title={title} description={description} ogType={project ? 'article' : 'website'} ogImage={ogImage}>
+<BaseLayout pageId="visual" pageType="portfolio" analyticsPath={ROUTES.visual} title={title} description={description} ogType={project ? 'article' : 'website'} ogImage={ogImage} {ogImageWidth} {ogImageHeight} {ogImageAlt}>
   <script type="application/ld+json" slot="head" set:html={jsonLd} />
 
   <div class="vis container" data-visual-root data-list-title={LIST_TITLE} data-active-slug={slug}>

@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig, fontProviders } from 'astro/config';
+import pruneUnusedAssets from './integrations/prune-unused-assets.mjs';
 
 // Диапазоны символов Inter (из @fontsource-variable/inter/wght.css)
 const CYRILLIC = 'U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116';
@@ -34,6 +35,7 @@ export default defineConfig({
   site: 'https://julierez.ru',
   output: 'static',
   devToolbar: { enabled: false },
+  integrations: [pruneUnusedAssets()],
   trailingSlash: 'never',
   build: {
     format: 'file',

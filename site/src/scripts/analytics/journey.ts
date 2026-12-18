@@ -93,9 +93,19 @@ export const journey = {
   },
 };
 
+/**
+ * Сервер не принимает тело заявки больше 64 КБ (api LeadRequestParser::MAX_BODY_BYTES) и отклонил бы заявку целиком.
+ * Пути — не больше 40 КБ: остальное — поля формы (сообщение до 3000 символов ≈ 6 КБ) и атрибуция.
+ */
+const JOURNEY_MAX_BYTES = 40_000;
+const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length;
+
 /** Для тела заявки: время шага — секунды до отправки, чтобы не зависеть от часов браузера. */
 export function journeySteps() {
   if (!on) return undefined;
   const now = Date.now();
-  return steps.map(({ at, ...step }) => ({ ago: Math.max(0, Math.round((now - at) / 1000)), ...step }));
+  const out = steps.map(({ at, ...step }) => ({ ago: Math.max(0, Math.round((now - at) / 1000)), ...step }));
+  // Слишком длинный путь — убираем самые ранние шаги после первого: вход на сайт и шаги перед заявкой важнее середины.
+  while (out.length > 2 && bytes(out) > JOURNEY_MAX_BYTES) out.splice(1, 1);
+  return out;
 }

@@ -5,6 +5,7 @@ import { SITE_URL } from '@/data/site';
 import './case.css';
 
 import { KEY_CASES } from '@/components/shared-cases/data';
+import { pageLastmod } from '@/lib/sitemap';
 const record = KEY_CASES.find(c => c.key === Astro.props.caseKey);
 if (!record) throw new Error('Unknown case key ' + Astro.props.caseKey);
 interface Props {
@@ -36,7 +37,8 @@ void coverPosition;
 const og = { src: `/og/${path.slice(1).replaceAll('/', '-')}.jpg` };
 const url = `${SITE_URL}${path}`;
 const datePublished = '2026-12-15'; // SEO_SPEC §3.0: дата публикации кейса (запуск сайта); уточняется автором (HANDOFF §8.6)
-const dateModified = new Date().toISOString().slice(0, 10);
+// Дата правки страницы — как lastmod в sitemap.xml (git), а не дата сборки
+const dateModified = pageLastmod(path);
 const jsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
@@ -68,7 +70,7 @@ const jsonLd = {
 };
 ---
 
-<BaseLayout pageId={'case_' + record.caseId} pageType="case" caseId={record.caseId} projectId={record.projectId} title={title} description={description} ogType="article" ogImage={og.src}>
+<BaseLayout pageId={'case_' + record.caseId} pageType="case" caseId={record.caseId} projectId={record.projectId} title={title} description={description} ogType="article" ogImage={og.src} ogImageAlt={`Кадр из кейса ${crumb}`}>
   <script slot="head" type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} />
   <article class:list={['case container', `case--${page}`]}>
     <slot />
