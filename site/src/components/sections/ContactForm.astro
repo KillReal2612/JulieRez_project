@@ -57,6 +57,12 @@ const prefix = Astro.props.formId ? formId + '-' : modal ? 'dialog-' : '';
               maxlength="3000"
               placeholder={'Поделитесь подробностями о проекте и сути задач\nМожно без маркетинговых терминов :)'}></textarea>
           </div>
+          <!-- Необязательное: ответ со слов клиента, в админке — «Откуда узнали» (lead.heard_from) -->
+          <div class="field">
+            <span class="field__step t-body-s-medium" aria-hidden="true">4</span>
+            <label class="visually-hidden" for={prefix + 'f-heard'}>Откуда вы обо мне узнали? Необязательно</label>
+            <input class="ym-disable-keys field__input t-body-l-regular" id={prefix + 'f-heard'} name="heard_from" autocomplete="off" maxlength="200" placeholder="Откуда вы обо мне узнали? (необязательно)" />
+          </div>
         </div>
 
         <div class="consent">

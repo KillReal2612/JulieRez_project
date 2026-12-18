@@ -54,9 +54,13 @@ export default defineConfig({
       },
     },
   },
-  // Картинки берутся из ../assets-optimized (вне site/)
+  // Картинки берутся из ../assets-optimized (вне site/).
+  // /api в dev — на локальный Symfony (api/README.md); на сервере его проксирует nginx.
   vite: {
-    server: { fs: { allow: ['..'] } },
+    server: {
+      fs: { allow: ['..'] },
+      proxy: { '/api': process.env.API_DEV_URL ?? 'http://127.0.0.1:8000' },
+    },
   },
   // Inter self-hosted, вариативный (Thin…Bold + курсив), кириллица + латиница.
   // Astro сам генерирует @font-face, метрики fallback (size-adjust и т. п.) и preload.
