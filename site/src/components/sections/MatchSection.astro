@@ -102,6 +102,9 @@ const stamps = (Object.keys(STAMPS) as StampKind[]).map((kind) => {
     width: var(--card-w);
     margin: 50px 0 0 11.538%;
   }
+  /* Фото анкеты не перетаскиваются браузером как картинки — иначе мышью свайп обрывается (pointercancel) */
+  .match__deck :global(img) { -webkit-user-drag: none; user-select: none; }
+
   .match__deck {
     position: relative;
     aspect-ratio: 500 / 841;
@@ -110,6 +113,7 @@ const stamps = (Object.keys(STAMPS) as StampKind[]).map((kind) => {
     touch-action: pan-y pinch-zoom;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-touch-callout: none; /* iOS: долгое нажатие на фото не открывает меню «Сохранить» посреди свайпа */
     /* позиция задней анкеты в ширинах карточки: mobile — выглядывает справа за краем экрана */
     --back-x: 69cqw;
     --back-y: 7.3cqw;

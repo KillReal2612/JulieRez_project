@@ -98,7 +98,8 @@ function initDeck(root: HTMLElement) {
   const status = root.querySelector<HTMLElement>('[data-match-status]')!;
   let phase: Phase = 'start';
   let busy = false;
-  let drag: { id: number; x: number; y: number; dx: number; moved: boolean; t: number } | null = null;
+  /** Перетаскивание: старт, смещение, скорость по X за последние движения (px/мс) */
+  let drag: { id: number; x: number; y: number; dx: number; moved: boolean; lastX: number; lastT: number; vx: number } | null = null;
   let suppressClick = 0;
   let nudge: Animation | undefined;
   let lastDir: Dir = 'left'; // куда улетела анкета перед карточкой-ответом — оттуда она вернётся по «Отменить действие»
@@ -281,14 +282,21 @@ function initDeck(root: HTMLElement) {
   });
 
   // ── Перетаскивание верхней анкеты ──
-  const threshold = () => width() * 0.3;
+  // Чувствительность (правка Юли 2026-12-19: «листаются туго», у подруги на iPhone не листались совсем):
+  // жест захватывается после 6 px, если он скорее горизонтальный; порог — 22 % ширины анкеты или быстрый взмах
+  // (> 0,35 px/мс в ту же сторону и > 24 px). На iOS прокрутка страницы перехватывала диагональный свайп
+  // (pointercancel) — теперь, когда жест наш, touchmove гасит прокрутку.
+  const threshold = () => width() * 0.22;
+  const START = 6;
+  const horizontal = (dx: number, dy: number) => Math.abs(dy) <= Math.abs(dx) * 1.25;
 
   deck.addEventListener('pointerdown', (event) => {
     const card = front();
     if (!event.isPrimary || event.button !== 0 || busy || !card) return;
     if (!slots[card].contains(event.target as Node)) return;
     nudge?.cancel();
-    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, moved: false, t: performance.now() };
+    const now = performance.now();
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, moved: false, lastX: event.clientX, lastT: now, vx: 0 };
   });
   deck.addEventListener('pointermove', (event) => {
     const card = front();
@@ -297,27 +305,42 @@ function initDeck(root: HTMLElement) {
     const dy = event.clientY - drag.y;
     const slot = slots[card];
     if (!drag.moved) {
-      if (Math.abs(dx) < 8) return;
-      if (Math.abs(dy) > Math.abs(dx)) { drag = null; return; } // вертикальный жест — прокрутка страницы
+      if (Math.hypot(dx, dy) < START) return;
+      if (!horizontal(dx, dy)) { drag = null; return; } // вертикальный жест — прокрутка страницы
       drag.moved = true;
       try { slot.setPointerCapture(event.pointerId); } catch { /* указатель уже отпущен */ }
       slot.classList.add('dragging');
     }
+    const now = performance.now();
+    const dt = now - drag.lastT;
+    if (dt > 0) drag.vx = 0.7 * ((event.clientX - drag.lastX) / dt) + 0.3 * drag.vx;
+    drag.lastX = event.clientX;
+    drag.lastT = now;
     drag.dx = dx;
     slot.style.translate = `${dx}px ${Math.max(-16, Math.min(16, dy * 0.12))}px`;
     slot.style.rotate = `${Math.max(-14, Math.min(14, dx / 14))}deg`;
   });
+  deck.addEventListener('dragstart', (event) => event.preventDefault()); // фото не утаскиваются мышью вместо свайпа
+  // iOS: пока жест горизонтальный и он наш — страница не прокручивается (иначе браузер шлёт pointercancel)
+  deck.addEventListener('touchmove', (event) => {
+    if (!drag || event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    const dx = touch.clientX - drag.x;
+    const dy = touch.clientY - drag.y;
+    if (drag.moved || (Math.hypot(dx, dy) >= START && horizontal(dx, dy))) event.preventDefault();
+  }, { passive: false });
 
   function finish(event: PointerEvent) {
     if (!drag || drag.id !== event.pointerId) return;
-    const { dx, moved, t } = drag;
+    const { dx, moved, lastT } = drag;
+    const vx = performance.now() - lastT > 120 ? 0 : drag.vx; // остановили палец перед отпусканием — взмаха нет
     drag = null;
     const card = front();
     if (!moved || !card) return;
     suppressClick = performance.now() + 400; // клик после перетаскивания не раскрывает описание
     const slot = slots[card];
-    const fast = Math.abs(dx) / Math.max(1, performance.now() - t) > 0.6 && Math.abs(dx) > 40;
-    if (event.type === 'pointerup' && (Math.abs(dx) > threshold() || fast)) {
+    const fling = Math.abs(vx) > 0.35 && Math.sign(vx) === Math.sign(dx) && Math.abs(dx) > 24;
+    if (Math.abs(dx) > threshold() || fling) {
       decide(dx > 0 ? 'right' : 'left', dx);
       return;
     }
