@@ -3,7 +3,7 @@
 // Figma: наборы «Twinby / Карточка анкеты · Палитра сайта» 2407:5604 (0 %) и «… / 96%» 2407:5754,
 // варианты Описание = Свёрнуто / Раскрыто (клик по описанию, текст раскрывается вверх — низ анкеты закреплён).
 // Карточка 500×841 масштабируется целиком: все размеры — в долях ширины (--p = 1 px макета).
-// ✕ и ♥ — кнопки свайпа влево / вправо (data-choose, обработчик в match.ts); ↶, 🔥, «связь» и метаданные — декор.
+// ✕ и ♥ — кнопки свайпа влево / вправо, 🔥 — суперлайк (data-choose, обработчик в match.ts); ↶, «связь» и метаданные — декор.
 // Сердца на фото нет (решение Юли 2026-12-18): вердикт показывает штамп колоды (MatchSection).
 import Img from '@/components/ui/Img.astro';
 
@@ -90,9 +90,9 @@ const descId = `${id}-desc`;
         <svg viewBox="0 0 46 46" style="--w:46;--h:46"><circle cx="17.1" cy="28.3" r="13.7" class="tw__stroke" stroke-width="2.45" /><circle cx="29.5" cy="17.9" r="13.7" class="tw__stroke" stroke-width="2.45" /></svg>
       </span>
       <span class="tw__pair">
-        <span class="tw__btn tw__btn--l" aria-hidden="true">
-          <svg viewBox="0 0 31 39" style="--w:31;--h:39"><path transform="translate(1 0)" d="M15.5 0c.5 6-1.5 9.8-6 14.3-1.6 1.6-2.7 3.6-2.9 6.3-1.6-1.2-2.1-3.1-2.2-5.1C1.3 19.8 0 24 0 27.1 0 34 5.8 39 14.1 39c8.7 0 15.4-5.9 15.4-13.6 0-5.3-2.1-9.5-5.5-13.2.2 3.3-.9 5.1-2.6 6.4C22.7 11.3 20.3 5.1 15.5 0Z" class="tw__fill" /></svg>
-        </span>
+        <button type="button" class="tw__btn tw__btn--l" data-choose="up" aria-label="Суперлайк">
+          <svg viewBox="0 0 31 39" style="--w:31;--h:39" aria-hidden="true"><path transform="translate(1 0)" d="M15.5 0c.5 6-1.5 9.8-6 14.3-1.6 1.6-2.7 3.6-2.9 6.3-1.6-1.2-2.1-3.1-2.2-5.1C1.3 19.8 0 24 0 27.1 0 34 5.8 39 14.1 39c8.7 0 15.4-5.9 15.4-13.6 0-5.3-2.1-9.5-5.5-13.2.2 3.3-.9 5.1-2.6 6.4C22.7 11.3 20.3 5.1 15.5 0Z" class="tw__fill" /></svg>
+        </button>
         <button type="button" class:list={['tw__btn tw__btn--s', { 'tw__btn--sage': variant === 'yes' }]} data-choose="right" aria-label="Мэтч">
           <svg viewBox="0 0 28 27" style="--w:28;--h:27" aria-hidden="true"><path transform="translate(.06 .96)" d="M13.94 3.04c-4-3.9-7.9-3.8-10.9-1.1C-1.06 5.54-.86 11.34 2.74 16.14c3 4 8.7 9 11.2 9s8.2-5 11.2-9c3.6-4.8 3.8-10.6-.3-14.2-3-2.7-6.9-2.8-10.9 1.1Z" class="tw__fill" /></svg>
         </button>

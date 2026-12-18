@@ -1,11 +1,12 @@
 // «Случится ли у нас мэтч?» — свайп как в Twinby (сценарий согласован с Юлей 2026-12-18, Figma 2512:20207).
-// Колода: красная анкета (0 %) сверху, зелёная (96 %) сзади. Свайп, кнопки ✕ / ♥ на анкете или ←/→.
+// Колода: красная анкета (0 %) сверху, зелёная (96 %) сзади. Свайп, кнопки ✕ / ♥ / 🔥 на анкете или ←/→/↑.
 // Красная анкета — мои редфлаги (сценарий изменён Юлей 2026-12-19, Figma «Мэтч · красная анкета: ✕ и ♥»):
 //   красная ← (✕, не согласен) — штамп «НЕ МЭТЧ» → «Ой-ой…» (винная): «Отменить действие» и «Посмотреть другую анкету»;
 //   красная → (♥, согласен, что это дичь) — штамп «МЭТЧ» → «Совпали по редфлагам» (зелёная):
 //     «Оставить заявку» (форма) и «Посмотреть другую анкету»; «Посмотреть другую анкету» выводит зелёную;
 //   зелёная ← — штамп «НЕ МЭТЧ» → «Эх, не судьба…» (красная), «Отменить действие» вернёт зелёную;
 //   зелёная → — штамп «МЭТЧ» → «Вау, вот это мэтч!» (лиловая): «Оставить заявку» (форма) и «Переиграть ситуацию».
+//   🔥 (или ↑) на любой анкете — суперлайк, как в Twinby: анкета улетает вверх → «Горячо!» (оранжевая): «Оставить заявку» и «Переиграть ситуацию».
 // Описание анкеты по клику раскрывается целиком (Figma 2407:5604 / 2407:5754): низ закреплён, текст растёт вверх.
 
 import type { StampKind, ResultTone } from './stamps';
@@ -76,8 +77,8 @@ export function initMatch() {
 }
 
 type Card = 'no' | 'yes';
-type Dir = 'left' | 'right';
-/** start — красная сверху, зелёная сзади; yes — одна зелёная; wine / orange / lilac / sage — карточка-ответ */
+type Dir = 'left' | 'right' | 'up';
+/** start — красная сверху, зелёная сзади; yes — одна зелёная; wine / orange / lilac / sage / fire — карточка-ответ */
 type Phase = 'start' | 'yes' | ResultTone;
 
 const FRONT: Partial<Record<Phase, Card>> = { start: 'no', yes: 'yes' };
@@ -138,9 +139,12 @@ function initDeck(root: HTMLElement) {
     clearInline(slot);
     if (reduce()) return;
     const w = width();
+    const to = dir === 'up'
+      ? { translate: `0 ${-w * 1.6}px`, rotate: '0deg', opacity: 0 } // суперлайк — вверх
+      : { translate: `${sign * w * 1.3}px ${w * 0.08}px`, rotate: `${sign * 22}deg`, opacity: 0 };
     const a = slot.animate([
       { translate: `${from}px 0`, rotate: `${from / 14}deg`, opacity: 1 },
-      { translate: `${sign * w * 1.3}px ${w * 0.08}px`, rotate: `${sign * 22}deg`, opacity: 0 },
+      to,
     ], { duration: from ? 340 : 440, easing: 'cubic-bezier(.4, 0, .7, 1)', fill: 'forwards' });
     await settle(a);
     slot.dataset.pos = 'gone';
@@ -197,6 +201,14 @@ function initDeck(root: HTMLElement) {
     nudge?.cancel();
     const focus = hadFocus();
     const slot = slots[card];
+
+    if (dir === 'up') {
+      // 🔥 суперлайк: без штампа, анкета улетает вверх → «Горячо!»
+      await flyOut(slot, 'up', from);
+      showResult('fire', focus);
+      busy = false;
+      return;
+    }
 
     // ♥ — «МЭТЧ», ✕ — «НЕ МЭТЧ»; на красной анкете ♥ значит «согласен с моими редфлагами»
     const kind: StampKind = dir === 'right' ? 'match' : 'nope';
@@ -275,10 +287,11 @@ function initDeck(root: HTMLElement) {
     if (target.closest('[data-next]')) return void next();
   });
   root.addEventListener('keydown', (event) => {
-    if ((event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') || !front()) return;
+    const keys: Record<string, Dir> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up' };
+    if (!keys[event.key] || !front()) return;
     if ((event.target as Element).closest('input, textarea, select')) return;
     event.preventDefault();
-    decide(event.key === 'ArrowRight' ? 'right' : 'left');
+    decide(keys[event.key]);
   });
 
   // ── Перетаскивание верхней анкеты ──
