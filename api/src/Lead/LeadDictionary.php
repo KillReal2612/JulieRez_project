@@ -15,7 +15,7 @@ final class LeadDictionary
 
     public const FORM_TYPES = ['inline', 'modal'];
 
-    public const CTA_SOURCES = ['header', 'mobile_menu', 'formats', 'match', '404', 'inline_form', 'modal_direct'];
+    public const CTA_SOURCES = ['header', 'mobile_menu', 'formats', '404', 'inline_form', 'modal_direct'];
 
     public const CTA_TEXTS = ['Обсудить задачу', 'Обсудить формат', 'Обсудить проект'];
 
