@@ -56,10 +56,8 @@ const cap = capPath(34, 10, 1, seeded(42));
 
   :global(html[data-ny-season]) .ny-toggle { display: flex; }
 
-  /* На десктопе «Наверх» живёт на том же месте — кнопка поднимается над ней */
-  @media (min-width: 1024px) {
-    :global(html:has(.to-top.is-visible)) .ny-toggle { translate: 0 -62px; }
-  }
+  /* «Наверх» живёт на том же месте (и на телефоне) — кнопка поднимается над ней */
+  :global(html:has(.to-top.is-visible)) .ny-toggle { translate: 0 -60px; }
 
   :global(html:has(dialog[open])) .ny-toggle,
   :global(body:has([data-mobile].is-open)) .ny-toggle { visibility: hidden; }
@@ -192,6 +190,50 @@ const cap = capPath(34, 10, 1, seeded(42));
     filter: drop-shadow(0 3px 3px rgb(63 86 117 / .14));
   }
 
+  /* снег на шапке ловит клик / тап и взмах мышью — стряхнуть */
+  .ny-cap path {
+    pointer-events: visiblePainted;
+    cursor: pointer;
+  }
+
+  /* сугроб растёт плавно (newyear.ts меняет --k раз в 1,5 с), стряхнутый — быстро проседает */
+  .ny-cap__snow {
+    transform: scaleY(var(--k, 1));
+    transition: transform 1.5s linear;
+  }
+
+  .ny-cap__snow.is-shaken { transition: transform .3s cubic-bezier(.5, 0, .75, 0); }
+
+  /* комочки стряхнутого снега */
+  .ny-crumb {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff, #e2e9f1);
+    box-shadow: 0 1px 2px rgb(63 86 117 / .25);
+    pointer-events: none;
+  }
+
+  /* Новогодняя шапка на аватарке в шапке сайта */
+  html[data-ny] .mh { position: relative; }
+
+  .ny-hat {
+    position: absolute;
+    z-index: 2;
+    aspect-ratio: 64 / 56;
+    rotate: -24deg;
+    pointer-events: none;
+    filter: drop-shadow(0 3px 4px rgb(0 0 0 / .22));
+  }
+
+  .ny-hat svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+  }
+
   /* Гирлянда: внутри стеклянного бара шапки, под логотипом и пунктами меню */
   .ny-garland {
     position: absolute;
@@ -262,6 +304,6 @@ const cap = capPath(34, 10, 1, seeded(42));
   }
 
   @media print {
-    .ny-caps, .ny-garland, .ny-snow, .ny-toggle { display: none !important; }
+    .ny-caps, .ny-garland, .ny-hat, .ny-snow, .ny-toggle { display: none !important; }
   }
 </style>

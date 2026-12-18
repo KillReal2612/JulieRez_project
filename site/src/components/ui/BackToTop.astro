@@ -35,13 +35,11 @@ import IconButton from './IconButton.astro';
 
   :global(html:has(dialog[open])) .to-top { visibility: hidden; }
 
-  /* На узких экранах свободное место есть в шапке рядом с меню. */
+  /* На узких экранах — тоже справа снизу, как привычно на iPhone (правка Юли 2026-12-18; раньше кнопка стояла в шапке). */
   @media (max-width: 1023px) {
     .to-top {
-      z-index: 101;
-      top: 22px;
-      bottom: auto;
-      right: calc(var(--gutter) + 56px);
+      right: calc(var(--gutter) + 2px);
+      bottom: max(16px, env(safe-area-inset-bottom));
     }
 
     :global(body:has([data-mobile].is-open)) .to-top { visibility: hidden; }
