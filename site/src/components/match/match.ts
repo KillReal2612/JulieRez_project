@@ -6,7 +6,7 @@
 //     «Оставить заявку» (форма) и «Посмотреть другую анкету»; «Посмотреть другую анкету» выводит зелёную;
 //   зелёная ← — штамп «НЕ МЭТЧ» → «Эх, не судьба…» (красная), «Отменить действие» вернёт зелёную;
 //   зелёная → — штамп «МЭТЧ» → «Вау, вот это мэтч!» (лиловая): «Оставить заявку» (форма) и «Переиграть ситуацию».
-//   🔥 (или ↑) на любой анкете — суперлайк, как в Twinby: штамп «МЭТЧ», анкета улетает вправо → «Есть искра!» (с красной) / «Вот это огонь!» (с зелёной), оранжевая: «Оставить заявку» и «Переиграть ситуацию».
+//   🔥 (или ↑) на любой анкете — суперлайк, как в Twinby: штамп «МЭТЧ», анкета улетает вправо → «Есть искра!» (с красной) / «Вот это огонь!» (с зелёной), оранжевая: «Оставить заявку» и «Посмотреть другую анкету» (с красной) / «Переиграть ситуацию» (с зелёной).
 // Описание анкеты по клику раскрывается целиком (Figma 2407:5604 / 2407:5754): низ закреплён, текст растёт вверх.
 
 import type { StampKind, ResultTone } from './stamps';
@@ -115,7 +115,7 @@ function initDeck(root: HTMLElement) {
     phase = next;
     root.dataset.state = next;
     slots.no.dataset.pos = next === 'start' ? 'front' : 'gone';
-    slots.yes.dataset.pos = next === 'yes' ? 'front' : next === 'start' || next === 'wine' || next === 'sage' ? 'back' : 'gone';
+    slots.yes.dataset.pos = next === 'yes' ? 'front' : next === 'start' || next === 'wine' || next === 'sage' || next === 'spark' ? 'back' : 'gone';
     for (const card of ['no', 'yes'] as Card[]) {
       slots[card].querySelector<HTMLElement>('[data-tw]')!.inert = slots[card].dataset.pos !== 'front';
     }
@@ -242,7 +242,7 @@ function initDeck(root: HTMLElement) {
 
   /** «Посмотреть другую анкету» (с ответов на красную): вперёд выходит зелёная. */
   async function next() {
-    if (busy || (phase !== 'wine' && phase !== 'sage')) return;
+    if (busy || (phase !== 'wine' && phase !== 'sage' && phase !== 'spark')) return;
     busy = true;
     const focus = hadFocus();
     const el = results[phase];
