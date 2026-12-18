@@ -3,14 +3,14 @@ import cookie from '@/assets/cookie.svg?url';
 import { ROUTES } from '@/data/site';
 ---
 <aside class="cookies" aria-labelledby="cookie-title" data-cookie-banner hidden>
-  <img src={cookie} alt="" width="120" height="120" />
+  <img src={cookie} alt="" width="60" height="60" />
   <div class="copy">
-    <h2 id="cookie-title" class="t-body-l-bold">Немного о куки <span>· Яндекс Метрика</span></h2>
+    <h2 id="cookie-title" class="t-body-l-bold">Немного о куки</h2>
     <p>Этот сайт использует куки, потому что без них интернет работает через жопу. А я не люблю, когда что-то работает через жопу.</p>
   </div>
   <div class="actions t-body-s-regular">
     <a href={ROUTES.cookies}>Политика конфиденциальности</a>
-    <div role="group" aria-label="Аналитические cookies Яндекс Метрики">
+    <div role="group" aria-label="Аналитические cookies">
       <button type="button" class="btn-accent decline" data-choice="0">Отклонить</button>
       <button type="button" class="btn-accent" data-choice="1" aria-label="Ладно, убедила — принять аналитические cookies">Ладно, убедила ↗</button>
     </div>
@@ -24,9 +24,9 @@ import { ROUTES } from '@/data/site';
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 32px;
-    padding: 28px 32px 28px 172px;
-    border-radius: var(--radius-card);
+    gap: 20px;
+    padding: 8px 20px 8px 94px;
+    border-radius: 18px;
     background: var(--bg-surface-glass);
     -webkit-backdrop-filter: blur(22px);
     backdrop-filter: blur(22px);
@@ -34,38 +34,36 @@ import { ROUTES } from '@/data/site';
     animation: arrive 400ms var(--ease-out);
   }
   .cookies[hidden] { display: none; }
-  img { position: absolute; width: 120px; height: auto; top: -34px; left: 28px; }
+  img { position: absolute; width: 60px; height: auto; top: -17px; left: 16px; }
   h2, p { margin: 0; }
-  h2 span { font-size: .82em; font-weight: 400; color: var(--text-secondary); }
-  p { margin-top: 6px; font-size: 18px; line-height: 1.4; }
-  .actions, [role=group] { display: flex; align-items: center; gap: 12px; }
-  .actions { flex-direction: column-reverse; flex: none; }
+  h2 { font-size: 16px; line-height: 20px; }
+  p { font-size: 14px; line-height: 17px; }
+  .actions, [role=group] { display: flex; align-items: center; gap: 8px; }
+  .actions { flex-direction: column-reverse; flex: none; gap: 4px; font-size: 13px; line-height: 16px; }
+  .btn-accent { min-height: 34px; padding: 6px 12px; font-size: 14px; line-height: 18px; }
   a { color: var(--text-secondary); text-decoration: underline; text-underline-offset: 3px; }
   .decline { background: var(--bg-surface); }
   .leaving { animation: arrive 250ms ease-in reverse both; pointer-events: none; }
   .bitten img { mask-image: radial-gradient(circle at 87% 56%, transparent 16%, #000 17%); }
   @keyframes arrive { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+  @media (max-width: 1200px) {
+    h2, p { display: inline; }
+    h2 { margin-right: 4px; font-size: 14px; line-height: inherit; }
+    .copy { line-height: 17px; font-size: 14px; }
+  }
   @media (max-width: 960px) {
     .cookies {
       inset: auto 12px max(12px, env(safe-area-inset-bottom));
-      padding: 22px 20px 20px;
+      padding: 14px 16px 10px;
       flex-direction: column;
       align-items: stretch;
-      gap: 14px;
+      gap: 12px;
     }
-    img { width: 80px; left: auto; right: 14px; top: -40px; }
-    h2 { font-size: 16px; line-height: 24px; padding-right: 68px; }
-    p { margin-top: 14px; font-size: 16px; }
-    [role=group] { width: 100%; gap: 8px; }
-    .btn-accent { flex: 1 1 auto; padding-inline: 8px; }
-  }
-  @media (max-width: 420px) {
-    h2 { padding-right: 44px; }
-    h2 span { white-space: nowrap; }
-  }
-  @media (max-width: 359px) {
-    .cookies { padding-inline: 12px; }
-    .btn-accent { font-size: 14px; padding-inline: 4px; }
+    img { width: 40px; left: auto; right: 12px; top: -26px; }
+    .copy, p { font-size: 13px; line-height: 16px; }
+    .copy::before { content: ''; float: right; width: 40px; height: 14px; }
+    [role=group] { width: 100%; }
+    .btn-accent { flex: 1 1 auto; padding-inline: 4px; }
   }
   @media (max-height: 390px) {
     .cookies { max-height: 90dvh; overflow-y: auto; }
