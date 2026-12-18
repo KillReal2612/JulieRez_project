@@ -57,6 +57,7 @@ export const CTA_SOURCE_LABELS: Record<string, string> = {
   header: 'Шапка сайта',
   mobile_menu: 'Мобильное меню',
   formats: 'Форматы работы',
+  match: 'Мэтч',
   '404': 'Страница 404',
   inline_form: 'Форма на странице',
   modal_direct: 'Форма по прямой ссылке',

@@ -1,4 +1,4 @@
-/* Сгенерировано scripts/build-tokens.mjs из figma-tokens.json (2026-12-09). Цвета (Color / Light) и радиусы (Dimension). Не править руками. */
+/* Сгенерировано scripts/build-tokens.mjs из figma-tokens.json (2026-12-18). Цвета (Color / Light) и радиусы (Dimension). Не править руками. */
 :root {
   /* Color */
   --neutral-white: #ffffff;
@@ -17,6 +17,12 @@
   --sage-600: #727d59;
   --sand-200: #d9cab5;
   --red-600: #cf2e2e;
+  --wine-700: #553631;
+  --orange-300: #f79a4d;
+  --orange-800: #8a461a;
+  --lilac-300: #c4b2f0;
+  --lilac-800: #43356e;
+  --sage-300: #b2d484;
   --alpha-white-72: #ffffffb8;
   --alpha-white-18: #ffffff2e;
   --alpha-white-10: #ffffff1a;
@@ -47,6 +53,13 @@
   --accent-sage-tint-10: var(--alpha-sage-200-10);
   --accent-sand-tint-20: var(--alpha-sand-200-20);
   --status-nope-tint-10: var(--alpha-red-600-10);
+  --match-tone-wine: var(--wine-700); /* Мэтч: тон карточки-ответа «Ой-ой…» */
+  --match-tone-orange: var(--orange-800); /* Мэтч: тон карточки-ответа «Эх, не судьба…» */
+  --match-accent-orange: var(--orange-300);
+  --match-tone-lilac: var(--lilac-800); /* Мэтч: тон карточки-ответа «Вау, вот это мэтч!» */
+  --match-accent-lilac: var(--lilac-300);
+  --match-glow-nope: var(--red-600); /* Мэтч: подсветка штампа «НЕ МЭТЧ» */
+  --match-glow-match: var(--sage-300); /* Мэтч: подсветка штампа «МЭТЧ» */
   --text-primary: var(--neutral-950);
   --text-body: var(--neutral-925);
   --text-strong: var(--neutral-black);

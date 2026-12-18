@@ -1,0 +1,253 @@
+---
+// Карточка-ответ Мэтча — Figma «Match / Карточка-ответ» 2512:12731 (Тон = Винный / Оранжевый / Лиловый), 500×841.
+// Фон — фото анкеты с блюром + тон, мягкий свет; по центру стеклянное сердце, заголовок и фраза.
+// Винный и оранжевый — «Отменить действие»; лиловый — «Оставить заявку» (форма, cta_source = match) и «Переиграть ситуацию».
+// Масштаб как у анкеты: --p = 1 px макета.
+import Img from '@/components/ui/Img.astro';
+import { contactTrigger } from '@/lib/work';
+import { RESULTS, type ResultTone } from './stamps';
+
+interface Props {
+  tone: ResultTone;
+}
+const { tone } = Astro.props;
+const { title, text } = RESULTS[tone];
+const photo = tone === 'wine' ? 'figma/image-77363965af86.jpg' : 'figma/image-db577f89e22c.jpg';
+const id = `match-result-${tone}`;
+---
+
+<div class="mr" data-tone={tone} data-result={tone} role="group" aria-labelledby={`${id}-title`} tabindex="-1" hidden>
+  <div class="mr__in">
+    <div class="mr__photo" aria-hidden="true">
+      <Img src={photo} alt="" decorative sizes="(min-width: 900px) 320px, (min-width: 430px) 331px, 77vw" widths={[320, 640, 1000]} />
+    </div>
+    <span class="mr__tone" aria-hidden="true"></span>
+    <span class="mr__light" aria-hidden="true"></span>
+    <span class="mr__light mr__light--low" aria-hidden="true"></span>
+
+    <div class="mr__body">
+      <svg class="mr__heart" viewBox="0 0 147 130" aria-hidden="true">
+        {
+          tone === 'lilac' ? (
+            <path d="M73.5 15.1C65 6.2 53 0 42 0 18 0 0 18.5 0 45.4c0 28.5 16.8 53 50.2 74.2 10 6.4 18 9.9 23.3 9.9 5.4 0 13.4-3.5 23.4-9.9C130.3 98.4 147 73.9 147 45.4 147 18.5 129 0 105 0 94 0 82 6.2 73.5 15.1Z" />
+          ) : (
+            <>
+              <path d="M69.5 12.1C61 4.2 51.3 0 42 0 18 0 0 18.5 0 45.4c0 28.5 16.8 53 50.2 74.2 5.8 3.7 11 6.6 15.4 8.5l14.1-28.8-20-21.5 17.2-20.9-19.3-17 11.9-27.8Z" />
+              <path d="M78.9 10.1C87.6 3.8 96.1 0 105 0c24 0 42 18.5 42 45.4 0 28.5-16.7 53-50.1 74.2-10 6.4-18 9.9-23.4 9.9l14-31.5-19.7-20.3 17.6-21.4-19.9-17.6 13.4-28.6Z" />
+            </>
+          )
+        }
+      </svg>
+      <h3 class="mr__title" id={`${id}-title`}>{title}</h3>
+      <p class="mr__text">{text}</p>
+    </div>
+
+    <div class="mr__actions">
+      {
+        tone === 'lilac' ? (
+          <>
+            <button type="button" class="mr__cta" {...contactTrigger('match', 'match', 'Оставить заявку')}>
+              Оставить заявку <span aria-hidden="true">↗</span>
+            </button>
+            <button type="button" class="mr__link" data-restart>Переиграть ситуацию</button>
+          </>
+        ) : (
+          <button type="button" class="mr__undo" data-undo>
+            <svg viewBox="0 0 28 28" aria-hidden="true">
+              <path d="M3.9 12.2h12.3c4.8 0 7.7 2.4 7.7 5.8 0 4.1-3.6 6.3-7.2 6.3M10.3 5.4 3 12.1l7.3 6.6" />
+            </svg>
+            Отменить действие
+          </button>
+        )
+      }
+    </div>
+  </div>
+</div>
+
+<style>
+  .mr {
+    container-type: inline-size;
+    position: relative;
+    width: 100%;
+    aspect-ratio: 500 / 841;
+    color: #fff;
+    outline: none;
+  }
+  .mr[hidden] { display: none; }
+  .mr[data-tone='wine'] { --tone: var(--match-tone-wine); --accent: var(--red-600); --a1: 0.16; --a2: 0.12; --t0: 50%; }
+  .mr[data-tone='orange'] { --tone: var(--match-tone-orange); --accent: var(--match-accent-orange); --a1: 0.6; --a2: 0.45; --t0: 42%; }
+  .mr[data-tone='lilac'] { --tone: var(--match-tone-lilac); --accent: var(--match-accent-lilac); --a1: 0.32; --a2: 0.22; --t0: 50%; }
+
+  .mr__in {
+    --p: calc(100cqw / 500);
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: calc(42 * var(--p));
+    background: var(--tone);
+    isolation: isolate;
+    box-shadow: 0 calc(18 * var(--p)) calc(40 * var(--p)) rgb(0 0 0 / 0.14);
+  }
+
+  /* Фото с блюром: в Figma прямоугольник −60/−100, 620×1040, Layer blur 26 */
+  .mr__photo {
+    position: absolute;
+    inset: calc(-100 * var(--p)) calc(-60 * var(--p));
+    filter: blur(calc(13 * var(--p)));
+  }
+  .mr__photo :global(picture),
+  .mr__photo :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .mr__tone {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      color-mix(in srgb, var(--tone) var(--t0), transparent),
+      color-mix(in srgb, var(--tone) 74%, transparent) 55%,
+      color-mix(in srgb, var(--tone) 94%, transparent)
+    );
+  }
+
+  /* Свет: эллипсы 560×480 с blur 160 → радиальные градиенты */
+  .mr__light {
+    position: absolute;
+    left: calc(-280 * var(--p));
+    top: calc(-300 * var(--p));
+    width: calc(720 * var(--p));
+    height: calc(640 * var(--p));
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) calc(var(--a1) * 100%), transparent), transparent);
+    pointer-events: none;
+  }
+  .mr__light--low {
+    left: calc(80 * var(--p));
+    top: calc(540 * var(--p));
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) calc(var(--a2) * 100%), transparent), transparent);
+  }
+
+  .mr__body {
+    position: absolute;
+    left: calc(40 * var(--p));
+    top: calc(235 * var(--p));
+    width: calc(420 * var(--p));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  /* Стеклянное сердце 112×99: белый 72 % + блик */
+  .mr__heart {
+    width: calc(112 * var(--p));
+    height: calc(99 * var(--p));
+    fill: rgb(255 255 255 / 0.72);
+    filter: drop-shadow(0 calc(4 * var(--p)) calc(10 * var(--p)) rgb(0 0 0 / 0.12));
+  }
+
+  .mr__title {
+    margin: calc(38 * var(--p)) 0 0;
+    max-width: calc(400 * var(--p));
+    font-size: calc(44 * var(--p));
+    line-height: calc(52 * var(--p));
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .mr__text {
+    margin: calc(14 * var(--p)) 0 0;
+    max-width: calc(360 * var(--p));
+    font-size: calc(24 * var(--p));
+    line-height: calc(34 * var(--p));
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: rgb(255 255 255 / 0.88);
+    text-wrap: balance;
+  }
+
+  .mr__actions {
+    position: absolute;
+    left: calc(40 * var(--p));
+    bottom: calc(64 * var(--p));
+    width: calc(420 * var(--p));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(18 * var(--p));
+  }
+
+  .mr__actions button {
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .mr__actions button:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: calc(4 * var(--p));
+  }
+
+  /* «Отменить действие»: стеклянная таблетка */
+  .mr__undo {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(12 * var(--p));
+    height: calc(65 * var(--p));
+    padding: 0 calc(30 * var(--p)) 0 calc(26 * var(--p));
+    border: calc(1.5 * var(--p)) solid rgb(255 255 255 / 0.55);
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.16);
+    -webkit-backdrop-filter: blur(calc(8 * var(--p)));
+    backdrop-filter: blur(calc(8 * var(--p)));
+    box-shadow: inset 0 calc(1 * var(--p)) 0 rgb(255 255 255 / 0.35);
+    color: #fff;
+    font-size: calc(22 * var(--p));
+    line-height: calc(28 * var(--p));
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    transition: background-color 0.2s ease-out;
+  }
+  .mr__undo:hover { background: rgb(255 255 255 / 0.24); }
+  .mr__undo svg {
+    width: calc(28 * var(--p));
+    height: calc(28 * var(--p));
+    fill: none;
+    stroke: rgb(255 255 255 / 0.92);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* «Оставить заявку»: шалфей, как основная кнопка сайта */
+  .mr__cta {
+    height: calc(66 * var(--p));
+    padding: 0 calc(36 * var(--p));
+    border: 0;
+    border-radius: 999px;
+    background: var(--accent-sage);
+    color: var(--text-primary);
+    font-size: calc(23 * var(--p));
+    line-height: calc(28 * var(--p));
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    box-shadow: 0 calc(8 * var(--p)) calc(24 * var(--p)) rgb(0 0 0 / 0.18);
+    transition: filter 0.2s ease-out;
+  }
+  .mr__cta:hover { filter: brightness(1.05); }
+
+  .mr__link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: rgb(255 255 255 / 0.82);
+    font-size: calc(20 * var(--p));
+    line-height: calc(26 * var(--p));
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+  .mr__link:hover { color: #fff; }
+</style>

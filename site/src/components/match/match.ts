@@ -1,6 +1,12 @@
-// «Случится ли у нас мэтч?» — карточки-анкеты (TwinbyCard): клик по описанию раскрывает текст целиком.
-// Figma: Описание = Свёрнуто ↔ Раскрыто (2407:5604 / 2407:5754). Низ анкеты закреплён — текст растёт вверх.
-// Анимация: высота кнопки-описания 3 строки ↔ весь текст (CSS transition, --tw-dur), тень снизу — кроссфейд.
+// «Случится ли у нас мэтч?» — свайп как в Twinby (сценарий согласован с Юлей 2026-12-18, Figma 2512:20207).
+// Колода: красная анкета (0 %) сверху, зелёная (96 %) сзади. Свайп, кнопки ✕ / ♥ на анкете или ←/→:
+//   красная ← — улетает без штампа, вперёд выходит зелёная;
+//   красная → — штамп «НЕ МЭТЧ» → карточка-ответ «Ой-ой…» (винная), «Отменить действие» вернёт красную;
+//   зелёная ← — штамп «НЕ МЭТЧ» → «Эх, не судьба…» (оранжевая), «Отменить действие» вернёт зелёную;
+//   зелёная → — штамп «МЭТЧ» → «Вау, вот это мэтч!» (лиловая): «Оставить заявку» (форма) и «Переиграть ситуацию».
+// Описание анкеты по клику раскрывается целиком (Figma 2407:5604 / 2407:5754): низ закреплён, текст растёт вверх.
+
+import type { StampKind, ResultTone } from './stamps';
 
 const reduce = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -67,114 +73,273 @@ export function initMatch() {
   });
 }
 
+type Card = 'no' | 'yes';
+type Dir = 'left' | 'right';
+/** start — красная сверху, зелёная сзади; yes — одна зелёная; wine / orange / lilac — карточка-ответ */
+type Phase = 'start' | 'yes' | ResultTone;
+
+const FRONT: Partial<Record<Phase, Card>> = { start: 'no', yes: 'yes' };
+const STAMP_MS = 650; // штамп держится ~0,6 с, потом анкета улетает
+
 function initDeck(root: HTMLElement) {
   const deck = root.querySelector<HTMLElement>('[data-deck]')!;
-  const slots = [...deck.querySelectorAll<HTMLElement>('[data-slot]')];
-  const selectors = [...root.querySelectorAll<HTMLButtonElement>('[data-select]')];
-  const hint = root.querySelector<HTMLButtonElement>('[data-flip]')!;
-  const direction = hint.querySelector<HTMLElement>('[data-direction]')!;
+  const slots = {
+    no: deck.querySelector<HTMLElement>('[data-slot="no"]')!,
+    yes: deck.querySelector<HTMLElement>('[data-slot="yes"]')!,
+  };
+  const results = Object.fromEntries(
+    [...deck.querySelectorAll<HTMLElement>('[data-result]')].map((el) => [el.dataset.result, el]),
+  ) as Record<ResultTone, HTMLElement>;
+  const stamps = Object.fromEntries(
+    [...deck.querySelectorAll<HTMLElement>('[data-stamp]')].map((el) => [el.dataset.stamp, el]),
+  ) as Record<StampKind, HTMLElement>;
   const status = root.querySelector<HTMLElement>('[data-match-status]')!;
-  let current = 0;
-  let drag: { id: number; x: number; target: HTMLElement; dx: number } | null = null;
+  let phase: Phase = 'start';
+  let busy = false;
+  let drag: { id: number; x: number; y: number; dx: number; moved: boolean; t: number } | null = null;
+  let suppressClick = 0;
   let nudge: Animation | undefined;
-  let suppressClick = false;
-  let glowTimer = 0;
 
-  function select(index: number) {
-    nudge?.cancel();
-    if (index === current) return;
-    const previous = slots[current];
-    const hadFocus = previous.contains(document.activeElement);
-    current = index;
-    root.dataset.current = String(current);
-    slots.forEach((slot, i) => {
-      slot.querySelector<HTMLElement>('[data-tw]')!.inert = i !== current;
-      selectors[i].setAttribute('aria-pressed', String(i === current));
-    });
-    direction.textContent = current ? 'Потяни вправо' : 'Потяни влево';
-    hint.setAttribute('aria-label', current ? 'Показать первую анкету, 0 %' : 'Показать вторую анкету, 96 %');
-    status.textContent = selectors[current].getAttribute('aria-label')!;
-    if (hadFocus) slots[current].querySelector<HTMLButtonElement>('[data-tw-toggle]')?.focus({ preventScroll: true });
+  const front = () => FRONT[phase];
+  const width = () => deck.offsetWidth;
+  const hadFocus = () => root.contains(document.activeElement) && document.activeElement !== document.body;
+  const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+  const settle = (a: Animation) => a.finished.catch(() => undefined);
+
+  function render(next: Phase) {
+    phase = next;
+    root.dataset.state = next;
+    slots.no.dataset.pos = next === 'start' ? 'front' : 'gone';
+    slots.yes.dataset.pos = next === 'yes' ? 'front' : next === 'start' || next === 'wine' ? 'back' : 'gone';
+    for (const card of ['no', 'yes'] as Card[]) {
+      slots[card].querySelector<HTMLElement>('[data-tw]')!.inert = slots[card].dataset.pos !== 'front';
+    }
+    for (const [tone, el] of Object.entries(results)) el.hidden = tone !== next;
   }
 
-  slots[1].querySelector<HTMLElement>('[data-tw]')!.inert = true;
-  selectors.forEach((button, i) => button.addEventListener('click', () => select(i)));
-  hint.addEventListener('click', () => select(1 - current));
+  function focusFront() {
+    const card = front();
+    if (card) slots[card].querySelector<HTMLElement>('[data-choose="left"]')?.focus({ preventScroll: true });
+  }
+
+  function clearInline(slot: HTMLElement) {
+    slot.classList.remove('dragging');
+    slot.style.removeProperty('translate');
+    slot.style.removeProperty('rotate');
+  }
+
+  /** Улёт анкеты в сторону выбора с текущего смещения. */
+  async function flyOut(slot: HTMLElement, dir: Dir, from: number) {
+    const sign = dir === 'right' ? 1 : -1;
+    clearInline(slot);
+    if (reduce()) return;
+    const w = width();
+    const a = slot.animate([
+      { translate: `${from}px 0`, rotate: `${from / 14}deg`, opacity: 1 },
+      { translate: `${sign * w * 1.3}px ${w * 0.08}px`, rotate: `${sign * 22}deg`, opacity: 0 },
+    ], { duration: from ? 340 : 440, easing: 'cubic-bezier(.4, 0, .7, 1)', fill: 'forwards' });
+    await settle(a);
+    slot.dataset.pos = 'gone';
+    a.cancel();
+  }
+
+  /** Возврат анкеты с той стороны, куда она улетела. */
+  function flyIn(slot: HTMLElement, dir: Dir) {
+    if (reduce()) return;
+    const sign = dir === 'right' ? 1 : -1;
+    const w = width();
+    slot.animate([
+      { translate: `${sign * w * 1.1}px ${w * 0.06}px`, rotate: `${sign * 18}deg`, opacity: 0 },
+      { translate: '0 0', rotate: '0deg', opacity: 1 },
+    ], { duration: 460, easing: 'cubic-bezier(.22, .74, .24, 1)' });
+  }
+
+  function showStamp(kind: StampKind) {
+    const el = stamps[kind];
+    el.classList.add('is-on');
+    if (!reduce()) {
+      el.animate([
+        { opacity: 0, scale: 1.35 },
+        { opacity: 1, scale: 0.96, offset: 0.65 },
+        { opacity: 1, scale: 1 },
+      ], { duration: 360, easing: 'cubic-bezier(.3, .7, .4, 1)' });
+    }
+  }
+
+  function hideStamp(kind: StampKind) {
+    const el = stamps[kind];
+    if (reduce()) return el.classList.remove('is-on');
+    el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: 'ease-out' }).onfinish = () => el.classList.remove('is-on');
+  }
+
+  function showResult(tone: ResultTone, focus: boolean) {
+    render(tone);
+    const el = results[tone];
+    if (!reduce()) {
+      el.animate([
+        { opacity: 0, scale: 0.92 },
+        { opacity: 1, scale: 1 },
+      ], { duration: 380, easing: 'cubic-bezier(.22, .74, .24, 1)' });
+    }
+    status.textContent = `${el.querySelector('h3')?.textContent ?? ''} ${el.querySelector('p')?.textContent ?? ''}`;
+    if (focus) el.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+  }
+
+  /** Выбор на верхней анкете. from — смещение пальца, с которого продолжить движение. */
+  async function decide(dir: Dir, from = 0) {
+    const card = front();
+    if (!card || busy) return;
+    busy = true;
+    nudge?.cancel();
+    const focus = hadFocus();
+    const slot = slots[card];
+
+    if (card === 'no' && dir === 'left') {
+      await flyOut(slot, dir, from);
+      render('yes');
+      status.textContent = 'Следующая анкета: Юля, SMM — скорее да, 96 %';
+      if (focus) focusFront();
+      busy = false;
+      return;
+    }
+
+    const kind: StampKind = card === 'yes' && dir === 'right' ? 'match' : 'nope';
+    const tone: ResultTone = card === 'no' ? 'wine' : dir === 'left' ? 'orange' : 'lilac';
+    clearInline(slot);
+    if (from && !reduce()) {
+      slot.animate([
+        { translate: `${from}px 0`, rotate: `${from / 14}deg` },
+        { translate: '0 0', rotate: '0deg' },
+      ], { duration: 240, easing: 'cubic-bezier(.22, .74, .24, 1)' });
+    }
+    showStamp(kind);
+    await wait(STAMP_MS);
+    hideStamp(kind);
+    await flyOut(slot, dir, 0);
+    showResult(tone, focus);
+    busy = false;
+  }
+
+  /** «Отменить действие»: вернуть анкету, с которой ушли на ответ. */
+  async function undo() {
+    if (busy || (phase !== 'wine' && phase !== 'orange')) return;
+    busy = true;
+    const focus = hadFocus();
+    const back = phase === 'wine' ? 'start' : 'yes';
+    const dir: Dir = phase === 'wine' ? 'right' : 'left';
+    const el = results[phase];
+    if (!reduce()) await settle(el.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.94 }], { duration: 200, easing: 'ease-in' }));
+    render(back);
+    flyIn(slots[FRONT[back]!], dir);
+    status.textContent = 'Анкета вернулась';
+    if (focus) focusFront();
+    busy = false;
+  }
+
+  /** «Переиграть ситуацию»: колода с начала. */
+  async function restart() {
+    if (busy) return;
+    busy = true;
+    const focus = hadFocus();
+    const el = results[phase as ResultTone];
+    if (el && !reduce()) await settle(el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-in' }));
+    render('start');
+    if (!reduce()) {
+      slots.no.animate([
+        { opacity: 0, translate: '0 24px', scale: 0.94 },
+        { opacity: 1, translate: '0 0', scale: 1 },
+      ], { duration: 420, easing: 'cubic-bezier(.22, .74, .24, 1)' });
+    }
+    status.textContent = 'Колода сначала: Юля, SMM — скорее нет, 0 %';
+    if (focus) focusFront();
+    busy = false;
+  }
+
+  // ── Кнопки ✕ / ♥, ответы, клавиатура ──
+  root.addEventListener('click', (event) => {
+    const target = event.target as Element;
+    const choose = target.closest<HTMLElement>('[data-choose]');
+    if (choose) return void decide(choose.dataset.choose as Dir);
+    if (target.closest('[data-undo]')) return void undo();
+    if (target.closest('[data-restart]')) return void restart();
+  });
   root.addEventListener('keydown', (event) => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    if ((event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') || !front()) return;
+    if ((event.target as Element).closest('input, textarea, select')) return;
     event.preventDefault();
-    select(event.key === 'ArrowRight' ? 1 : 0);
-    if (selectors.includes(event.target as HTMLButtonElement)) selectors[current].focus({ preventScroll: true });
+    decide(event.key === 'ArrowRight' ? 'right' : 'left');
   });
 
-  // Сохраняем адресата тапа и отслеживаем быстрые свайпы за границей колоды.
+  // ── Перетаскивание верхней анкеты ──
+  const threshold = () => width() * 0.3;
+
   deck.addEventListener('pointerdown', (event) => {
-    if (!event.isPrimary || event.button !== 0) return;
+    const card = front();
+    if (!event.isPrimary || event.button !== 0 || busy || !card) return;
+    if (!slots[card].contains(event.target as Node)) return;
     nudge?.cancel();
-    suppressClick = false;
-    const target = (event.target as Element).closest('button, [data-slot]') ?? deck;
-    target.setPointerCapture(event.pointerId);
-    drag = { id: event.pointerId, x: event.clientX, dx: 0, target: slots[current] };
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, dx: 0, moved: false, t: performance.now() };
   });
   deck.addEventListener('pointermove', (event) => {
-    if (!drag || drag.id !== event.pointerId) return;
+    const card = front();
+    if (!drag || drag.id !== event.pointerId || !card) return;
     const dx = event.clientX - drag.x;
-    if (!suppressClick && Math.abs(dx) < 6) return;
-    suppressClick = true;
-    const limit = drag.target.offsetWidth * .65;
-    drag.dx = Math.max(-limit, Math.min(limit, dx)) * ((current ? dx > 0 : dx < 0) ? 1 : .22);
-    drag.target.classList.add('dragging');
-    drag.target.style.translate = drag.dx + 'px';
-    drag.target.style.rotate = drag.dx / 20 + 'deg';
-    // подсветка сердца: полная яркость на пороге смены карточки (15 % ширины)
-    drag.target.style.setProperty('--tw-glow', String(Math.min(1, Math.abs(drag.dx) / (drag.target.offsetWidth * .15))));
+    const dy = event.clientY - drag.y;
+    const slot = slots[card];
+    if (!drag.moved) {
+      if (Math.abs(dx) < 8) return;
+      if (Math.abs(dy) > Math.abs(dx)) { drag = null; return; } // вертикальный жест — прокрутка страницы
+      drag.moved = true;
+      try { slot.setPointerCapture(event.pointerId); } catch { /* указатель уже отпущен */ }
+      slot.classList.add('dragging');
+    }
+    drag.dx = dx;
+    slot.style.translate = `${dx}px ${Math.max(-16, Math.min(16, dy * 0.12))}px`;
+    slot.style.rotate = `${Math.max(-14, Math.min(14, dx / 14))}deg`;
   });
 
   function finish(event: PointerEvent) {
     if (!drag || drag.id !== event.pointerId) return;
-    const { target, dx } = drag;
+    const { dx, moved, t } = drag;
     drag = null;
-    const change = event.type === 'pointerup' && (current ? dx : -dx) > target.offsetWidth * .15;
-    target.classList.remove('dragging');
-    target.style.removeProperty('translate');
-    target.style.removeProperty('rotate');
-    // свайп засчитан — сердце коротко вспыхивает и гаснет; отменён — просто гаснет
-    window.clearTimeout(glowTimer);
-    if (change) {
-      target.style.setProperty('--tw-glow', '1');
-      glowTimer = window.setTimeout(() => target.style.removeProperty('--tw-glow'), 280);
-    } else {
-      target.style.removeProperty('--tw-glow');
+    const card = front();
+    if (!moved || !card) return;
+    suppressClick = performance.now() + 400; // клик после перетаскивания не раскрывает описание
+    const slot = slots[card];
+    const fast = Math.abs(dx) / Math.max(1, performance.now() - t) > 0.6 && Math.abs(dx) > 40;
+    if (event.type === 'pointerup' && (Math.abs(dx) > threshold() || fast)) {
+      decide(dx > 0 ? 'right' : 'left', dx);
+      return;
     }
-    if (change) select(1 - current);
-    if (dx && !reduce()) {
-      target.animate([
-        { translate: dx + 'px', rotate: dx / 20 + 'deg' },
-        { translate: '0px', rotate: '0deg' },
-      ], { duration: change ? 450 : 240, easing: 'ease-out' });
+    // не дотянули — пружиной на место
+    clearInline(slot);
+    if (!reduce()) {
+      slot.animate([
+        { translate: `${dx}px 0`, rotate: `${dx / 14}deg` },
+        { translate: `${-dx * 0.06}px 0`, rotate: `${-dx / 300}deg`, offset: 0.7 },
+        { translate: '0 0', rotate: '0deg' },
+      ], { duration: 420, easing: 'ease-out' });
     }
   }
   deck.addEventListener('pointerup', finish);
   deck.addEventListener('pointercancel', finish);
   deck.addEventListener('lostpointercapture', finish);
   deck.addEventListener('click', (event) => {
-    if (suppressClick && event.detail) {
-      event.stopPropagation();
-      suppressClick = false;
-    } else if (slots[1 - current].contains(event.target as Node)) {
-      select(1 - current);
-    }
+    if (performance.now() < suppressClick) event.stopPropagation();
   }, true);
 
+  // Подсказка: верхняя анкета один раз чуть качнётся, когда блок появится на экране (desktop).
   const observer = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return;
     observer.disconnect();
-    if (reduce() || innerWidth < 900 || drag || current) return;
-    nudge = slots[0].animate([
+    if (reduce() || innerWidth < 900 || drag || busy || phase !== 'start') return;
+    nudge = slots.no.animate([
       { translate: '0px', rotate: '0deg' },
       { translate: '-34px', rotate: '-2deg' },
       { translate: '0px', rotate: '0deg' },
     ], { delay: 350, duration: 720, easing: 'ease-in-out' });
   }, { threshold: .55 });
   observer.observe(deck);
+
+  render('start');
 }

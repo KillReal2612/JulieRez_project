@@ -108,7 +108,7 @@ document.addEventListener('click', e => {
   const contact_location = block.section_id;
   const slot = link.closest('.sec')?.id ||
     (contact_location === 'socials' && channel === 'instagram'
-      ? link.pathname === '/acecase_ru/' ? 'primary' : 'secondary' : '');
+      ? link.pathname === '/acecase_russia/' ? 'primary' : 'secondary' : '');
   track(goals.contact, {
     ...block, channel, contact_channel: channel, contact_location,
     contact_id: [page().page_id, contact_location, channel, slot].filter(Boolean).join('_'),
