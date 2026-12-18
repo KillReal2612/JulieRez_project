@@ -16,6 +16,9 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
     <a class="hd__logo" href={ROUTES.home} aria-label="Юлия Резниченко — на главную">
       <Img src="local:avatar.jpg" alt="" decorative sizes="53px" widths={[106, 159]} priority class="hd__avatar" />
     </a>
+    <button type="button" class="winter-toggle winter-toggle--hd" aria-label="Зимнее оформление" aria-pressed="false" hidden data-winter-toggle>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M3.8 16.75l16.4-9.5" /><path d="M9.2 3.9 12 6.3l2.8-2.4M9.2 20.1 12 17.7l2.8 2.4M3.6 10.6l3.6-.9-1.2-3.5M20.4 13.4l-3.6.9 1.2 3.5M3.6 13.4l3.6.9-1.2 3.5M20.4 10.6l-3.6-.9 1.2-3.5" /></g><path class="winter-toggle__off" d="M4 20 20 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+    </button>
     <nav class="nav" aria-label="Основное меню" data-nav>
       <ul class="nav__list" role="list">
         {
@@ -72,6 +75,9 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
       <a class="mh__logo" href={ROUTES.home} aria-label="Юлия Резниченко — на главную">
         <Img src="local:avatar.jpg" alt="" decorative sizes="44px" widths={[88, 132]} priority class="mh__avatar" />
       </a>
+      <button type="button" class="winter-toggle winter-toggle--mh" aria-label="Зимнее оформление" aria-pressed="false" hidden data-winter-toggle>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M3.8 16.75l16.4-9.5" /><path d="M9.2 3.9 12 6.3l2.8-2.4M9.2 20.1 12 17.7l2.8 2.4M3.6 10.6l3.6-.9-1.2-3.5M20.4 13.4l-3.6.9 1.2 3.5M3.6 13.4l3.6.9-1.2 3.5M20.4 10.6l-3.6-.9 1.2-3.5" /></g><path class="winter-toggle__off" d="M4 20 20 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+      </button>
       <button class="burger" type="button" aria-expanded="false" aria-controls="mobile-menu" aria-label="Открыть меню" data-burger>
         <span class="burger__line"></span>
         <span class="burger__line"></span>
@@ -405,6 +411,51 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
     background: rgb(0 0 0 / .08);
   }
 
+  /* Winter Edition: кнопка со снежинкой. Абсолютно поверх пустого места бара — пункты меню и бургер не сдвигаются.
+     Видна только в сезон (hidden снимает site/src/scripts/winter.ts), перечёркнута, когда посетитель снег выключил. */
+  .winter-toggle {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    color: var(--text-primary);
+    transition: background-color .2s, color .2s;
+  }
+  .winter-toggle[hidden] {
+    display: none;
+  }
+  /* сезон известен ещё до скриптов (ранний атрибут в BaseLayout) — кнопка не появляется с опозданием */
+  :global(html[data-winter-season]) .winter-toggle[hidden] {
+    display: grid;
+  }
+  .winter-toggle:hover {
+    background: rgb(255 255 255 / .55);
+  }
+  .winter-toggle:focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
+  :global(html:not([data-winter])) .winter-toggle {
+    color: var(--text-secondary);
+  }
+  .winter-toggle__off {
+    opacity: 0;
+    transition: opacity .2s;
+  }
+  :global(html:not([data-winter])) .winter-toggle__off {
+    opacity: 1;
+  }
+  .winter-toggle--hd {
+    top: 9px;
+    left: 76px;
+  }
+  .winter-toggle--mh {
+    top: 0;
+    right: 52px;
+  }
+
   /* ---------- Mobile ---------- */
   .mh {
     display: none;
@@ -423,6 +474,7 @@ const activeIndex = NAV.findIndex((n) => n.key === active);
   }
 
   .mh__bar {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;

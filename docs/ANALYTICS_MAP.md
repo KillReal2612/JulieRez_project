@@ -171,7 +171,7 @@ F — cta_click и пять событий формы, V — обе цели в�
 | page_id | Текущая страница | Раздел 2 | services | Все |
 | page_path | Нормализованный путь | Раздел 2 | /services | Все |
 | page_type | Тип страницы | page, system, case, portfolio, article | page | Все |
-| entry_source | Первая категория привлечения | avito, vk, telegram, instagram, yandex, google, direct_yandex, other_tagged, referral, direct | avito | Все |
+| entry_source | Первая категория привлечения | avito, vk, telegram, instagram, hh, dzen, yandex, google, direct_yandex, other_tagged, referral, direct | avito | Все |
 | section_id | Блок действия или инициатор | Раздел 4, header, mobile_menu, footer, резерв content или modal_direct | formats | Все |
 | section_position | Порядок блока | С 1 по разделу 4, если применимо | 3 | Все с блоком |
 | form_id | Экземпляр | contact_modal, contact_inline | contact_modal | F |

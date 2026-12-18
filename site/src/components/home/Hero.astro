@@ -3,6 +3,7 @@
 // desktop ≥ 1360: сетка 537 / 649 / 154 (1340), медиа-блок 649×604 с пропорциональной раскладкой;
 // tablet 768–1359: 2 колонки (текст / фото 45 %); mobile: колонка, раскладка Hero / Mobile.
 import Img from '@/components/ui/Img.astro';
+import WinterTree from '@/components/winter/WinterTree.astro';
 ---
 
 <section data-section-id="hero" class="hero" aria-labelledby="hero-title">
@@ -21,6 +22,7 @@ import Img from '@/components/ui/Img.astro';
       </div>
 
       <div class="hero__media">
+        <WinterTree />
         <div class="hero__photo">
           <Img
             src="figma/image-e1ed4f2ee070.jpg"

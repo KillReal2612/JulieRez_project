@@ -10,6 +10,7 @@ import BackToTop from '@/components/ui/BackToTop.astro';
 import ContactForm from '@/components/sections/ContactForm.astro';
 import { SITE_NAME } from '@/data/site';
 import '@/styles/global.css';
+import '@/styles/winter.css';
 
 import { stableId } from '@/lib/work';
 interface Props {
@@ -101,6 +102,15 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
       )
     }
     <Font cssVariable="--font-inter" preload={[{ style: 'normal' }]} />
+    <!-- Winter Edition до первой отрисовки: сезон — по последнему ответу /api/site/winter, выбор посетителя — jr.winter -->
+    <script is:inline>
+      try {
+        if (JSON.parse(localStorage.getItem('jr.winter.season') || 'null')?.active === true) {
+          document.documentElement.setAttribute('data-winter-season', '');
+          if (localStorage.getItem('jr.winter') !== 'off') document.documentElement.setAttribute('data-winter', '');
+        }
+      } catch {}
+    </script>
     <slot name="head" />
   </head>
   <body data-page-id={stableId(Astro.props.pageId)} data-page-type={Astro.props.pageType ?? 'page'}
@@ -116,6 +126,7 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
     <CookieBanner />
     <script>
       import '@/scripts/analytics/site';
+      import '@/scripts/winter';
     </script>
     <BackToTop />
     <Modal id="contact-dialog" labelledby="dialog-form-title" class="contact-dialog">

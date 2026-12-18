@@ -71,13 +71,13 @@ function touch() {
   touched = at;
   try { sessionStorage.setItem(visitKey, JSON.stringify({ at, visit })); } catch { /* только в памяти */ }
 }
-// В hit нет query и внешнего referrer. Для отчёта разрешены только известные
+// В hit нет query (кроме UTM-меток входа) и внешнего referrer. Для отчёта разрешены только известные
 // категории, произвольные метки и домены остаются вне счётчика.
 function entrySource() {
   const tag = visit?.utm?.utm_source;
   if (typeof tag === 'string' && tag) {
     const source = tag.trim().toLowerCase();
-    return ['avito', 'vk', 'telegram', 'instagram', 'yandex', 'google', 'direct_yandex'].includes(source)
+    return ['avito', 'vk', 'telegram', 'instagram', 'hh', 'dzen', 'yandex', 'google', 'direct_yandex'].includes(source)
       ? source : 'other_tagged';
   }
   return visit?.referrer ? 'referral' : 'direct';
@@ -143,17 +143,30 @@ function initCounter() {
   call('init', {
     defer: true, ssr: true, accurateTrackBounce: true, webvisor: true, clickmap: false,
     trackLinks: false, ecommerce: false, sendTitle: false, trackHash: false,
-    url: counter.origin + page().page_path, referrer: '',
+    url: counter.origin + page().page_path + landingTags, referrer: '',
   });
 }
+
+// Пять UTM-меток адреса входа — единственная часть query, которая уходит в счётчик (отчёт «Метки UTM»).
+// Только в первом hit страницы: по нему Метрика определяет источник визита.
+const landingTags = (() => {
+  const tags = new URLSearchParams();
+  for (const key of keys) {
+    const value = query.get(key)?.trim();
+    if (value) tags.set(key, value.slice(0, 256));
+  }
+  const text = tags.toString();
+  return text ? '?' + text : '';
+})();
 
 export function syncPage() {
   const params = page();
   if (!active || lastPath === params.page_path) return;
   const referer = lastPath ? counter.origin + lastPath : '';
+  const tags = lastPath ? '' : landingTags;
   lastPath = params.page_path;
   seen.clear();
-  call('hit', counter.origin + lastPath, { referer, title: params.page_id, params });
+  call('hit', counter.origin + lastPath + tags, { referer, title: params.page_id, params });
   journey.page(params.page_path, pageTitle(params.page_type), params.page_type);
 }
 
