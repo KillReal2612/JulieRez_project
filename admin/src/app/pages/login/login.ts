@@ -12,7 +12,7 @@ import { ApiError } from '../../core/models';
   template: `
     <main class="login">
       <form class="card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-        <strong class="brand">Julierez <span>　/　Админка</span></strong>
+        <strong class="brand">julierez <span>　/　админка</span></strong>
         <h1>Вход</h1>
         @if (expired()) { <p class="hint">Сессия закончилась. Войдите снова.</p> }
         <label>

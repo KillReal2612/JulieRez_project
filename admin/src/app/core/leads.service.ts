@@ -49,6 +49,11 @@ export class LeadsService {
     return this.http.patch<Lead>(`/api/admin/leads/${id}`, fields);
   }
 
+  /** Безвозвратно: заявка, согласие и заметки; в журнал — номер, даты и причина. */
+  remove(id: number, reason: string): Observable<void> {
+    return this.http.delete<void>(`/api/admin/leads/${id}`, { body: { reason } });
+  }
+
   addNote(id: number, body: string): Observable<LeadNote> {
     return this.http.post<LeadNote>(`/api/admin/leads/${id}/notes`, { body });
   }

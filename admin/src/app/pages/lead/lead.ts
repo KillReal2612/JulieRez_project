@@ -4,7 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
-  CHANNEL_LABELS, CTA_SOURCE_LABELS, FORM_LABELS, MANUAL, SERVICE_LABELS, STATUS_LABELS, STATUSES, WORK_LABELS,
+  CHANNEL_LABELS, CTA_SOURCE_LABELS, DELETE_REASONS, FORM_LABELS, MANUAL, SERVICE_LABELS, STATUS_LABELS, STATUSES, WORK_LABELS,
   cases, contactHref, duration, formLabel, pageLabel, slidesOf, sourceLabel, statusClass, works,
 } from '../../core/labels';
 import { LeadsService } from '../../core/leads.service';
@@ -29,6 +29,8 @@ const FROM: Record<string, string> = {
   vk: 'ВКонтакте', telegram: 'Telegram', yandex: 'Яндекса', google: 'Google', avito: 'Авито', instagram: 'Instagram',
 };
 const PAID = /^(cpc|ppc|cpm|cpa|cpv|paid|ads?|target|promo|smm_ads)/i;
+
+interface OriginRow { label: string; value: string | null; href?: string }
 
 @Component({
   selector: 'app-lead',
@@ -57,6 +59,12 @@ export class LeadPage {
   protected readonly addingNote = signal(false);
   protected readonly copied = signal(false);
   protected readonly actionError = signal<string | null>(null);
+  /** Удаление: открыт ли блок подтверждения, причина, идёт ли запрос. */
+  protected readonly confirmDelete = signal(false);
+  protected readonly deleting = signal(false);
+  protected readonly deleteError = signal<string | null>(null);
+  protected readonly deleteReason = new FormControl('', { nonNullable: true, validators: [Validators.required] });
+  protected readonly deleteReasons = Object.entries(DELETE_REASONS);
   /** Правка данных заявки: блок «Заявка» превращается в форму. */
   protected readonly editing = signal(false);
   protected readonly manual = computed(() => this.lead.hasValue() && this.lead.value().form['form_type'] === MANUAL);
@@ -68,19 +76,23 @@ export class LeadPage {
   });
 
   /** «Откуда пришла заявка» — основные строки. */
-  protected readonly origin = computed(() => {
+  protected readonly origin = computed((): OriginRow[] => {
     if (!this.lead.hasValue()) return [];
     const l = this.lead.value();
     const f = l.form, a = l.attribution;
     const cta = (f['cta_text'] as string | null) ?? (f['cta_source'] ? CTA_SOURCE_LABELS[f['cta_source'] as string] : null);
+    // «Откуда узнали» — со слов клиента; «Источник» — по меткам и переходу (или выбран вручную).
+    const heard: OriginRow = { label: 'Откуда узнали', value: l.heard_from };
     if (this.manual()) {
       return [
         { label: 'Источник', value: sourceLabel(l.source_group) },
+        heard,
         { label: 'Добавлена', value: 'Вручную, в админке' },
-      ];
+      ].filter((r) => r.value);
     }
     return [
       { label: 'Источник', value: sourceLabel(l.source_group) },
+      heard,
       { label: 'Форма', value: f['form_type'] ? FORM_LABELS[f['form_type'] as string] ?? f['form_type'] : null },
       { label: 'Страница входа', value: a['landing_page'] ? pageLabel(a['landing_page']) : null },
       { label: 'Страница заявки', value: l.page ? pageLabel(l.page) : null },
@@ -178,6 +190,20 @@ export class LeadPage {
       const el = document.getElementById('contact');
       if (el) window.getSelection()?.selectAllChildren(el);
     }
+  }
+
+  remove(): void {
+    if (!this.lead.hasValue() || this.deleting() || this.deleteReason.invalid) return;
+    this.deleting.set(true);
+    this.deleteError.set(null);
+    this.leads.remove(this.lead.value().id, this.deleteReason.value).subscribe({
+      next: () => this.back(),
+      error: (e: HttpErrorResponse) => {
+        this.deleting.set(false);
+        if (e.status === 404) this.back();
+        else this.deleteError.set('Заявка не удалилась. Попробуйте ещё раз.');
+      },
+    });
   }
 
   back(): void {

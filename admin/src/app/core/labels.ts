@@ -37,6 +37,13 @@ export const sourceLabel = (group: string | null) => SOURCE_LABELS[group ?? 'non
 export const FORM_LABELS: Record<string, string> = { modal: 'Модальная', inline: 'Встроенная', manual: 'Вручную' };
 /** form_type заявки, заведённой в админке (api LeadAdminQuery::FORM_MANUAL). */
 export const MANUAL = 'manual';
+
+/** Причины удаления заявки — как api Labels::DELETE_REASONS (журнал lead_deletion). */
+export const DELETE_REASONS: Record<string, string> = {
+  withdrawn: 'Отзыв согласия или просьба клиента',
+  expired: 'Истёк срок хранения',
+  spam: 'Спам или тестовая заявка',
+};
 /** «Модальная форма», «Заведена вручную» — подпись под услугой. */
 export function formLabel(type: string | null | undefined): string {
   if (!type) return 'Форма не указана';

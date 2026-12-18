@@ -115,7 +115,12 @@ details dl { margin-top: 14px; font-size: 14px; }
 .form .error { font-size: 13px; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.actions button:not(.ink) { background: #f5f5f7; }
+.actions button:not(.ink):not(.danger) { background: #f5f5f7; }
+
+// Удаление заявки: красный только у необратимого действия
+.danger { background: #b3261e; color: white; }
+.danger-link { background: none; padding: 0; margin-top: 12px; color: #b3261e; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.danger-link:hover { box-shadow: none; color: #8c1d18; }
 
 @media (max-width: 980px) {
   main.page { padding: 20px; }

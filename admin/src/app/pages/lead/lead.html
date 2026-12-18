@@ -128,6 +128,28 @@
           <p class="muted">Записи о согласии нет.</p>
         }
       </section>
+
+      <section class="pad">
+        <h2>Удаление заявки</h2>
+        <p class="muted">Безвозвратно: заявка, согласие и заметки. Из резервных копий она уйдёт за 14 дней. В журнале удалений останутся только номер, даты и причина.</p>
+        @if (!confirmDelete()) {
+          <button type="button" class="danger-link" (click)="confirmDelete.set(true)">Удалить заявку…</button>
+        } @else {
+          <form class="form" (submit)="$event.preventDefault(); remove()">
+            <label>Причина
+              <select [formControl]="deleteReason" required>
+                <option value="" disabled>Выберите причину</option>
+                @for (r of deleteReasons; track r[0]) { <option [value]="r[0]">{{ r[1] }}</option> }
+              </select>
+            </label>
+            @if (deleteError()) { <p class="error" role="alert">{{ deleteError() }}</p> }
+            <div class="actions">
+              <button type="submit" class="danger" [disabled]="deleting() || deleteReason.invalid">{{ deleting() ? 'Удаляем…' : 'Удалить безвозвратно' }}</button>
+              <button type="button" (click)="confirmDelete.set(false); deleteReason.reset('')">Отмена</button>
+            </div>
+          </form>
+        }
+      </section>
     </aside>
   </div>
 }

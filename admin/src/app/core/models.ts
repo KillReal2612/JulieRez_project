@@ -60,6 +60,8 @@ export interface Lead {
   name: string;
   contact: string;
   message: string | null;
+  /** Ответ на необязательный вопрос формы «Откуда вы обо мне узнали?», свободный текст. */
+  heard_from: string | null;
   page: string;
   source_group: string | null;
   form: Record<string, string | number | null>;
@@ -81,6 +83,7 @@ export interface LeadFields {
   name?: string;
   contact?: string;
   message?: string | null;
+  heard_from?: string | null;
   service_id?: string | null;
   source_group?: string | null;
   status?: LeadStatus;

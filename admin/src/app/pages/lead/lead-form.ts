@@ -10,11 +10,13 @@ import { mskInput } from '../../core/msk';
 const NAME_MAX = 80;
 const CONTACT_MAX = 200;
 const MESSAGE_MAX = 3000;
+const HEARD_FROM_MAX = 200;
 
 const ERRORS: Record<string, Record<string, string>> = {
   name: { required: 'Укажите имя', too_long: `Не длиннее ${NAME_MAX} символов` },
   contact: { required: 'Укажите контакт', too_short: 'Не короче 3 символов', too_long: `Не длиннее ${CONTACT_MAX} символов` },
   message: { too_long: `Не длиннее ${MESSAGE_MAX} символов` },
+  heard_from: { too_long: `Не длиннее ${HEARD_FROM_MAX} символов` },
   created_at: { invalid: 'Дата не раньше 2020 года и не позже текущей минуты', readonly: 'Дату заявки с сайта менять нельзя' },
 };
 
@@ -72,6 +74,10 @@ const ERRORS: Record<string, Record<string, string>> = {
         <textarea formControlName="message" rows="5" placeholder="Что нужно клиенту"></textarea>
         @if (error('message'); as e) { <span class="error">{{ e }}</span> }
       </label>
+      <label>Откуда узнали
+        <input formControlName="heard_from" autocomplete="off" placeholder="Со слов клиента, необязательно" [attr.aria-invalid]="!!error('heard_from')" />
+        @if (error('heard_from'); as e) { <span class="error">{{ e }}</span> }
+      </label>
       @if (failed()) { <p class="error" role="alert">{{ failed() }}</p> }
       <div class="actions">
         <button type="submit" class="ink" [disabled]="saving()">{{ saving() ? 'Сохраняем…' : lead() ? 'Сохранить' : 'Создать заявку' }}</button>
@@ -104,6 +110,7 @@ export class LeadForm implements OnInit {
     status: new FormControl<LeadStatus>('new', { nonNullable: true }),
     created_at: new FormControl(mskInput(), { nonNullable: true }),
     message: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(MESSAGE_MAX)] }),
+    heard_from: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(HEARD_FROM_MAX)] }),
   });
 
   protected readonly saving = signal(false);
@@ -128,6 +135,7 @@ export class LeadForm implements OnInit {
       source_group: l.source_group ?? '',
       created_at: mskInput(l.created_at),
       message: l.message ?? '',
+      heard_from: l.heard_from ?? '',
     });
   }
 
@@ -159,6 +167,7 @@ export class LeadForm implements OnInit {
       service_id: v.service_id || null,
       source_group: v.source_group || null,
       message: v.message.trim() || null,
+      heard_from: v.heard_from.trim() || null,
     };
     const l = this.lead();
     if (!l) fields.status = v.status;
