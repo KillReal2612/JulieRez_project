@@ -1,12 +1,21 @@
 ---
-// Desktop 2467:8873 / 2467:9063, мобильная карусель C 2427:6450 / 2427:6605.
+// «Случится ли у нас мэтч?» — интерактивная колода (ТЗ Юли «Доработки сайт (мэтч снег и ютм)», 2026-12-18).
+// Карточки-анкеты (TwinbyCard) не меняются: фото и тексты 1 в 1. Каждую можно свайпнуть в обе стороны;
+// при перетаскивании карточка наклоняется и появляется отметка «Мэтч» / «Не мэтч», короткий свайп — возврат.
+// Кнопки с сердцами под колодой делают тот же свайп. После выбора — сердце и фраза, после двух — итог
+// и «Обсудить задачу» (существующая форма), можно пройти заново.
+// Варианты подачи на согласование: A «Кнопки», B «Сердца», C «Шкала» (data-variant; ?match=a|b|c).
 import TwinbyCard from '@/components/match/TwinbyCard.astro';
-import Arrow from '@/assets/match-direction.svg';
 import Incoming from '@/assets/bubble-in.svg';
 import Outgoing from '@/assets/bubble-out.svg';
+import { contactTrigger } from '@/lib/work';
+
+const heartFilled = 'M12 21s-7.5-4.6-9.6-9.3C.9 8.2 2.9 4 6.9 4c2.1 0 3.6 1.1 5.1 3 1.5-1.9 3-3 5.1-3 4 0 6 4.2 4.5 7.7C19.5 16.4 12 21 12 21Z';
+const brokenL = 'M11.2 6.4C9.8 4.9 8.5 4 6.9 4 2.9 4 .9 8.2 2.4 11.7 4.2 15.8 10 19.8 11.6 20.8l1.3-4.6-2.4-2.6 2-2.6-2.2-2.1Z';
+const brokenR = 'M12.9 6.2C14.3 4.8 15.6 4 17.1 4c4 0 6 4.2 4.5 7.7-1.8 4.1-7.4 8-9.1 9l1.5-4.3-2.3-2.6 2.1-2.6-2.4-2.2Z';
 ---
 
-<section data-section-id="match" class="match" id="match" aria-labelledby="match-title" data-match data-current="0">
+<section data-section-id="match" class="match" id="match" aria-labelledby="match-title" data-match data-variant="a" data-step="0" data-phase="card">
   <div class="match__frame">
     <div class="match__intro">
       <h2 class="match__title t-heading-h1" id="match-title">Случится ли <br />у нас мэтч?</h2>
@@ -16,26 +25,88 @@ import Outgoing from '@/assets/bubble-out.svg';
       </div>
     </div>
 
-    <div class="match__progress" role="group" aria-label="Выбрать анкету">
-      <button type="button" aria-label="Скорее нет, 0 %" aria-pressed="true" data-select="0"></button>
-      <button type="button" aria-label="Скорее да, 96 %" aria-pressed="false" data-select="1"></button>
-    </div>
-    <div class="match__deck" data-deck>
-      <div class="match__slot match__no" data-slot>
-        <TwinbyCard variant="no" id="match-no" />
+    <div class="match__stage">
+      <div class="match__deck" data-deck>
+        {(['no', 'yes'] as const).map((key, i) => (
+          <div class="match__slot" data-slot data-card={key} data-index={i}>
+            <TwinbyCard variant={key} id={`match-${key}`} />
+            <span class="match__stamp match__stamp--left" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d={brokenL} /><path d={brokenR} /></svg>Не мэтч
+            </span>
+            <span class="match__stamp match__stamp--right" aria-hidden="true">
+              Мэтч<svg viewBox="0 0 24 24"><path d={heartFilled} /></svg>
+            </span>
+          </div>
+        ))}
+
+        <div class="match__result" data-result data-tone="sage" data-heart="filled" hidden tabindex="-1" aria-labelledby="match-result-title">
+          <div class="match__result-in">
+          <p class="match__result-label" data-result-label></p>
+          <span class="match__result-heart" aria-hidden="true">
+            <svg class="is-filled" viewBox="0 0 24 24"><path d={heartFilled} /></svg>
+            <svg class="is-outline" viewBox="0 0 24 24"><path d={heartFilled} /></svg>
+            <svg class="is-broken" viewBox="0 0 24 24"><path class="half-l" d={brokenL} /><path class="half-r" d={brokenR} /></svg>
+          </span>
+          <p class="match__result-title" id="match-result-title" data-result-title></p>
+          <p class="match__result-text" data-result-text></p>
+          <p class="match__result-summary" data-result-summary hidden></p>
+          <div class="match__result-actions">
+            <button type="button" class="match__btn" data-next>Следующая карточка <span aria-hidden="true">→</span></button>
+            <button type="button" class="match__btn" data-change hidden>Изменить выбор</button>
+            <button type="button" class="match__btn" data-discuss hidden {...contactTrigger('match', 'match')}>Обсудить задачу</button>
+          </div>
+          <button type="button" class="match__restart" data-restart hidden>Пройти ещё раз <span aria-hidden="true">↺</span></button>
+          </div>
+        </div>
       </div>
-      <div class="match__slot match__yes" data-slot>
-        <TwinbyCard variant="yes" id="match-yes" />
+
+      <div class="match__controls" role="group" aria-label="Ваш выбор">
+        <!-- A «Кнопки»: две таблетки со стрелками и сердцами, как в прототипе Юли -->
+        <div class="match__ctl match__ctl--a">
+          <button type="button" class="match__choose match__choose--left" data-choose="left">
+            <span class="match__arrow" aria-hidden="true">←</span>
+            <svg class="match__ico" viewBox="0 0 24 24" aria-hidden="true"><path d={brokenL} /><path d={brokenR} /></svg>
+            Не мэтч
+          </button>
+          <button type="button" class="match__choose match__choose--right" data-choose="right">
+            Мэтч
+            <svg class="match__ico" viewBox="0 0 24 24" aria-hidden="true"><path d={heartFilled} /></svg>
+            <span class="match__arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+        <!-- B «Сердца»: подписи со стрелками по краям, круглые сердца в центре (как в dating-приложениях) -->
+        <div class="match__ctl match__ctl--b">
+          <span class="match__edge match__edge--left" aria-hidden="true">← Не мэтч</span>
+          <button type="button" class="match__round match__round--left" data-choose="left" aria-label="Не мэтч">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={brokenL} /><path d={brokenR} /></svg>
+          </button>
+          <button type="button" class="match__round match__round--right" data-choose="right" aria-label="Мэтч">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={heartFilled} /></svg>
+          </button>
+          <span class="match__edge match__edge--right" aria-hidden="true">Мэтч →</span>
+        </div>
+        <!-- C «Шкала»: дорожка между сердцами, ползунок повторяет перетаскивание карточки -->
+        <div class="match__ctl match__ctl--c">
+          <button type="button" class="match__end match__end--left" data-choose="left">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={brokenL} /><path d={brokenR} /></svg>Не мэтч
+          </button>
+          <span class="match__track" aria-hidden="true"><i class="match__knob"></i></span>
+          <button type="button" class="match__end match__end--right" data-choose="right">
+            Мэтч<svg viewBox="0 0 24 24" aria-hidden="true"><path d={heartFilled} /></svg>
+          </button>
+        </div>
+        <p class="match__caption"><span data-hint>Потяни карточку</span><span data-hint aria-hidden="true"> · </span><span data-counter>1 из 2</span></p>
       </div>
     </div>
-    <button class="match__hint" type="button" data-flip aria-label="Показать вторую анкету, 96 %">
-      <span class="match__swipe">← свайп →</span>
-      <span class="match__drag">
-        <Arrow aria-hidden="true" />
-        <span data-direction>Потяни влево</span>
-      </span>
-    </button>
     <span class="visually-hidden" data-match-status aria-live="polite"></span>
+  </div>
+
+  <!-- Только для согласования: переключатель вариантов (в dev или по ?match=a|b|c). Удалить после выбора. -->
+  <div class="match__variants" data-variant-switch hidden role="group" aria-label="Вариант Мэтча">
+    <span>Вариант:</span>
+    <button type="button" data-set-variant="a">A · Кнопки</button>
+    <button type="button" data-set-variant="b">B · Сердца</button>
+    <button type="button" data-set-variant="c">C · Шкала</button>
   </div>
 </section>
 
@@ -46,59 +117,251 @@ import Outgoing from '@/assets/bubble-out.svg';
 
 <style>
   .match {
+    position: relative;
     overflow: clip;
     padding: 24px 0 42px;
     color: var(--text-primary);
+    /* −1…1: куда и насколько тянут карточку (JS); подсвечивает отметку и «свою» кнопку */
+    --drag: 0;
   }
   .match__frame { max-width: 430px; margin-inline: auto; }
   .match__title { padding-inline: var(--gutter); }
-  .match__messages, .match__drag, .match__title br { display: none; }
-  .match__progress {
-    display: flex;
-    gap: 6px;
-    justify-content: center;
-    margin: 10px 0 -12px;
-  }
-  .match__progress button { padding: 20px 0; }
-  .match__progress button::before {
-    content: '';
-    display: block;
-    width: 60px;
-    height: 4px;
-    border-radius: var(--radius-pill);
-    background: var(--accent-sage);
-  }
-  .match__progress [aria-pressed="true"]::before { background: var(--accent-sage-strong); }
+  .match__messages, .match__title br { display: none; }
+
+  /* ── Колода: активная карточка по центру, следующая выглядывает справа ── */
   .match__deck {
     position: relative;
-    aspect-ratio: 390 / 570;
+    aspect-ratio: 390 / 548;
+    margin-top: 16px;
     container-type: inline-size;
     isolation: isolate;
     touch-action: pan-y pinch-zoom;
     user-select: none;
     -webkit-user-select: none;
-    cursor: grab;
   }
   .match__slot {
+    --x: 11.54cqw; --y: 1cqw; --angle: 0deg;
     position: absolute;
-    transform-origin: top left;
+    top: 0;
+    left: 0;
     width: 76.923%;
+    transform-origin: 50% 100%;
     transform: translate(var(--x), var(--y)) rotate(var(--angle));
-    transition: transform 450ms cubic-bezier(.22,.74,.24,1);
+    transition: transform 450ms cubic-bezier(.22,.74,.24,1), opacity 300ms;
+    cursor: grab;
   }
+  .match__slot.dragging { cursor: grabbing; transition: none; }
   .match__slot :global(img) { pointer-events: none; }
-  .match__slot:has([inert]) { cursor: pointer; }
-  .match__no { --x: 5.13cqw; --y: 5.13cqw; --angle: -3deg; }
-  .match__yes { --x: 74.87cqw; --y: 14.87cqw; --angle: 6deg; }
-  [data-current="1"] .match__no { --x: -54.36cqw; --y: 6.67cqw; --angle: -6deg; }
-  [data-current="1"] .match__yes { --x: 16.92cqw; --y: 9.23cqw; --angle: 3deg; }
-  [data-current="0"] .match__no, [data-current="1"] .match__yes { z-index: 1; }
-  .match__slot.dragging { cursor: grabbing; }
-  .match__hint { display: block; min-height: 48px; margin: 0 auto; padding-inline: 20px; }
-  .match__swipe { color: rgb(17 17 17 / .42); font-size: 14px; font-weight: 500; }
+  .match__slot.is-top { z-index: 2; }
+  /* следующая карточка — позади, правее и с наклоном */
+  .match__slot.is-next { --x: 18.5cqw; --y: 3cqw; --angle: 5deg; z-index: 1; cursor: default; }
+  .match__slot.is-next :global(.tw) { filter: saturate(.85) brightness(.96); }
+  .match__slot.is-gone { opacity: 0; visibility: hidden; }
+
+  /* Отметки при перетаскивании: «Не мэтч» — справа сверху (тянут влево), «Мэтч» — слева сверху */
+  .match__stamp {
+    position: absolute;
+    top: 9%;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: .35em;
+    padding: .25em .6em;
+    border: 3px solid currentColor;
+    border-radius: 14px;
+    background: rgb(255 255 255 / .92);
+    font-size: clamp(17px, 7.2cqw, 28px);
+    font-weight: 700;
+    letter-spacing: -.01em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .match__stamp svg { width: 1.05em; height: 1.05em; fill: currentColor; }
+  .match__stamp--left { right: 7%; color: #9b2f3a; transform: rotate(12deg); }
+  .match__stamp--right { left: 7%; color: #4d6130; transform: rotate(-12deg); }
+  .match__slot.is-top .match__stamp--left { opacity: clamp(0, calc(var(--drag) * -1.4), 1); }
+  .match__slot.is-top .match__stamp--right { opacity: clamp(0, calc(var(--drag) * 1.4), 1); }
+
+  /* ── Реакция на выбор: на месте карточки, тех же размеров ── */
+  .match__result {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 4;
+    width: 76.923%;
+    aspect-ratio: 500 / 841;
+    translate: 11.54cqw 1cqw;
+    container-type: inline-size;
+    border-radius: 8.4% / 4.99%; /* как у анкеты: 42 px на 500 × 841 */
+    box-shadow: var(--glass-shadow-card);
+    text-align: center;
+  }
+  /* внутри — свой контейнер: размеры текста в долях ширины карточки (1cqw = 1 % карточки) */
+  .match__result-in {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3.5cqw;
+    height: 100%;
+    padding: 10cqw 8cqw;
+  }
+  .match__result[hidden] { display: none; }
+  .match__result:focus { outline: none; }
+  .match__result[data-tone='sage'] { background: #dde6c9; color: #26331a; }
+  .match__result[data-tone='wine'] { background: #4a2125; color: #fff; }
+  .match__result[data-tone='sand'] { background: #efe0d6; color: #4a3329; }
+  .match__result-label { font-size: 4cqw; letter-spacing: .12em; text-transform: uppercase; opacity: .72; }
+  .match__result-title { font-size: 10.5cqw; font-weight: 700; line-height: 1.05; letter-spacing: -.04em; }
+  .match__result-text { font-size: 5.4cqw; line-height: 1.35; max-width: 22ch; }
+  .match__result-summary { font-size: 4.2cqw; font-weight: 600; padding: .45em .9em; border-radius: 99px; background: rgb(255 255 255 / .55); }
+  .match__result[data-tone='wine'] .match__result-summary { background: rgb(255 255 255 / .14); }
+  .match__result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 2.5cqw; margin-top: 3cqw; }
+  .match__btn {
+    min-height: 48px;
+    padding: .85em 1.3em;
+    border-radius: 16px;
+    background: #fff;
+    color: var(--text-primary);
+    box-shadow: 0 4px 14px rgb(0 0 0 / .08);
+    font-size: clamp(15px, 4.8cqw, 19px);
+    font-weight: 600;
+    transition: transform .2s, box-shadow .2s;
+  }
+  .match__btn:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgb(0 0 0 / .12); }
+  .match__restart { min-height: 44px; font-size: clamp(14px, 4.2cqw, 16px); font-weight: 500; opacity: .75; text-decoration: underline; text-underline-offset: 3px; }
+  .match__restart:hover { opacity: 1; }
+  .match__btn:focus-visible, .match__restart:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+  .match__result-heart { display: grid; width: 22cqw; height: 22cqw; }
+  .match__result-heart svg { grid-area: 1 / 1; width: 100%; height: 100%; display: none; overflow: visible; }
+  .match__result[data-heart='filled'] .is-filled,
+  .match__result[data-heart='outline'] .is-outline,
+  .match__result[data-heart='broken'] .is-broken { display: block; }
+  .is-filled path { fill: currentColor; }
+  .is-outline path { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
+  .is-broken path { fill: #d84a57; transform-box: fill-box; transform-origin: 50% 100%; }
+
+  /* ── Управление под колодой ── */
+  .match__controls { display: grid; justify-items: center; gap: 10px; margin-top: 14px; padding-inline: var(--gutter); }
+  .match__ctl { display: none; }
+  .match[data-variant='a'] .match__ctl--a,
+  .match[data-variant='b'] .match__ctl--b,
+  .match[data-variant='c'] .match__ctl--c { display: flex; }
+  .match[data-phase='result'] .match__ctl { visibility: hidden; }
+  .match__caption { font-size: 14px; font-weight: 500; color: var(--text-secondary); }
+  .match[data-phase='result'] [data-hint] { display: none; }
+  .match [data-choose] svg { fill: currentColor; }
+  .match [data-choose]:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 3px; }
+  .match__ico { width: 20px; height: 20px; }
+  /* «своя» сторона подсвечивается во время перетаскивания */
+  .match [data-choose='left'] { --lit: clamp(0, calc(var(--drag) * -1), 1); }
+  .match [data-choose='right'] { --lit: clamp(0, var(--drag), 1); }
+
+  /* A «Кнопки» */
+  .match__ctl--a { gap: 12px; width: 100%; max-width: 360px; }
+  .match__choose {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 52px;
+    border-radius: 16px;
+    font-size: 16px;
+    font-weight: 600;
+    transition: transform .2s, box-shadow .2s;
+    transform: scale(calc(1 + var(--lit) * .06));
+  }
+  .match__choose--left { background: #fff; color: #8e2f39; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .1), 0 0 0 calc(var(--lit) * 3px) rgb(155 47 58 / .35); }
+  .match__choose--right { background: var(--accent-sage); color: #2b3a1c; box-shadow: 0 0 0 calc(var(--lit) * 3px) rgb(77 97 48 / .4); }
+  .match__arrow { font-size: 18px; opacity: .7; }
+
+  /* B «Сердца» */
+  .match__ctl--b { align-items: center; gap: 14px; }
+  .match__edge { min-width: 80px; font-size: 15px; font-weight: 500; color: var(--text-secondary); }
+  .match__edge--left { text-align: right; }
+  .match__round {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    box-shadow: 0 6px 18px rgb(0 0 0 / .1);
+    transition: transform .2s, background-color .2s;
+    transform: scale(calc(1 + var(--lit) * .18));
+  }
+  .match__round svg { width: 30px; height: 30px; }
+  .match__round--left { color: #c2414e; background: color-mix(in srgb, #fff, #f6d9dc calc(var(--lit) * 100%)); }
+  .match__round--right { color: #5b7337; background: color-mix(in srgb, #fff, #ced9b5 calc(var(--lit) * 100%)); }
+
+  /* C «Шкала» */
+  .match__ctl--c { align-items: center; gap: 12px; width: 100%; max-width: 420px; }
+  .match__end { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 15px; font-weight: 600; white-space: nowrap; }
+  .match__end svg { width: 22px; height: 22px; transition: transform .2s; transform: scale(calc(1 + var(--lit) * .35)); }
+  .match__end--left { color: #9b2f3a; }
+  .match__end--right { color: #4d6130; }
+  .match__track { position: relative; flex: 1; height: 6px; border-radius: 99px; background: linear-gradient(90deg, #f0cfd3, #e6e6e8 50%, var(--accent-sage)); }
+  .match__knob {
+    position: absolute;
+    top: 50%;
+    left: calc(50% + var(--drag) * 50%);
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 8px rgb(0 0 0 / .2), inset 0 0 0 1px rgb(0 0 0 / .06);
+    translate: -50% -50%;
+    transition: left .35s cubic-bezier(.22,.74,.24,1);
+  }
+  .match.is-dragging .match__knob { transition: none; }
+
+  /* ── Появление реакции: A — переворот карточки, B — выезд снизу, C — всплытие ── */
+  .match__result.is-in { animation: match-flip .55s cubic-bezier(.22,.74,.24,1) both; }
+  .match[data-variant='b'] .match__result.is-in { animation-name: match-rise; }
+  .match[data-variant='c'] .match__result.is-in { animation-name: match-pop; }
+  .match__result.is-in .match__result-heart { animation: match-heart .9s .2s cubic-bezier(.3,1.6,.5,1) both; }
+  .match__result.is-in[data-heart='broken'] .half-l { animation: match-split-l .6s .5s ease-out both; }
+  .match__result.is-in[data-heart='broken'] .half-r { animation: match-split-r .6s .5s ease-out both; }
+  .match__result.is-in .match__result-title,
+  .match__result.is-in .match__result-text,
+  .match__result.is-in .match__result-summary,
+  .match__result.is-in .match__result-actions,
+  .match__result.is-in .match__restart { animation: match-fade .45s .45s ease-out both; }
+  @keyframes match-flip { from { transform: perspective(900px) rotateY(-80deg); opacity: 0; } }
+  @keyframes match-rise { from { transform: translateY(14%) scale(.96); opacity: 0; } }
+  @keyframes match-pop { from { transform: scale(.85); opacity: 0; } }
+  @keyframes match-heart { 0% { transform: scale(0); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+  @keyframes match-split-l { to { transform: translate(-7%, 2%) rotate(-9deg); } }
+  @keyframes match-split-r { to { transform: translate(7%, 2%) rotate(9deg); } }
+  @keyframes match-fade { from { opacity: 0; transform: translateY(8px); } }
+
+  /* Переключатель вариантов (только согласование) */
+  .match__variants {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    z-index: 120;
+    translate: -50% 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 14px;
+    background: rgb(25 26 24 / .92);
+    color: #fff;
+    font-size: 13px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / .25);
+    white-space: nowrap;
+  }
+  .match__variants[hidden] { display: none; }
+  .match__variants span { padding: 0 6px; opacity: .7; }
+  .match__variants button { padding: 7px 10px; border-radius: 10px; color: inherit; }
+  .match__variants [aria-pressed='true'] { background: #fff; color: #191a18; font-weight: 600; }
 
   @media (min-width: 431px) and (max-width: 899px) {
-    .match__deck { overflow: clip; }
     .match__title { text-align: center; padding-inline: 8px; }
   }
   @media (min-width: 900px) {
@@ -137,27 +400,21 @@ import Outgoing from '@/assets/bubble-out.svg';
     .match__messages time { display: block; text-align: right; margin-top: 4px; font-size: 13px; line-height: 17px; color: var(--text-secondary); }
     .match__messages :global(svg) { position: absolute; bottom: 0; left: -5px; }
     .match__messages p + p :global(svg) { left: auto; right: -5px; }
-    .match__progress, .match__swipe { display: none; }
-    .match__hint { padding: 0; }
-    .match__drag { display: grid; justify-items: center; gap: 5px; font-size: clamp(15px, 1.25vw, 18px); color: var(--text-secondary); }
-    [data-current="1"] .match__drag :global(svg) { transform: scaleX(-1); }
     .match__deck {
-      width: min(100%, max(520px, calc((100svh - 162px) * 1.147)));
-      aspect-ratio: 664 / 579;
-      justify-self: center;
+      width: min(100%, max(460px, calc((100svh - 240px) * 1.18)));
+      aspect-ratio: 664 / 560;
+      margin: 0 auto;
     }
-    .match__slot { width: 48.193%; }
-    .match__no { --x: 23.34cqw; --y: 5.87cqw; --angle: -2deg; }
-    .match__yes { --x: 48.34cqw; --y: 0px; --angle: 7deg; }
-    [data-current="1"] .match__no { --x: 15.96cqw; --y: 6.02cqw; --angle: -7deg; }
-    [data-current="1"] .match__yes { --x: 42.17cqw; --y: 3.92cqw; --angle: 2deg; }
+    .match__slot, .match__result { width: 48.193%; }
+    .match__slot { --x: 25.9cqw; --y: .5cqw; }
+    .match__slot.is-next { --x: 31.5cqw; --y: 2cqw; --angle: 5deg; }
+    .match__result { translate: 25.9cqw .5cqw; }
   }
   @media (min-width: 900px) and (max-width: 1100px) {
     .match__frame { grid-template-columns: 40fr 60fr; }
-    .match__hint { grid-column: 2; margin-top: 10px; }
-    .match__drag { display: flex; align-items: center; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .match__slot { transition: none; }
+    .match__slot, .match__knob, .match__choose, .match__round, .match__end svg { transition: none; }
+    .match__result.is-in, .match__result.is-in * { animation: none !important; }
   }
 </style>
