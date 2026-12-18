@@ -18,7 +18,7 @@ export const STAMPS: Record<StampKind, { w: number; h: number; d: string }> = {
 };
 
 /** Тексты карточек-ответов — согласованы с Юлей, в Figma «Match / Карточка-ответ» 2512:12731. */
-export type ResultTone = 'wine' | 'orange' | 'lilac' | 'sage' | 'fire';
+export type ResultTone = 'wine' | 'orange' | 'lilac' | 'sage' | 'spark' | 'fire';
 
 export const RESULTS: Record<ResultTone, { title: string; text: string }> = {
   wine: { title: 'Ой-ой…', text: 'Как говорится, дело не в\u00a0тебе, а\u00a0во\u00a0мне :)' },
@@ -26,6 +26,8 @@ export const RESULTS: Record<ResultTone, { title: string; text: string }> = {
   lilac: { title: 'Вау, вот это мэтч!', text: 'Давайте скорее обсудим ваш проект' },
   // ♥ на красной анкете: человек согласен, что всё написанное в ней — дичь (Юля, 2026-12-19)
   // 🔥 на любой анкете — суперлайк, как в Twinby (Юля, 2026-12-19: «по инерции хотелось нажать огонёк»)
-  fire: { title: 'Горячо!', text: 'Суперлайк принят. Похоже, у\u00a0вас горящий проект :)' },
+  // 🔥 суперлайк (выбрано Юлей 2026-12-19, Figma «Мэтч · 🔥 огонёк = суперлайк»): на красной анкете — spark, на зелёной — fire
+  spark: { title: 'Есть искра!', text: 'Надеюсь, у\u00a0вас идея огонь, а\u00a0не\u00a0дедлайны горят :)' },
+  fire: { title: 'Вот это огонь!', text: 'Давайте не\u00a0дадим идее остыть :)' },
   sage: { title: 'Совпали по\u00a0редфлагам', text: 'А\u00a0это, говорят, крепче, чем по\u00a0интересам :)' },
 };
