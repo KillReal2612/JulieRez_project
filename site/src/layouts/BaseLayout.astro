@@ -63,6 +63,7 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
     {description && <meta name="description" content={description} />}
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <meta name="theme-color" content="#F5F5F7" />
+    <meta name="yandex-verification" content="f00eeb69017b9082" />
     <link rel="icon" href="/favicon.ico?v=2" sizes="16x16 32x32 48x48" />
     <link rel="icon" href="/icon.svg?v=2" type="image/svg+xml" />
     <link rel="icon" href="/favicon-120.png?v=2" type="image/png" sizes="120x120" />
