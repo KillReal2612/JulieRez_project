@@ -148,7 +148,7 @@
 | API | **PHP 8.3 + Symfony** (Doctrine ORM, Validator, Messenger/Notifier, RateLimiter) | приём заявок с формы, API для админки, отправка уведомлений |
 | База данных | **PostgreSQL 16** на том же VPS (пакет Ubuntu, без Docker) | заявки, журнал согласий; позже — контент (ролики, посты, кейсы) |
 | Админка | **Angular 22** (SPA, сборка локально), поддомен `admin.julierez.ru`. Вёрстка по макету Юлии 2026-12-18 без UI-кита (Angular Material, решённый 2026-12-09, убран — не совпадал с макетом) | вход автора, работа с заявками; позже — редактирование контента |
-| Сервер | **Selectel VPS** (Ubuntu 24.04, 2 vCPU / 2 ГБ, решение 2026-12-17 — без Docker): `nginx` + `php8.3-fpm` (Symfony) + `postgresql`, всё из apt | nginx отдаёт сайт и админку, проксирует `/api` в php-fpm |
+| Сервер | **Selectel, облачный сервер** (Ubuntu 26.04, пул ru-3b, 2 vCPU / 2 ГБ, решение 2026-12-17 — без Docker): `nginx` + `php8.5-fpm` (Symfony) + `postgresql`, всё из apt | nginx отдаёт сайт и админку, проксирует `/api` в php-fpm |
 
 Адреса: сайт — `https://julierez.ru`, API — `https://julierez.ru/api/…` (тот же домен, без CORS), админка — `https://admin.julierez.ru` (закрыта от индексации: `noindex`, `robots.txt` Disallow, доступ только после входа).
 

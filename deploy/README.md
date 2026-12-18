@@ -16,12 +16,12 @@ deploy/release.sh --push  ───────────►  ветка relea
 | `server/backup.sh` | сервер, cron | ежедневный `pg_dump`, хранение 14 дней, копия в Object Storage |
 | `nginx/julierez.ru.conf` | `/etc/nginx/sites-available/` | сайт (редиректы SEO_SPEC §1.4, кэш, `/api/` → php-fpm) и `admin.julierez.ru` (SPA + `/api/admin/`) |
 | `nginx/julierez-headers.conf`, `nginx/julierez-admin-headers.conf`, `nginx/julierez-ssl.conf` | `/etc/nginx/snippets/` | заголовки сайта; заголовки админки (CSP, noindex, DENY); сертификат |
-| `php-fpm/julierez.conf` | `/etc/php/8.3/fpm/pool.d/` | пул `ondemand`, до 4 процессов |
-| `postgresql/julierez.conf` | `/etc/postgresql/16/main/conf.d/` | память под 2 ГБ RAM, UTC |
+| `php-fpm/julierez.conf` | `/etc/php/8.5/fpm/pool.d/` | пул `ondemand`, до 4 процессов |
+| `postgresql/julierez.conf` | `/etc/postgresql/18/main/conf.d/` | память под 2 ГБ RAM, UTC |
 
 ## Сервер
 
-VDS на Ubuntu 24.04 LTS, 2 vCPU / 2 ГБ RAM / 40 ГБ NVMe (у Selectel — около 400 ₽/мес, цену проверить при покупке). Стек занимает около 500 МБ RAM. Docker не используется.
+Облачный сервер Selectel (Shared Line) на Ubuntu 26.04 LTS: 2 vCPU 20 %, 2 ГБ RAM, 20 ГБ «Базовый SSD», прямой публичный IP без роутера — около 1 500 ₽/мес (декабрь 2026). Из apt: PHP 8.5, PostgreSQL 18, nginx 1.28. Стек занимает около 500 МБ RAM. Docker не используется.
 
 Раскладка:
 
@@ -39,15 +39,28 @@ VDS на Ubuntu 24.04 LTS, 2 vCPU / 2 ГБ RAM / 40 ГБ NVMe (у Selectel — �
 
 ```bash
 apt update && apt full-upgrade -y
-apt install -y nginx postgresql php8.3-fpm php8.3-cli php8.3-pgsql php8.3-intl php8.3-mbstring php8.3-xml \
+apt install -y nginx postgresql php8.5-fpm php8.5-cli php8.5-pgsql php8.5-intl php8.5-mbstring php8.5-xml \
                certbot git rsync ufw unattended-upgrades rclone
 # swap 1 ГБ — страховка от OOM
 fallocate -l 1G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
 echo '/swapfile none swap sw 0 0' >> /etc/fstab
 ufw allow OpenSSH && ufw allow 'Nginx Full' && ufw --force enable
+# до настройки сайта стандартную страницу nginx не показываем
+rm -f /etc/nginx/sites-enabled/default && systemctl stop nginx
 ```
 
 SSH: вход только по ключу (`PasswordAuthentication no` в `/etc/ssh/sshd_config.d/`).
+
+Журналы — не дольше 14 дней (в них IP посетителей): текущий файл + 13 суточных архивов, журнал systemd — 14 дней.
+
+```bash
+sed -i 's/^\(\s*\)rotate 14$/\1rotate 13/' /etc/logrotate.d/nginx
+sed -i 's/^\(\s*\)rotate 12$/\1rotate 13/; s/^\(\s*\)weekly$/\1daily/' /etc/logrotate.d/php8.5-fpm
+sed -i 's/^\(\s*\)rotate 4$/\1rotate 13/; s/^\(\s*\)weekly$/\1daily/' /etc/logrotate.d/rsyslog
+install -d /etc/systemd/journald.conf.d
+printf '[Journal]\nMaxRetentionSec=14day\nSystemMaxUse=200M\n' > /etc/systemd/journald.conf.d/julierez.conf
+systemctl restart systemd-journald
+```
 
 **2. Пользователь и каталоги**
 
@@ -81,7 +94,7 @@ sudo -u julierez git clone --single-branch -b release git@github.com:KillReal261
 **4. PostgreSQL**
 
 ```bash
-cp /srv/julierez/app/deploy/postgresql/julierez.conf /etc/postgresql/16/main/conf.d/
+cp /srv/julierez/app/deploy/postgresql/julierez.conf /etc/postgresql/18/main/conf.d/
 systemctl restart postgresql
 sudo -u postgres createuser julierez --pwprompt     # пароль → DATABASE_URL ниже
 sudo -u postgres createdb -O julierez julierez
@@ -95,7 +108,7 @@ sudo -u postgres createdb -O julierez julierez
 sudo -u julierez tee /srv/julierez/shared/api.env.local >/dev/null <<'EOF'
 APP_ENV=prod
 APP_SECRET=<openssl rand -hex 32>
-DATABASE_URL="postgresql://julierez:<пароль>@127.0.0.1:5432/julierez?serverVersion=16&charset=utf8"
+DATABASE_URL="postgresql://julierez:<пароль>@127.0.0.1:5432/julierez?serverVersion=18&charset=utf8"
 SITE_ORIGIN=https://julierez.ru
 ALLOWED_ORIGINS=https://julierez.ru
 ADMIN_ORIGINS=https://admin.julierez.ru
@@ -109,9 +122,9 @@ chmod 600 /srv/julierez/shared/api.env.local
 **6. php-fpm**
 
 ```bash
-cp /srv/julierez/app/deploy/php-fpm/julierez.conf /etc/php/8.3/fpm/pool.d/
-mv /etc/php/8.3/fpm/pool.d/www.conf /etc/php/8.3/fpm/pool.d/www.conf.disabled
-php-fpm8.3 -t && systemctl restart php8.3-fpm
+cp /srv/julierez/app/deploy/php-fpm/julierez.conf /etc/php/8.5/fpm/pool.d/
+mv /etc/php/8.5/fpm/pool.d/www.conf /etc/php/8.5/fpm/pool.d/www.conf.disabled
+php-fpm8.5 -t && systemctl restart php8.5-fpm
 ```
 
 **7. Первая выкладка и пользователь админки**
@@ -180,8 +193,8 @@ ssh julierez@<сервер> /srv/julierez/app/deploy/server/deploy.sh
 ```bash
 cp /srv/julierez/app/deploy/nginx/julierez.ru.conf /etc/nginx/sites-available/   # и snippets/*
 nginx -t && systemctl reload nginx
-cp /srv/julierez/app/deploy/php-fpm/julierez.conf /etc/php/8.3/fpm/pool.d/ && php-fpm8.3 -t && systemctl reload php8.3-fpm
-cp /srv/julierez/app/deploy/postgresql/julierez.conf /etc/postgresql/16/main/conf.d/ && systemctl restart postgresql
+cp /srv/julierez/app/deploy/php-fpm/julierez.conf /etc/php/8.5/fpm/pool.d/ && php-fpm8.5 -t && systemctl reload php8.5-fpm
+cp /srv/julierez/app/deploy/postgresql/julierez.conf /etc/postgresql/18/main/conf.d/ && systemctl restart postgresql
 ```
 
 ## Проверка после запуска (SEO_SPEC §7.2)
