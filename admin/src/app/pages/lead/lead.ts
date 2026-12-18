@@ -118,7 +118,7 @@ export class LeadPage {
     const first = [s.cases ? cases(s.cases) : '', s.works ? works(s.works) : ''].filter(Boolean);
     const second = [
       s.slides_total ? slidesOf(s.slides_seen, s.slides_total) : '',
-      s.videos ? `${s.videos_full} из ${s.videos} видео до конца` : '',
+      s.videos ? `${s.videos_full} из ${s.videos} видео досмотрено` : '',
     ].filter(Boolean);
     return { duration: duration(s.duration), first, second };
   });
@@ -232,7 +232,8 @@ export class LeadPage {
         const percent = step.percent ?? 0;
         return {
           at: step.at, title: 'Видео' + (step.title ? ' · ' + step.title : ''),
-          text: percent >= 90 ? 'до конца' : `просмотрено ${percent}%`, percent,
+          // досмотрено — с 75 %, как цель video_engaged в Метрике
+          text: percent >= 100 ? 'до конца' : percent >= 75 ? `досмотрено, ${percent}%` : `просмотрено ${percent}%`, percent,
         };
       }
       case 'cta':
