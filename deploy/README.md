@@ -221,6 +221,7 @@ cp /srv/julierez/app/deploy/postgresql/julierez.conf /etc/postgresql/18/main/con
 
 ```bash
 curl -sI http://julierez.ru/services        # 301 → https://julierez.ru/services
+curl -sI https://julierez.ru/r/<slug>        # 302 → /страница?utm_… (короткая ссылка из админки), неизвестная — 404
 curl -sI https://www.julierez.ru/           # 301 → https://julierez.ru/
 curl -sI https://julierez.ru/services/      # 301 → /services
 curl -sI https://julierez.ru/services.html  # 301 → /services
