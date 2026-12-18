@@ -37,7 +37,7 @@ function frame(fn: () => void): () => void {
 // ─────────────────────────── Снежные шапки ───────────────────────────
 // Один слой поверх страницы (absolute): шапки не обрезаются у карточек с overflow: hidden и не меняют их вёрстку.
 // Позиции — по getBoundingClientRect, пересчёт при изменении размеров.
-// Сугробы копятся, пока идёт снег: в начале визита — тонкий слой, за ~1,5 минуты вырастают до полной высоты
+// Сугробы копятся, пока идёт снег: в начале визита — тонкий слой, за ~25 секунд вырастают до полной высоты
 // (прогресс — sessionStorage, переход между страницами не сбрасывает). Шапку можно стряхнуть: клик / тап по снегу
 // или быстрый взмах мышью сквозь него, на Android — встряхнуть телефон. Стряхнутая шапка копится заново.
 
@@ -58,9 +58,9 @@ const CAP_TARGETS: CapTarget[] = [
 ];
 
 const DRIFT_KEY = 'jr.ny.drift';
-const DRIFT_MIN = 0.16; // с чего начинается сугроб
-const DRIFT_FULL_S = 90; // за сколько секунд снегопада вырастает полностью
-const DRIFT_TICK_MS = 1500;
+const DRIFT_MIN = 0.2; // с чего начинается сугроб
+const DRIFT_FULL_S = 25; // за сколько секунд снегопада вырастает полностью (правка Юли: 90 с — слишком долго)
+const DRIFT_TICK_MS = 1000;
 const SHAKEN = 0.04;
 
 type Cap = { el: Element; svg: SVGSVGElement; snow: SVGGElement | null; key: string; seed: number; t: number; drips: number; k: number; w: number; busy: boolean };
@@ -283,7 +283,7 @@ function removeCaps() {
 // и уходит за нижнюю. Витки — только в промежутках между логотипом и пунктами меню, текст не перекрывают.
 // Ореолы мерцают двумя слоями в противофазе (только opacity — анимация на композиторе).
 
-type Garland = { host: HTMLElement; wrap: HTMLElement; hat: HTMLElement; ro: ResizeObserver };
+type Garland = { host: HTMLElement; wrap: HTMLElement; ro: ResizeObserver };
 const garlands: Garland[] = [];
 
 function freeIntervals(from: number, to: number, blocks: [number, number][]): [number, number][] {
@@ -376,32 +376,6 @@ function drawGarland(g: Garland) {
   wrap.replaceChildren(halosA, halosB, wires);
   wrap.style.top = `${-top}px`;
 
-  // новогодняя шапка — наискось на левом верхнем углу аватарки
-  const avatar = host.querySelector(mobile ? '.mh__logo' : '.hd__logo')?.getBoundingClientRect();
-  if (avatar?.width) {
-    const size = avatar.width * 1.12;
-    g.hat.style.width = `${size.toFixed(1)}px`;
-    g.hat.style.left = `${(avatar.left - box.left - avatar.width * 0.32).toFixed(1)}px`;
-    g.hat.style.top = `${(avatar.top - box.top - avatar.width * 0.5).toFixed(1)}px`;
-  }
-}
-
-/** Чёрный бархатный колпак с белой опушкой и помпоном */
-function hatSvg(n: number): string {
-  const id = (name: string) => `ny-hat-${name}-${n}`;
-  return (
-    `<svg viewBox="0 0 64 56" aria-hidden="true" focusable="false"><defs>` +
-    `<linearGradient id="${id('velvet')}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b4b4d"/><stop offset=".45" stop-color="#1b1b1c"/><stop offset="1" stop-color="#050505"/></linearGradient>` +
-    `<linearGradient id="${id('fur')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#f7f9fb"/><stop offset="1" stop-color="#d9e1ea"/></linearGradient>` +
-    `<radialGradient id="${id('pom')}" cx=".38" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#f4f7fa"/><stop offset="1" stop-color="#cfd8e2"/></radialGradient>` +
-    `</defs>` +
-    `<path d="M10 41C12 28 18 14 30 9C40 5 52 8 58 18C60 22 60 26 58 29C55 22 49 18 44 19C48 26 50 33 52 41Z" fill="url(#${id('velvet')})"/>` +
-    `<path d="M14 36C16 25 21 15 30 11" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.6" stroke-linecap="round"/>` +
-    `<path d="M6 38C20 34 42 34 56 38C58.5 41 58.5 46 56 49C42 45 20 45 6 49C3.5 46 3.5 41 6 38Z" fill="url(#${id('fur')})"/>` +
-    `<path d="M8 39.5c3-1 5 .6 8-.4s5 .5 8-.3 5 .6 8-.2 5 .5 8-.2 5 .6 8-.1" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>` +
-    `<circle cx="57.5" cy="31" r="6" fill="url(#${id('pom')})"/>` +
-    `</svg>`
-  );
 }
 
 function createGarlands() {
@@ -411,12 +385,7 @@ function createGarlands() {
     wrap.className = 'ny-garland';
     wrap.setAttribute('aria-hidden', 'true');
     host.prepend(wrap);
-    const hat = document.createElement('div');
-    hat.className = 'ny-hat';
-    hat.setAttribute('aria-hidden', 'true');
-    hat.innerHTML = hatSvg(garlands.length);
-    host.append(hat);
-    const g: Garland = { host, wrap, hat, ro: new ResizeObserver(frame(() => drawGarland(g))) };
+    const g: Garland = { host, wrap, ro: new ResizeObserver(frame(() => drawGarland(g))) };
     // .mh растёт при открытии меню — следим за строкой бара, а не за всей панелью
     g.ro.observe(host.querySelector('.mh__bar') ?? host);
     garlands.push(g);
@@ -428,7 +397,6 @@ function removeGarlands() {
   for (const g of garlands.splice(0)) {
     g.ro.disconnect();
     g.wrap.remove();
-    g.hat.remove();
   }
 }
 
