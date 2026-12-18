@@ -1,0 +1,1 @@
+import{t as e}from"./gallery.CTVJbvyu.js";e(),document.querySelectorAll(`[data-vcar]`).forEach(e=>{let t=e.querySelector(`[data-carousel-track]`);if(!t)return;let n=()=>{t.clientWidth&&e.toggleAttribute(`data-static`,t.scrollWidth<=t.clientWidth+2)};new ResizeObserver(n).observe(t),n()});

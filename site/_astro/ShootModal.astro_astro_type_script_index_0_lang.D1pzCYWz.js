@@ -1,0 +1,1 @@
+import{t as e}from"./gallery.CTVJbvyu.js";e(),document.querySelectorAll(`dialog.shoots-modal`).forEach(e=>{e.addEventListener(`modal:open`,()=>{e.querySelector(`.modal__body`)?.scrollTo({top:0,behavior:`instant`}),e.querySelector(`[data-carousel-track]`)?.scrollTo({left:0,behavior:`instant`}),window.dispatchEvent(new Event(`resize`))})});

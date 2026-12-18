@@ -1,0 +1,44 @@
+# Админка (HANDOFF §11.3, п. 6): вход по логину и паролю, сессия только на /api/admin/.
+# Публичный POST /api/leads под firewall не попадает и остаётся без сессии и cookie.
+security:
+    password_hashers:
+        App\Entity\AdminUser:
+            algorithm: argon2id
+
+    providers:
+        admin_users:
+            entity:
+                class: App\Entity\AdminUser
+                property: login
+
+    firewalls:
+        admin:
+            pattern: ^/api/admin/
+            lazy: true
+            provider: admin_users
+            entry_point: App\Admin\Security\AdminAuthResponder
+            json_login:
+                check_path: api_admin_login
+                username_path: login
+                password_path: password
+                success_handler: App\Admin\Security\AdminAuthResponder
+                failure_handler: App\Admin\Security\AdminAuthResponder
+            # 5 неудачных попыток на логин + IP за 15 минут (и 25 на IP) → 429
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
+            logout:
+                path: api_admin_logout
+
+    access_control:
+        - { path: ^/api/admin/login$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/admin/, roles: ROLE_ADMIN }
+
+when@test:
+    security:
+        password_hashers:
+            # В тестах — минимальная стоимость, тот же алгоритм
+            App\Entity\AdminUser:
+                algorithm: argon2id
+                time_cost: 3
+                memory_cost: 10
