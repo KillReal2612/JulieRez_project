@@ -4,7 +4,7 @@
 // в NewYear.astro, до первой отрисовки. Выбор посетителя — localStorage `jr.ny` (on/off).
 // Всё рисуется кодом (SVG + CSS), картинок нет; слой выключается целиком, страница остаётся прежней.
 
-import { drapePath, seeded } from './shapes';
+import { avatarSnowPath, seeded, slabPath } from './shapes';
 
 const PREF_KEY = 'jr.ny';
 const root = document.documentElement;
@@ -126,13 +126,11 @@ function layoutCaps() {
     cap.svg.style.display = '';
     const radius = parseFloat(getComputedStyle(cap.el).borderTopLeftRadius) || 0;
     const W = Math.round(r.width);
-    const t = Math.round(cap.t * scale * 1.2);
-    const key = `${W}:${t}:${Math.round(r.height)}`;
+    // тонкий пласт по рисунку Юли: толщина ~0,7 от прежней шапки, кончик со стороны side опускается по углу чуть ниже
+    const t = Math.round(cap.t * scale * 0.7 * 10) / 10;
+    const key = `${W}:${t}:${radius}`;
     if (cap.key !== key) {
-      // снег свисает с угла: стороны чередуются, глубина свеса — от толщины сугроба, но не больше 60 % высоты элемента
-      const rnd = seeded(cap.seed);
-      const D = Math.min(r.height * 0.55, t * (2.1 + 0.8 * rnd()));
-      const shape = drapePath(W, t, cap.side, D, radius, rnd);
+      const shape = slabPath(W, t, radius, cap.side, seeded(cap.seed));
       cap.svg.setAttribute('width', String(shape.width));
       cap.svg.setAttribute('height', String(shape.height));
       cap.svg.setAttribute('viewBox', `0 0 ${shape.width} ${shape.height}`);
@@ -383,17 +381,15 @@ function drawGarland(g: Garland) {
 
 }
 
-/** Снег на аватарке в шапке сайта — по наброску Юли 2026-12-19: шапка сверху и пышный свес по левому краю */
+/** Снег на аватарке в шапке сайта — контур нарисован Юлей в Figma (2026-12-19): шапочка набекрень и комочек слева */
 function drawAvatarCap(g: Garland, box: DOMRect, mobile: boolean) {
   const logo = g.host.querySelector(mobile ? '.mh__logo' : '.hd__logo');
   const avatar = logo?.getBoundingClientRect();
   if (!logo || !avatar?.width) return;
   const W = Math.round(avatar.width);
-  const t = Math.round(W * 0.4);
-  const key = `${W}:${t}`;
+  const key = String(W);
   if (g.capKey !== key) {
-    const radius = parseFloat(getComputedStyle(logo).borderTopLeftRadius) || 0;
-    const shape = drapePath(W, t, 'left', W * 0.72, radius, seeded(mobile ? 211 : 97));
+    const shape = avatarSnowPath(W);
     const id = `ny-avatar-snow-${garlands.indexOf(g)}`;
     g.cap.innerHTML =
       `<svg viewBox="0 0 ${shape.width} ${shape.height}" width="${shape.width}" height="${shape.height}" aria-hidden="true" focusable="false"><defs>` +

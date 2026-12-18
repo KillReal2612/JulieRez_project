@@ -30,77 +30,87 @@ export function snowflakePath(L: number): string {
 }
 
 /**
- * Сугроб, который свисает с угла (правка Юли 2026-12-19: «чтобы сугробики свисали, без острых капель»).
- * Сверху — пышный холм, нижняя кромка — мягкие волны; с одного угла снег стекает по боковой грани
- * округлыми комьями на глубину D. side: 'left' | 'right' — какой угол, 'none' — без свеса (маленькие круглые элементы).
+ * Сугроб-пласт по рисунку Юли в Figma (2026-12-19, доска «Сугробы v4», 2515:44003): тонкий слой снега на верхней грани,
+ * сверху — пологие бугры разной высоты, нижняя кромка почти ровная. Концы не выходят за карточку: снег ложится
+ * на скругление угла и плавно сходит на нет; со стороны droop кончик опускается по углу чуть ниже.
  * Координаты элемента: (0, 0) — его левый верхний угол; в SVG они сдвинуты на (ox, oy).
  */
-export function drapePath(
+export function slabPath(
   W: number,
   t: number,
-  side: 'left' | 'right' | 'none',
-  D: number,
   radius: number,
+  droop: 'left' | 'right' | 'none',
   rnd: () => number,
 ): { d: string; width: number; height: number; ox: number; oy: number } {
-  const drape = side !== 'none';
-  const o = 3; // снег чуть шире грани
-  const inset = Math.max(4, radius * 0.35);
-  const sw = t * 1.25; // ширина свеса
-  const b = t * 0.12; // нижняя кромка снега на верхней грани
-  const ox = Math.ceil(o + t * 0.5 + 4);
-  const oy = Math.ceil(t * 1.2 + 3);
-  const X = (x: number) => q((side === 'right' ? W - x : x) + ox);
-  const Y = (y: number) => q(y + oy);
-  const P = (x: number, y: number) => `${X(x)} ${Y(y)}`;
-  /** Гладкая кривая (Catmull-Rom → Безье) через точки, без начального M */
-  const smooth = (pts: [number, number][]) => {
-    let out = '';
-    for (let i = 0; i < pts.length - 1; i++) {
-      const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
-      out += `C${P(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)} ${P(p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)} ${P(p2[0], p2[1])}`;
-    }
-    return out;
+  const r = Math.min(radius, W / 2);
+  const B = 0.8; // нижняя кромка — чуть ниже грани, чтобы между снегом и карточкой не было щели
+  /** высота кромки карточки на расстоянии x от бокового края (скруглённый угол) */
+  const edgeY = (x: number) => (x < r ? r - Math.sqrt(Math.max(0, r * r - (r - x) * (r - x))) : 0);
+  /** кончик: на скруглении угла, на глубине d; отступ от края — по форме угла */
+  const tip = (d: number) => {
+    const ins = r > d ? r - Math.sqrt(r * r - (r - d) * (r - d)) : 4;
+    const x = Math.min(Math.max(ins, 3), W * 0.06);
+    return { x, y: Math.max(B, edgeY(x)) };
   };
+  const dDroop = Math.min(Math.max(r * 0.2, 1.5), 6);
+  const L = tip(droop === 'left' ? dDroop : 0.8);
+  const R = tip(droop === 'right' ? dDroop : 0.8);
+  const E = Math.min(Math.max(t * 4.5, 16), 64, W * 0.2); // длина плавного угасания к концу
 
-  // верх — пышный холм
-  const xStart = drape ? -o : inset;
-  const xEnd = W - inset;
-  const n = Math.max(3, Math.round((xEnd - xStart) / (t * 2.4)));
-  const top: [number, number][] = [];
-  for (let i = 0; i <= n; i++) {
-    const x = xStart + ((xEnd - xStart) * i) / n;
-    let y = -t * (0.66 + 0.34 * rnd());
-    if (i === 0) y = drape ? -t * 0.6 : -t * 0.3;
-    else if (i === n) y = -t * 0.3;
-    else if (i === 1 && drape) y = -t * (0.95 + 0.2 * rnd()); // у угла снега больше
-    top.push([x, y]);
+  const P: [number, number][] = [];
+  // левый кончик и подъём
+  P.push([L.x, L.y], [L.x + E * 0.12, B - t * 0.22], [L.x + E * 0.45, B - t * 0.45], [L.x + E, B - t * 0.62]);
+  // пологие бугры сверху: высокие и пониже по очереди
+  const x1 = W - R.x - E;
+  const half = Math.min(Math.max(W * 0.085, 18), 48);
+  let x = L.x + E;
+  let peak = true;
+  while (x1 - x > half * 1.3) {
+    x += half * (0.8 + 0.4 * rnd());
+    P.push([x, B - t * (peak ? 0.82 + 0.18 * rnd() : 0.5 + 0.1 * rnd())]);
+    peak = !peak;
   }
-  let d = `M${P(top[0][0], top[0][1])}` + smooth(top);
-  // округлый конец без свеса
-  const endX = xEnd - t * 0.2;
-  d += `C${P(xEnd + t * 0.34, -t * 0.22)} ${P(xEnd + t * 0.2, b + t * 0.2)} ${P(endX, b + t * 0.16)}`;
-  // нижняя кромка — плавная волна (без зубцов): поочерёдно мягкий наплыв вниз и едва заметная впадина
-  const stopX = drape ? sw : xStart + t * 0.2;
-  const wave: [number, number][] = [[endX, b + t * 0.16]];
-  let x = endX;
-  let down = false;
-  while (x - stopX > t * 0.9) {
-    x -= t * (0.8 + 0.5 * rnd());
-    wave.push([x, down ? b + t * (0.2 + 0.16 * rnd()) : b + t * 0.02]);
-    down = !down;
+  // правый спуск и кончик
+  P.push([x1, B - t * 0.62], [W - R.x - E * 0.45, B - t * 0.45], [W - R.x - E * 0.12, B - t * 0.22], [W - R.x, R.y]);
+  // нижняя кромка справа налево: у концов лежит по скруглению угла, в середине — едва заметная волна
+  const dist = R.x + E * 0.3;
+  P.push([W - dist, Math.max(B, edgeY(dist) + 0.3)]);
+  x = W - R.x - E * 0.6;
+  const stop = L.x + E * 0.6;
+  while (x - stop > 20) {
+    x -= 22 + 26 * rnd();
+    if (x - stop < 10) break;
+    P.push([x, B + 1.4 * rnd()]);
   }
-  wave.push([stopX, b + t * 0.1]);
-  d += smooth(wave);
-  if (drape) {
-    // свес по боковой грани: выпуклый внутренний край и два крупных круглых кома внизу
-    d += `C${P(sw + t * 0.38, b + (D - b) * 0.28)} ${P(sw + t * 0.12, D * 0.66)} ${P(sw * 0.9, D - t * 0.45)}`;
-    d += `C${P(sw * 0.98, D + t * 0.28)} ${P(sw * 0.36, D + t * 0.34)} ${P(sw * 0.32, D - t * 0.08)}`;
-    d += `C${P(sw * 0.24, D + t * 0.1)} ${P(-o - 1, D - t * 0.12)} ${P(-o - 1, D - t * 0.55)}`;
-    d += `C${P(-o - 3.5, D * 0.5)} ${P(-o - 3, top[0][1] + t * 0.3)} ${P(top[0][0], top[0][1])}Z`;
-  } else {
-    d += `C${P(xStart - t * 0.2, b + t * 0.18)} ${P(xStart - t * 0.34, -t * 0.22)} ${P(top[0][0], top[0][1])}Z`;
+  const distL = L.x + E * 0.3;
+  P.push([distL, Math.max(B, edgeY(distL) + 0.3)]);
+
+  const ox = 4;
+  const oy = Math.ceil(t * 1.05 + 4);
+  const X = (v: number) => q(v + ox);
+  const Y = (v: number) => q(v + oy);
+  // замкнутая гладкая кривая (Catmull-Rom → Безье)
+  const N = P.length;
+  let d = `M${X(P[0][0])} ${Y(P[0][1])}`;
+  for (let i = 0; i < N; i++) {
+    const p0 = P[(i - 1 + N) % N], p1 = P[i], p2 = P[(i + 1) % N], p3 = P[(i + 2) % N];
+    d += `C${X(p1[0] + (p2[0] - p0[0]) / 6)} ${Y(p1[1] + (p2[1] - p0[1]) / 6)} ${X(p2[0] - (p3[0] - p1[0]) / 6)} ${Y(p2[1] - (p3[1] - p1[1]) / 6)} ${X(p2[0])} ${Y(p2[1])}`;
   }
-  const bottom = Math.max(drape ? D + t * 0.4 : 0, b + t * 0.45);
-  return { d, width: Math.ceil(W + 2 * ox), height: Math.ceil(oy + bottom + 3), ox, oy };
+  const bottom = Math.max(L.y, R.y, B + 1.4);
+  return { d: d + 'Z', width: Math.ceil(W + 2 * ox), height: Math.ceil(oy + bottom + 4), ox, oy };
+}
+
+/** Снег на аватарке — контур нарисован Юлей в Figma для аватарки 53 px (координаты от её левого верхнего угла) */
+const AVATAR_SNOW =
+  'M-2 11.5C-5 -0.83 4.01 -5 14.01 -5C22.01 -5 27.01 -7.23 31.01 -6C36.01 -4.77 38.51 -7.46 44.51 -5C50.01 -3.15 54.01 -2.76 54.11 4.76' +
+  'C54.11 6.86 52.51 6.98 50.71 5.75C43.51 4.02 37.01 6.36 31.01 5.75C24.01 5.13 18.01 1.94 13.01 2.56C8.01 3.18 6.01 6.75 4.01 11.06' +
+  'C2.01 15.38 -0.5 20.05 -0.5 14.5C-0.5 11.42 -2 15.2 -2 11.5Z';
+
+export function avatarSnowPath(W: number): { d: string; width: number; height: number; ox: number; oy: number } {
+  const s = W / 53;
+  const ox = Math.ceil(6 * s) + 2;
+  const oy = Math.ceil(8 * s) + 2;
+  let i = 0;
+  const d = AVATAR_SNOW.replace(/-?\d+(\.\d+)?/g, (n) => String(q(Number(n) * s + (i++ % 2 ? oy : ox))));
+  return { d, width: Math.ceil(W + 2 * ox), height: Math.ceil(oy + 21 * s + 4), ox, oy };
 }

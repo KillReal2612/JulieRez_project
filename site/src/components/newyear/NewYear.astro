@@ -3,10 +3,10 @@
 // Логика — ./newyear.ts. Сезон и выбор посетителя ставит инлайн-скрипт в <head> BaseLayout до первой отрисовки.
 // Подсказка «Включить / Выключить новогоднее настроение» — только при наведении (и фокусе с клавиатуры);
 // на телефоне — 2 секунды после нажатия.
-import { drapePath, seeded, snowflakePath } from './shapes';
+import { seeded, slabPath, snowflakePath } from './shapes';
 
 const flake = snowflakePath(13);
-const cap = drapePath(34, 10, 'none', 0, 0, seeded(42));
+const cap = slabPath(34, 6, 12, 'none', seeded(42));
 ---
 
 <div class="ny-toggle" data-ny-root>
