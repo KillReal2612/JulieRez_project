@@ -122,7 +122,7 @@ details dl { margin-top: 14px; font-size: 14px; }
 .danger-link { background: none; padding: 0; margin-top: 12px; color: #b3261e; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 .danger-link:hover { box-shadow: none; color: #8c1d18; }
 
-// Разделы в шапке: «Заявки», «UTM и ссылки», «Оформление»
+// Разделы в шапке: «Заявки», «UTM и ссылки»
 nav.sections { display: flex; gap: 4px; background: #e9eaec; padding: 4px; border-radius: 15px; }
 nav.sections a { padding: 8px 14px; border-radius: 12px; font-size: 14px; text-decoration: none; color: #4c4e49; white-space: nowrap; }
 nav.sections a:hover { color: #181917; }
@@ -166,17 +166,6 @@ app-hint { display: inline-flex; }
 .hint-tip b { color: #fff; font-weight: 600; }
 .hint-tip em { font-style: normal; color: #cfd9b6; }
 .hint-tip small { margin: 0; color: #b5b8b0; }
-
-// «Оформление»: переключатель-тумблер
-.intro { margin: -8px 0 20px; }
-.switch { display: flex !important; grid-template-columns: none; align-items: center; gap: 14px; cursor: pointer; color: #181917 !important; font-size: 15px !important; }
-.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.switch .track { flex: none; position: relative; width: 50px; height: 30px; border-radius: 20px; background: #dcddd8; transition: background .2s; }
-.switch .track:after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px #0000002a; transition: transform .2s; }
-.switch input:checked + .track { background: #98a482; }
-.switch input:checked + .track:after { transform: translateX(20px); }
-.switch input:focus-visible + .track { outline: 2px solid #98a482; outline-offset: 2px; }
-.switch small { margin-top: 2px; }
 
 // «Мои ссылки»
 .links-head { margin-top: 34px; }

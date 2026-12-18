@@ -13,7 +13,6 @@ import { AuthService } from '../core/auth.service';
         <nav class="sections" aria-label="Разделы">
           <a routerLink="/leads" routerLinkActive="active" ariaCurrentWhenActive="page">Заявки</a>
           <a routerLink="/links" routerLinkActive="active" ariaCurrentWhenActive="page">UTM и ссылки</a>
-          <a routerLink="/appearance" routerLinkActive="active" ariaCurrentWhenActive="page">Оформление</a>
         </nav>
         <span class="who">{{ auth.user() }} <button type="button" class="logout" (click)="logout()">Выйти</button></span>
       </header>
