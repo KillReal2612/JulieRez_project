@@ -6,7 +6,7 @@
 //     «Оставить заявку» (форма) и «Посмотреть другую анкету»; «Посмотреть другую анкету» выводит зелёную;
 //   зелёная ← — штамп «НЕ МЭТЧ» → «Эх, не судьба…» (красная), «Отменить действие» вернёт зелёную;
 //   зелёная → — штамп «МЭТЧ» → «Вау, вот это мэтч!» (лиловая): «Оставить заявку» (форма) и «Переиграть ситуацию».
-//   🔥 (или ↑) на любой анкете — суперлайк, как в Twinby: анкета улетает вверх → «Есть искра!» (с красной) / «Вот это огонь!» (с зелёной), оранжевая: «Оставить заявку» и «Переиграть ситуацию».
+//   🔥 (или ↑) на любой анкете — суперлайк, как в Twinby: штамп «МЭТЧ», анкета улетает вправо → «Есть искра!» (с красной) / «Вот это огонь!» (с зелёной), оранжевая: «Оставить заявку» и «Переиграть ситуацию».
 // Описание анкеты по клику раскрывается целиком (Figma 2407:5604 / 2407:5754): низ закреплён, текст растёт вверх.
 
 import type { StampKind, ResultTone } from './stamps';
@@ -139,12 +139,9 @@ function initDeck(root: HTMLElement) {
     clearInline(slot);
     if (reduce()) return;
     const w = width();
-    const to = dir === 'up'
-      ? { translate: `0 ${-w * 1.6}px`, rotate: '0deg', opacity: 0 } // суперлайк — вверх
-      : { translate: `${sign * w * 1.3}px ${w * 0.08}px`, rotate: `${sign * 22}deg`, opacity: 0 };
     const a = slot.animate([
       { translate: `${from}px 0`, rotate: `${from / 14}deg`, opacity: 1 },
-      to,
+      { translate: `${sign * w * 1.3}px ${w * 0.08}px`, rotate: `${sign * 22}deg`, opacity: 0 },
     ], { duration: from ? 340 : 440, easing: 'cubic-bezier(.4, 0, .7, 1)', fill: 'forwards' });
     await settle(a);
     slot.dataset.pos = 'gone';
@@ -202,18 +199,16 @@ function initDeck(root: HTMLElement) {
     const focus = hadFocus();
     const slot = slots[card];
 
-    if (dir === 'up') {
-      // 🔥 суперлайк: без штампа, анкета улетает вверх → «Есть искра!» (красная) / «Вот это огонь!» (зелёная)
-      await flyOut(slot, 'up', from);
-      showResult(card === 'no' ? 'spark' : 'fire', focus);
-      busy = false;
-      return;
-    }
-
-    // ♥ — «МЭТЧ», ✕ — «НЕ МЭТЧ»; на красной анкете ♥ значит «согласен с моими редфлагами»
-    const kind: StampKind = dir === 'right' ? 'match' : 'nope';
-    const tone: ResultTone = card === 'no' ? (dir === 'left' ? 'wine' : 'sage') : dir === 'left' ? 'orange' : 'lilac';
-    lastDir = dir;
+    // ♥ — «МЭТЧ», ✕ — «НЕ МЭТЧ»; на красной анкете ♥ значит «согласен с моими редфлагами».
+    // 🔥 суперлайк — как ♥: штамп «МЭТЧ» и улёт вправо (правка Юли 2026-12-19: улёт вверх не понравился),
+    // но ответ свой: «Есть искра!» (с красной) / «Вот это огонь!» (с зелёной).
+    const side = dir === 'left' ? 'left' : 'right';
+    const kind: StampKind = side === 'right' ? 'match' : 'nope';
+    const tone: ResultTone =
+      dir === 'up' ? (card === 'no' ? 'spark' : 'fire')
+      : card === 'no' ? (dir === 'left' ? 'wine' : 'sage')
+      : dir === 'left' ? 'orange' : 'lilac';
+    lastDir = side;
     clearInline(slot);
     if (from && !reduce()) {
       slot.animate([
@@ -224,7 +219,7 @@ function initDeck(root: HTMLElement) {
     showStamp(kind);
     await wait(STAMP_MS);
     hideStamp(kind);
-    await flyOut(slot, dir, 0);
+    await flyOut(slot, side, 0);
     showResult(tone, focus);
     busy = false;
   }
