@@ -231,6 +231,20 @@ const cap = capPath(34, 10, 1, seeded(42));
     overflow: visible;
   }
 
+  /* Снежная шапка на аватарке — поверх аватарки, клики проходят к ссылке «на главную» */
+  .ny-avatar-cap {
+    position: absolute;
+    z-index: 2;
+    pointer-events: none;
+    filter: drop-shadow(0 3px 3px rgb(63 86 117 / .2));
+  }
+
+  .ny-avatar-cap svg {
+    display: block;
+    max-width: none;
+    overflow: visible;
+  }
+
   /* без backdrop-filter (reduced-transparency) .mh иначе не держит абсолютную гирлянду */
   html[data-ny] .mh { position: relative; }
 
@@ -288,6 +302,6 @@ const cap = capPath(34, 10, 1, seeded(42));
   }
 
   @media print {
-    .ny-caps, .ny-garland, .ny-snow, .ny-toggle { display: none !important; }
+    .ny-caps, .ny-garland, .ny-avatar-cap, .ny-snow, .ny-toggle { display: none !important; }
   }
 </style>
