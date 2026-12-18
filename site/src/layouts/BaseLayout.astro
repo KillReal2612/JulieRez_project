@@ -7,6 +7,7 @@ import Header from '@/components/layout/Header.astro';
 import CookieBanner from '@/components/layout/CookieBanner.astro';
 import Footer from '@/components/layout/Footer.astro';
 import BackToTop from '@/components/ui/BackToTop.astro';
+import NewYear from '@/components/newyear/NewYear.astro';
 import ContactForm from '@/components/sections/ContactForm.astro';
 import { SITE_NAME } from '@/data/site';
 import '@/styles/global.css';
@@ -101,6 +102,20 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
       )
     }
     <Font cssVariable="--font-inter" preload={[{ style: 'normal' }]} />
+    <!-- Новогоднее настроение до первой отрисовки: сезон 1 декабря … 14 января по дате посетителя (каждый год),
+         выбор посетителя — localStorage jr.ny. Проверка вне сезона — ?ny=1. Логика — components/newyear/newyear.ts -->
+    <script is:inline>
+      (() => {
+        const d = new Date();
+        const m = d.getMonth();
+        if (!(m === 11 || (m === 0 && d.getDate() <= 14) || /[?&]ny=1(&|$)/.test(location.search))) return;
+        const root = document.documentElement;
+        root.setAttribute('data-ny-season', '');
+        let off = false;
+        try { off = localStorage.getItem('jr.ny') === 'off'; } catch {}
+        if (!off) root.setAttribute('data-ny', '');
+      })();
+    </script>
     <slot name="head" />
   </head>
   <body data-page-id={stableId(Astro.props.pageId)} data-page-type={Astro.props.pageType ?? 'page'}
@@ -118,6 +133,7 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
       import '@/scripts/analytics/site';
     </script>
     <BackToTop />
+    <NewYear />
     <Modal id="contact-dialog" labelledby="dialog-form-title" class="contact-dialog">
       <ContactForm modal />
     </Modal>

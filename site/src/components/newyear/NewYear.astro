@@ -1,0 +1,267 @@
+---
+// Новогоднее настроение: кнопка справа снизу (Figma «НГ / Переключатель настроения» 2515:27730) и стили украшений.
+// Логика — ./newyear.ts. Сезон и выбор посетителя ставит инлайн-скрипт в <head> BaseLayout до первой отрисовки.
+// Подсказка «Включить / Выключить новогоднее настроение» — только при наведении (и фокусе с клавиатуры);
+// на телефоне — 2 секунды после нажатия.
+import { capPath, seeded, snowflakePath } from './shapes';
+
+const flake = snowflakePath(13);
+const cap = capPath(34, 10, 1, seeded(42));
+---
+
+<div class="ny-toggle" data-ny-root>
+  <span class="ny-toggle__tip t-body-s-medium" aria-hidden="true">
+    <span class="ny-toggle__tip-on">Выключить новогоднее настроение</span>
+    <span class="ny-toggle__tip-off">Включить новогоднее настроение</span>
+  </span>
+  <button type="button" class="ny-toggle__btn" aria-pressed="true" aria-label="Выключить новогоднее настроение" data-ny-toggle>
+    <svg class="ny-toggle__flake" viewBox="-2 -2 30 30" width="30" height="30" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="ny-ice" x1="0" y1="0" x2="1" y2="1">
+          <stop class="ny-ice-0" offset="0" />
+          <stop class="ny-ice-1" offset=".45" />
+          <stop class="ny-ice-2" offset="1" />
+        </linearGradient>
+      </defs>
+      <path d={flake} fill="none" stroke="url(#ny-ice)" stroke-width="3.4" stroke-linecap="round" />
+      <path class="ny-toggle__shine" d={flake} fill="none" stroke="#fff" stroke-width=".9" stroke-linecap="round" transform="translate(-.45 -.55)" />
+    </svg>
+    <svg class="ny-toggle__cap" viewBox={`0 0 34 ${Math.ceil(cap.height)}`} width="34" height={Math.ceil(cap.height)} aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="ny-cap-snow" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff" /><stop offset=".4" stop-color="#fcfdff" /><stop offset="1" stop-color="#dce5ef" />
+        </linearGradient>
+      </defs>
+      <path d={cap.d} fill="url(#ny-cap-snow)" />
+    </svg>
+  </button>
+</div>
+
+<script>
+  import './newyear';
+</script>
+
+<style>
+  .ny-toggle {
+    --size: 56px;
+    position: fixed;
+    z-index: 90; /* как «Наверх»: ниже шапки (100) и плашки cookie (110), выше контента */
+    right: max(8px, calc(max(3px, (100vw - var(--container) - 44px) / 2) - 6px));
+    bottom: max(24px, env(safe-area-inset-bottom));
+    display: none;
+    align-items: center;
+    gap: 12px;
+    transition: translate var(--dur-base) var(--ease-out);
+  }
+
+  :global(html[data-ny-season]) .ny-toggle { display: flex; }
+
+  /* На десктопе «Наверх» живёт на том же месте — кнопка поднимается над ней */
+  @media (min-width: 1024px) {
+    :global(html:has(.to-top.is-visible)) .ny-toggle { translate: 0 -62px; }
+  }
+
+  :global(html:has(dialog[open])) .ny-toggle,
+  :global(body:has([data-mobile].is-open)) .ny-toggle { visibility: hidden; }
+
+  .ny-toggle__btn {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--size);
+    height: var(--size);
+    border: 1px solid #fff;
+    border-radius: 50%;
+    background: rgb(255 255 255 / .78);
+    -webkit-backdrop-filter: blur(12px) saturate(150%);
+    backdrop-filter: blur(12px) saturate(150%);
+    box-shadow: 0 8px 24px rgb(0 0 0 / .08), 0 1px 2px rgb(0 0 0 / .04);
+    cursor: pointer;
+    transition: background-color var(--dur-hover) var(--ease-out), transform var(--dur-hover) var(--ease-out);
+  }
+
+  .ny-toggle__btn:hover { background: rgb(255 255 255 / .92); }
+  .ny-toggle__btn:active { transform: scale(.96); }
+
+  .ny-toggle__btn:focus-visible {
+    outline: 2px solid var(--accent-sage-strong);
+    outline-offset: 3px;
+  }
+
+  /* Снежинка — Liquid Glass: светлый «ледяной» градиент, блик по гребню и мягкая холодная тень */
+  .ny-toggle__flake {
+    margin-top: 2px;
+    overflow: visible;
+    filter: drop-shadow(0 2px 1.75px rgb(61 90 126 / .45));
+    transition: filter var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease-out);
+  }
+
+  .ny-ice-0 { stop-color: #fff; }
+  .ny-ice-1 { stop-color: #dce7f2; }
+  .ny-ice-2 { stop-color: #a9bed6; }
+  .ny-toggle__shine { opacity: .9; }
+
+  :global(html:not([data-ny])) .ny-toggle__btn { background: rgb(255 255 255 / .72); }
+  :global(html:not([data-ny])) .ny-toggle__flake {
+    opacity: .85;
+    filter: drop-shadow(0 1.5px 1.5px rgb(107 116 128 / .22));
+  }
+  :global(html:not([data-ny])) .ny-ice-1 { stop-color: #e3e7ec; }
+  :global(html:not([data-ny])) .ny-ice-2 { stop-color: #b4bcc6; }
+  :global(html:not([data-ny])) .ny-toggle__shine { opacity: .6; }
+
+  .ny-toggle__cap {
+    position: absolute;
+    top: 1px;
+    left: 50%;
+    translate: -50% 0;
+    filter: drop-shadow(0 2px 2px rgb(63 86 117 / .16));
+    transition: opacity var(--dur-base) var(--ease-out);
+  }
+
+  :global(html:not([data-ny])) .ny-toggle__cap { opacity: 0; }
+
+  /* Подсказка — тёмная таблетка слева от кнопки, только при наведении / фокусе */
+  .ny-toggle__tip {
+    padding: 10px 16px;
+    border-radius: 20px;
+    background: rgb(26 26 26 / .88);
+    color: #fff;
+    white-space: nowrap;
+    box-shadow: 0 6px 18px rgb(0 0 0 / .12);
+    opacity: 0;
+    translate: 6px 0;
+    pointer-events: none;
+    transition: opacity var(--dur-hover) var(--ease-out), translate var(--dur-hover) var(--ease-out);
+  }
+
+  .ny-toggle__tip-off { display: none; }
+  :global(html:not([data-ny])) .ny-toggle__tip-on { display: none; }
+  :global(html:not([data-ny])) .ny-toggle__tip-off { display: inline; }
+
+  @media (hover: hover) {
+    .ny-toggle:has(.ny-toggle__btn:hover) .ny-toggle__tip {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+
+  .ny-toggle:has(.ny-toggle__btn:focus-visible) .ny-toggle__tip,
+  .ny-toggle:global(.is-tip) .ny-toggle__tip {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  @media (max-width: 1023px) {
+    .ny-toggle {
+      --size: 48px;
+      right: var(--gutter);
+      bottom: max(16px, env(safe-area-inset-bottom));
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .ny-toggle__btn {
+      background: var(--bg-surface);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+</style>
+
+<style is:global>
+  /* ── Украшения, которые рисует newyear.ts ── */
+
+  /* Снежные шапки: один слой поверх страницы, клики проходят насквозь */
+  .ny-caps {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .ny-cap {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: none; /* общий сброс svg { max-width: 100% } сжимал шапку до ширины слоя (0) */
+    overflow: visible;
+    filter: drop-shadow(0 3px 3px rgb(63 86 117 / .14));
+  }
+
+  /* Гирлянда: внутри стеклянного бара шапки, под логотипом и пунктами меню */
+  .ny-garland {
+    position: absolute;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+  }
+
+  .ny-garland svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: none;
+    overflow: visible;
+  }
+
+  .mh.is-open .ny-garland { display: none; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ny-garland__halo {
+      will-change: opacity;
+      animation: ny-twinkle 3.6s var(--ease-in-out) infinite;
+    }
+
+    .ny-garland__halo--b { animation-delay: -1.8s; }
+  }
+
+  @keyframes ny-twinkle {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .45; }
+  }
+
+  /* Снегопад: холодные серо-голубые снежинки с лёгкой тенью — видны на светлом фоне */
+  .ny-snow {
+    position: fixed;
+    inset: 0;
+    z-index: 89;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .ny-snow i {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--s);
+    height: var(--s);
+    border-radius: 50%;
+    background: #e4ebf3;
+    box-shadow: 0 1px 2px rgb(95 120 150 / .35);
+    opacity: var(--o);
+    will-change: transform;
+    animation: ny-fall var(--d) linear var(--delay) infinite;
+  }
+
+  .ny-snow i.is-crystal {
+    border-radius: 0;
+    background: #c3d0de;
+    box-shadow: none;
+    filter: drop-shadow(0 1px 1px rgb(95 120 150 / .4));
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 30 30'%3E%3Cpath d='M13 13L13 26M13 20.3L15.9 23.6M13 20.3L10.1 23.6M13 13L1.7 19.5M6.7 16.6L5.3 20.8M6.7 16.6L2.4 15.8M13 13L1.7 6.5M6.7 9.4L2.4 10.2M6.7 9.4L5.3 5.2M13 13L13 0M13 5.7L10.1 2.4M13 5.7L15.9 2.4M13 13L24.3 6.5M19.3 9.4L20.7 5.2M19.3 9.4L23.6 10.2M13 13L24.3 19.5M19.3 16.6L23.6 15.8M19.3 16.6L20.7 20.8' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 30 30'%3E%3Cpath d='M13 13L13 26M13 20.3L15.9 23.6M13 20.3L10.1 23.6M13 13L1.7 19.5M6.7 16.6L5.3 20.8M6.7 16.6L2.4 15.8M13 13L1.7 6.5M6.7 9.4L2.4 10.2M6.7 9.4L5.3 5.2M13 13L13 0M13 5.7L10.1 2.4M13 5.7L15.9 2.4M13 13L24.3 6.5M19.3 9.4L20.7 5.2M19.3 9.4L23.6 10.2M13 13L24.3 19.5M19.3 16.6L23.6 15.8M19.3 16.6L20.7 20.8' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+
+  @keyframes ny-fall {
+    from { transform: translate3d(var(--x), -20px, 0) rotate(0deg); }
+    to { transform: translate3d(calc(var(--x) + var(--drift)), 105vh, 0) rotate(var(--r)); }
+  }
+
+  @media print {
+    .ny-caps, .ny-garland, .ny-snow, .ny-toggle { display: none !important; }
+  }
+</style>
