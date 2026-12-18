@@ -5,7 +5,7 @@ PHP 8.3 + Symfony: `POST /api/leads`, `consent_log`, уведомления бе
 
 ## Состояние (2026-12-17)
 
-Готово: Symfony 7.4 LTS (PHP ≥ 8.3, Doctrine ORM 3 / DBAL 4), PostgreSQL ≥ 16, таблицы `lead`, `consent_log` и `admin_user`. `POST /api/leads` — с валидацией, honeypot, лимитом по IP, проверкой Origin и идемпотентностью. API админки — вход, список заявок, карточка, заведение и правка заявки, статус и заметки. Уведомление о новой заявке на почту (outbox). Тесты на настоящем PostgreSQL. Пока нет: уведомлений в MAX, удаления по сроку хранения.
+Готово: Symfony 7.4 LTS (PHP ≥ 8.3, Doctrine ORM 3 / DBAL 4), PostgreSQL ≥ 16, таблицы `lead`, `consent_log` и `admin_user`. `POST /api/leads` — с валидацией, honeypot, лимитом по IP, проверкой Origin и идемпотентностью. API админки — вход, список заявок, карточка, заведение и правка заявки, статус и заметки; короткие UTM-ссылки `/r/{slug}`; зимнее оформление сайта. Уведомление о новой заявке на почту (outbox). Тесты на настоящем PostgreSQL. Пока нет: уведомлений в MAX, удаления по сроку хранения.
 
 | Файл | Назначение |
 |---|---|
@@ -64,11 +64,29 @@ php -S 127.0.0.1:8000 -t public   # POST http://127.0.0.1:8000/api/leads
 | `DELETE /api/admin/leads/{id}` `{"reason": "withdrawn"\|"expired"\|"spam"}` | 204. Безвозвратно: заявка, согласие и заметки (каскад). В `lead_deletion` — номер, дата заявки, кто и когда удалил, причина, без ПДн (подтверждение уничтожения, ст. 21 152-ФЗ). В дампах заявка остаётся до их ротации (14 дней). 422 `reason`; 404 |
 | `POST /api/admin/leads/{id}/notes` `{"body"}` | 201 `{id, created_at, body}`; 422 (`body` пусто или длиннее 5000 символов); 404. Заметки только добавляются (`lead_note`) |
 
+**UTM и ссылки** (`AdminLinkController`, таблица `short_link`) — короткие ссылки `julierez.ru/r/{slug}` на страницы сайта с UTM-метками:
+
+| Запрос | Ответ |
+|---|---|
+| `GET /api/admin/links?q=…&source=telegram&status=active\|inactive` | `{"items","total","sources":{utm_source→N}}`, до 500 строк, от новых; в строке — поля ссылки, `clicks`, `last_click_at`, `full_url`, `short_url` |
+| `GET /api/admin/links/{id}` | ссылка; 404 |
+| `POST /api/admin/links` `{name, target, utm_source, utm_medium, utm_campaign, utm_content?, utm_term?, slug?}` | 201. `target` — путь (`/services#faq`) или адрес julierez.ru; .html и слэш в конце убираются; чужой домен — `foreign_host`, `utm_*` в адресе — `utm_in_target`. `slug` — `[a-z0-9-]`, до 32, приводится к строчным; пустой — сгенерируется из 6 символов без похожих букв; занятый — `taken` |
+| `PATCH /api/admin/links/{id}` — `name, target, utm_*, active` | обновлённая ссылка. `slug` не меняется (`readonly`): ссылка уже может быть опубликована, для нового адреса — «Дублировать» в админке |
+
+Удаления нет — ссылку выключают (`active: false`).
+
+**Оформление** (`AdminSettingsController`, таблица `site_setting`): `GET /api/admin/settings/winter` и `PUT` `{enabled, starts_on?, ends_on?}` — зимняя тема сайта. Даты московские, включительно, `ends_on` не раньше `starts_on` (`before_start`). В ответе `active` — показывается ли тема сейчас.
+
 `source_group` — группа из `App\Lead\SourceGroup`; `referral` («Рекомендация») сайт не присваивает, её выбирают вручную. В строке списка `analytics` — посетитель разрешил аналитику (сайт прислал источник визита).
 
 Демо-заявки для локальной админки: `php bin/console app:leads:demo` — 8 заявок с именами и текстами из макета (разные источники и пути, одна без аналитики, одна «вручную»). Повторный запуск заменяет прошлые демо (метка `request_hash = 'demo'`), `--remove` удаляет. При `APP_ENV=prod` команда отказывается работать.
 
 Без входа любой запрос получает 401 `unauthorized`. Даты отдаются в UTC (ISO 8601), админка и CSV показывают московское время.
+
+## Публичные адреса кроме формы
+
+- `GET /r/{slug}` (`ShortLinkController`) — 302 на страницу сайта с UTM-метками, `Location` относительный (всегда свой домен), `Cache-Control: no-store`, `X-Robots-Tag: noindex`. 302, а не 301: назначение можно поменять в админке. Переход засчитывается (`clicks`, `last_click_at`), кроме HEAD, пустого User-Agent, ботов и превью мессенджеров (TelegramBot, vkShare, WhatsApp…). Выключенная ссылка ведёт на `/` без меток и не считается; неизвестная — 404 (nginx показывает страницу 404 сайта). Клики — не визиты Метрики: метки из адреса уходят в первый hit счётчика только при согласии на cookies.
+- `GET /api/site/winter` (`SiteController`) — `{"active": bool}` для зимнего оформления, без cookie; сайт спрашивает не чаще раза в 10 минут (`site/src/scripts/winter.ts`).
 
 ## Контракт POST /api/leads
 

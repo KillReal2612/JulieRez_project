@@ -19,6 +19,8 @@ final class SourceGroup
         'google' => 'Google',
         'avito' => 'Авито',
         'instagram' => 'Instagram',
+        'hh' => 'HeadHunter',
+        'dzen' => 'Дзен',
         'referral' => 'Рекомендация',
         'other' => 'Другое',
         'direct' => 'Прямой заход',
@@ -27,19 +29,23 @@ final class SourceGroup
     private const TAGS = [
         'vk' => '/^(vk|vkontakte|vk\.com|vk_?ads|вк)/u',
         'telegram' => '/^(tg|telegram|t\.me)/u',
-        'yandex' => '/^(yandex|ya|yd|direct_yandex|yandex_direct|dzen)/u',
+        'dzen' => '/^(dzen|zen)\b/u',
+        'yandex' => '/^(yandex|ya|yd|direct_yandex|yandex_direct)/u',
         'google' => '/^(google|gads|adwords)/u',
         'avito' => '/^avito/u',
         'instagram' => '/^(instagram|insta|ig)\b/u',
+        'hh' => '/^(hh|headhunter)\b/u',
     ];
 
     private const HOSTS = [
         'vk' => '/(^|\.)vk\.(com|ru)$/',
         'telegram' => '/(^|\.)(t\.me|telegram\.(org|me))$/',
-        'yandex' => '/(^|\.)(yandex\.[a-z.]+|ya\.ru|dzen\.ru)$/',
+        'dzen' => '/(^|\.)dzen\.ru$/',
+        'yandex' => '/(^|\.)(yandex\.[a-z.]+|ya\.ru)$/',
         'google' => '/(^|\.)google\.[a-z.]+$/',
         'avito' => '/(^|\.)avito\.ru$/',
         'instagram' => '/(^|\.)instagram\.com$/',
+        'hh' => '/(^|\.)hh\.ru$/',
     ];
 
     public static function classify(?string $source, ?string $utmSource, ?string $referrer): ?string
