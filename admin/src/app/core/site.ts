@@ -1,3 +1,5 @@
+import { computed, signal } from '@angular/core';
+
 /** Адрес сайта: из него и пути собираются полные ссылки (api SITE_ORIGIN). */
 export const SITE_ORIGIN = 'https://julierez.ru';
 
@@ -28,12 +30,18 @@ export const SITE_PAGES: { path: string; label: string }[] = [
 // Источник — где именно (площадка, чат, блогер); канал — как (тип размещения, платно или нет);
 // кампания — зачем; контент — что именно (формат + дата ГГ_ММ_ДД); ключевое слово — для кого (необязательно).
 
-/** formats — ключ FORMATS_BY: какие форматы контента предлагать для этого источника. */
-export interface SourcePreset { label: string; source: string; medium: string; slug: string; formats?: string }
+/** formats — ключ FORMATS_BY: какие форматы контента предлагать для этого источника; id — своя кнопка Юли. */
+export interface SourcePreset { label: string; source: string; medium: string; slug: string; formats?: string; id?: number }
+/** Кнопка канала, кампании или ключевого слова; id — своя кнопка Юли. */
+export interface TagPreset { label: string; value: string; id?: number }
+
+/** Группы источников — ключ хранится у своих кнопок (api UtmPresetQuery::GROUPS). */
+export type SourceGroupKey = 'social' | 'work' | 'job_chats' | 'influencer' | 'other';
 
 /** Источники по группам: кнопка ставит источник, обычный для него канал и основу короткого идентификатора. */
-export const SOURCE_GROUPS: { title: string; items: SourcePreset[] }[] = [
+export const SOURCE_GROUPS: { key: SourceGroupKey; title: string; items: SourcePreset[] }[] = [
   {
+    key: 'social',
     title: 'Мои соцсети',
     items: [
       { label: 'Telegram', source: 'telegram', medium: 'social', slug: 'tg', formats: 'tg' },
@@ -48,6 +56,7 @@ export const SOURCE_GROUPS: { title: string; items: SourcePreset[] }[] = [
     ],
   },
   {
+    key: 'work',
     title: 'Работа и объявления',
     items: [
       { label: 'HH', source: 'hh', medium: 'jobs', slug: 'hh', formats: 'hh' },
@@ -55,6 +64,7 @@ export const SOURCE_GROUPS: { title: string; items: SourcePreset[] }[] = [
     ],
   },
   {
+    key: 'job_chats',
     title: 'Чаты вакансий',
     items: [
       { label: 'Вакансии Инфобизнес', source: 'vacancies_infobiz', medium: 'job_chat', slug: 'infobiz', formats: 'chat' },
@@ -64,10 +74,12 @@ export const SOURCE_GROUPS: { title: string; items: SourcePreset[] }[] = [
     ],
   },
   {
+    key: 'influencer',
     title: 'Блогеры',
     items: [{ label: 'Даня Волк', source: 'danya_volk', medium: 'influencer_paid', slug: 'volk' }],
   },
   {
+    key: 'other',
     title: 'Другое',
     items: [
       { label: 'Email', source: 'email', medium: 'email', slug: 'email', formats: 'email' },
@@ -78,7 +90,7 @@ export const SOURCE_GROUPS: { title: string; items: SourcePreset[] }[] = [
 export const LINK_PRESETS: SourcePreset[] = SOURCE_GROUPS.flatMap((g) => g.items);
 
 /** Каналы (utm_medium). */
-export const MEDIUM_PRESETS: { label: string; value: string }[] = [
+export const MEDIUM_PRESETS: TagPreset[] = [
   { label: 'Соцсети', value: 'social' },
   { label: 'Соцсети, платно', value: 'paid_social' },
   { label: 'Чат вакансий', value: 'job_chat' },
@@ -95,7 +107,7 @@ export const MEDIUM_PRESETS: { label: string; value: string }[] = [
 export const isInfluencer = (medium: string) => medium.trim().toLowerCase().startsWith('influencer');
 
 /** Формат контента: код в метке, подпись кнопки; dated — с датой публикации (post_26_12_19), иначе постоянное место (bio). */
-export interface ContentFormat { label: string; prefix: string; dated: boolean }
+export interface ContentFormat { label: string; prefix: string; dated: boolean; id?: number }
 const f = (prefix: string, label: string, dated = true): ContentFormat => ({ prefix, label, dated });
 const BIO = f('bio', 'Шапка профиля', false);
 const CHANNEL_BIO = f('bio', 'Описание канала', false);
@@ -138,10 +150,60 @@ export const PLATFORMS: { label: string; prefix: string }[] = [
 /** Все коды форматов (для разбора метки) с подписью из первой площадки, где формат встречается. */
 export const CONTENT_FORMATS: ContentFormat[] = [...new Map(Object.values(FORMATS_BY).flat().reverse().map((x) => [x.prefix, x])).values()];
 
-/** Метка контента: [площадка_]формат[_qr][_ГГ_ММ_ДД]. */
-const CONTENT_RE = new RegExp(
-  `^(?:(${PLATFORMS.map((p) => p.prefix).join('|')})_)?(${CONTENT_FORMATS.map((x) => x.prefix).join('|')})(_qr)?(?:_(\\d{2})_(\\d{2})_(\\d{2}))?$`,
-);
+// ── Свои кнопки Юли (api /api/admin/link-presets, таблица utm_preset) — дополняют встроенные выше ──
+
+export type PresetKind = 'source' | 'medium' | 'campaign' | 'content' | 'term';
+export interface UtmPreset {
+  id: number;
+  kind: PresetKind;
+  label: string;
+  value: string;
+  medium: string | null;
+  source_group: SourceGroupKey | null;
+  slug: string | null;
+  /** Формат контента: ключ FORMATS_BY, null — у всех площадок. */
+  scope: string | null;
+  dated: boolean;
+}
+/** Загружает и меняет UtmPresetsService; всё ниже пересчитывается само. */
+export const customPresets = signal<UtmPreset[]>([]);
+const custom = (kind: PresetKind) => customPresets().filter((p) => p.kind === kind);
+
+/** Источники группами — встроенные и свои. */
+export const sourceGroups = computed(() => SOURCE_GROUPS.map((g) => ({
+  ...g,
+  items: [
+    ...g.items,
+    ...custom('source').filter((p) => p.source_group === g.key && !g.items.some((b) => b.source === p.value)).map((p): SourcePreset => ({
+      id: p.id, label: p.label, source: p.value, medium: p.medium ?? '', slug: p.slug ?? p.value.replace(/[_.]/g, '-'),
+      formats: p.medium === 'job_chat' ? 'chat' : undefined,
+    })),
+  ],
+})));
+export const linkPresets = computed(() => sourceGroups().flatMap((g) => g.items));
+const tags = (base: TagPreset[], kind: PresetKind): TagPreset[] =>
+  [...base, ...custom(kind).filter((p) => !base.some((b) => b.value === p.value)).map((p) => ({ id: p.id, label: p.label, value: p.value }))];
+export const mediumPresets = computed(() => tags(MEDIUM_PRESETS, 'medium'));
+export const termPresets = computed(() => tags(TERM_PRESETS, 'term'));
+const ownCampaigns = computed(() => custom('campaign').map((p): TagPreset => ({ id: p.id, label: p.label, value: p.value })));
+
+const ownFormat = (p: UtmPreset): ContentFormat => ({ id: p.id, label: p.label, prefix: p.value, dated: p.dated });
+/** Форматы площадки: встроенные и свои (для неё или для всех площадок). */
+export function formatsFor(key: string): ContentFormat[] {
+  const base = FORMATS_BY[key] ?? FORMATS_BY['other'];
+  const own = custom('content').filter((p) => (p.scope === null || p.scope === key) && !base.some((b) => b.prefix === p.value));
+  return [...base, ...own.map(ownFormat)];
+}
+/** Все коды форматов, включая свои: для разбора метки и подписи. */
+export const contentFormats = computed(() => [
+  ...CONTENT_FORMATS,
+  ...custom('content').filter((p) => !CONTENT_FORMATS.some((b) => b.prefix === p.value)).map(ownFormat),
+]);
+
+/** Метка контента: [площадка_]формат[_qr][_ГГ_ММ_ДД]; свои форматы тоже. */
+const contentRe = computed(() => new RegExp(
+  `^(?:(${PLATFORMS.map((p) => p.prefix).join('|')})_)?(${[...new Set(contentFormats().map((x) => x.prefix))].join('|')})(_qr)?(?:_(\\d{2})_(\\d{2})_(\\d{2}))?$`,
+));
 
 /** Разобранная метка контента; qr — ссылка для QR-кода (сканы считаются отдельно от кликов). */
 export interface ContentParts {
@@ -153,7 +215,7 @@ export interface ContentParts {
 
 /** null — метка не по схеме (вписана руками). */
 export function parseContent(content: string): ContentParts | null {
-  const m = CONTENT_RE.exec(content.trim().toLowerCase());
+  const m = contentRe().exec(content.trim().toLowerCase());
   if (!m) return null;
   return { platform: m[1] ?? null, format: m[2], qr: !!m[3], date: m[4] ? { yy: m[4], mm: m[5], dd: m[6] } : null };
 }
@@ -163,7 +225,7 @@ export function buildContent(p: ContentParts): string {
 }
 
 /** Ключевое слово (необязательно): роль в вакансии, ниша. */
-export const TERM_PRESETS: { label: string; value: string }[] = [
+export const TERM_PRESETS: TagPreset[] = [
   { label: 'SMM-менеджер', value: 'smm_manager' },
   { label: 'Контент-маркетолог', value: 'content_marketer' },
   { label: 'Инфобизнес', value: 'infobiz' },
@@ -179,12 +241,13 @@ export function mskDate(date = new Date()): { yy: string; mm: string; dd: string
 }
 
 /** Кампании: портфолио и поиск работы за текущий месяц (job_search_26_12). */
-export function campaignPresets(date = new Date()): { label: string; value: string }[] {
+export function campaignPresets(date = new Date()): TagPreset[] {
   const { yy, mm } = mskDate(date);
-  return [
+  const base: TagPreset[] = [
     { label: 'Портфолио', value: 'portfolio' },
     { label: `Поиск работы · ${mm}.${yy}`, value: `job_search_${yy}_${mm}` },
   ];
+  return [...base, ...ownCampaigns().filter((c) => !base.some((b) => b.value === c.value))];
 }
 
 /** utm_content по формату: post_26_12_19, у блогера — tg_post_26_12_19, для QR — reels_qr_26_12_19; постоянное место — без даты (bio). */

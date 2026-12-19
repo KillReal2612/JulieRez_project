@@ -71,14 +71,37 @@ function touch() {
   touched = at;
   try { sessionStorage.setItem(visitKey, JSON.stringify({ at, visit })); } catch { /* только в памяти */ }
 }
-// В hit нет query (кроме UTM-меток входа) и внешнего referrer. Для отчёта разрешены только известные
-// категории, произвольные метки и домены остаются вне счётчика.
+// В hit нет query (кроме UTM-меток входа) и внешнего referrer. В отчёт уходит только категория по схеме меток
+// (как группы заявок в админке, api/src/Lead/SourceGroup.php): имя блогера, название чата и произвольные метки
+// остаются вне счётчика — их видно в отчёте «Метки UTM». Категория чата, блогера и рекомендации берётся
+// по каналу (utm_medium), поэтому новый блогер или чат из «UTM и ссылки» попадает в свою категорию без пересборки.
+const ENTRY_TAGS: [string, RegExp][] = [
+  ['direct_yandex', /^(direct_yandex|yandex_direct)$/],
+  ['vk', /^(vk|vkontakte|vk\.com|vk_?ads|вк)/],
+  ['telegram', /^(tg|telegram|t\.me)/],
+  ['dzen', /^(dzen|zen)\b/],
+  ['yandex', /^(yandex|ya|yd)/],
+  ['google', /^(google|gads|adwords)/],
+  ['avito', /^avito/],
+  ['instagram', /^(instagram|insta|ig)\b/],
+  ['hh', /^(hh|headhunter)\b/],
+  ['threads', /^threads\b/],
+  ['tiktok', /^(tiktok|tik_tok)\b/],
+  ['youtube', /^(youtube|yt)\b/],
+  ['max', /^max(_messenger)?$/],
+  ['pinterest', /^pinterest\b/],
+  ['email', /^(email|e_?mail|newsletter)\b/],
+  ['offline', /^(offline|qr)\b/],
+];
 function entrySource() {
   const tag = visit?.utm?.utm_source;
   if (typeof tag === 'string' && tag) {
+    const medium = String(visit?.utm?.utm_medium ?? '').trim().toLowerCase();
+    if (medium === 'job_chat') return 'job_chats';
+    if (medium.startsWith('influencer')) return 'influencer';
+    if (medium === 'referral') return 'recommendation';
     const source = tag.trim().toLowerCase();
-    return ['avito', 'vk', 'telegram', 'instagram', 'hh', 'dzen', 'yandex', 'google', 'direct_yandex'].includes(source)
-      ? source : 'other_tagged';
+    return ENTRY_TAGS.find(([, re]) => re.test(source))?.[0] ?? 'other_tagged';
   }
   return visit?.referrer ? 'referral' : 'direct';
 }

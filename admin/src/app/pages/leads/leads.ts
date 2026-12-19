@@ -4,9 +4,11 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import {
-  SERVICE_LABELS, SOURCE_LABELS, STATUS_LABELS, STATUSES, duration, formLabel, initials, sourceLabel, statusClass, summaryLine,
+  SERVICE_LABELS, STATUS_LABELS, STATUSES, duration, formLabel, initials, isSourceKey, sourceLabel, sourceMenu, splitSource,
+  statusClass, summaryLine,
 } from '../../core/labels';
 import { LeadsService } from '../../core/leads.service';
+import { UtmPresetsService } from '../../core/presets.service';
 import { LeadStatus } from '../../core/models';
 import { MskPipe } from '../../core/msk';
 
@@ -39,7 +41,7 @@ export class LeadsPage {
 
   protected readonly filter = computed(() => ({
     status: (STATUSES as string[]).includes(this.status() ?? '') ? (this.status() as LeadStatus) : null,
-    source: this.source() && this.source()! in SOURCE_LABELS ? this.source()! : null,
+    source: this.source() && (isSourceKey(this.source()!) || this.source() === 'none') ? this.source()! : null,
     q: (this.q() ?? '').trim(),
     page: this.page(),
   }));
@@ -58,17 +60,28 @@ export class LeadsPage {
     return status ? counts[status] : Object.values(counts).reduce((a, b) => a + b, 0);
   }
 
-  /** Источники, которые есть в базе, — в порядке подписей. */
-  protected readonly sourceOptions = computed(() => {
-    const present = this.list.hasValue() ? this.list.value().sources : {};
-    return Object.keys(SOURCE_LABELS).filter((key) => present[key] || key === this.filter().source);
+  /** Источники из коротких ссылок и заявок: новая ссылка — сразу строка в фильтре. */
+  private readonly found = rxResource({ stream: () => this.leads.sources() });
+
+  /** Все источники группами, как в «UTM и ссылки»; рядом — число заявок (у группы — вместе с уточнёнными). */
+  protected readonly sourceGroups = computed(() => {
+    const counts = this.list.hasValue() ? this.list.value().sources : {};
+    const selected = this.filter().source;
+    const found = [...(this.found.hasValue() ? this.found.value() : []), ...Object.keys(counts), ...(selected ? [selected] : [])];
+    const total = (key: string) => key.includes(':') || key === 'none'
+      ? counts[key] ?? 0
+      : Object.entries(counts).reduce((sum, [k, n]) => sum + (k === key || splitSource(k)[0] === key && splitSource(k)[1] !== null ? n : 0), 0);
+    return sourceMenu(found, 'filter').map((g) => ({
+      title: g.title,
+      items: g.items.map((i) => ({ key: i.key, label: total(i.key) ? `${i.label} · ${total(i.key)}` : i.label })),
+    }));
   });
-  protected readonly sourceNames: Record<string, string> = SOURCE_LABELS;
   protected readonly Math = Math;
 
   protected readonly search = new FormControl('', { nonNullable: true });
 
   constructor() {
+    inject(UtmPresetsService).ensureLoaded();
     effect(() => {
       this.filter();
       this.leads.lastListUrl = this.router.url;

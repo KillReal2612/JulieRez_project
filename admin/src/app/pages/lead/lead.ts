@@ -5,11 +5,13 @@ import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
   CHANNEL_LABELS, CTA_SOURCE_LABELS, DELETE_REASONS, FORM_LABELS, MANUAL, SERVICE_LABELS, STATUS_LABELS, STATUSES, WORK_LABELS,
-  cases, contactHref, duration, formLabel, pageLabel, slidesOf, sourceLabel, statusClass, works,
+  cases, contactHref, duration, formLabel, pageLabel, slidesOf, sourceFullLabel, sourceLabel, splitSource, statusClass, works,
 } from '../../core/labels';
 import { LeadsService } from '../../core/leads.service';
+import { UtmPresetsService } from '../../core/presets.service';
 import { JourneyStep, Lead, LeadStatus } from '../../core/models';
 import { MskPipe } from '../../core/msk';
+import { parseContent } from '../../core/site';
 import { LeadForm } from './lead-form';
 
 const NOTE_MAX = 5000;
@@ -27,7 +29,7 @@ interface Event {
 /** «из рекламы ВКонтакте», «из Яндекса», «с Авито». */
 const FROM: Record<string, string> = {
   vk: 'ВКонтакте', telegram: 'Telegram', yandex: 'Яндекса', google: 'Google', avito: 'Авито', instagram: 'Instagram',
-  hh: 'HeadHunter', dzen: 'Дзена',
+  hh: 'HeadHunter', dzen: 'Дзена', threads: 'Threads', tiktok: 'TikTok', youtube: 'YouTube', max: 'Max', pinterest: 'Pinterest',
 };
 const PAID = /^(cpc|ppc|cpm|cpa|cpv|paid|ads?|target|promo|smm_ads)/i;
 
@@ -40,6 +42,8 @@ interface OriginRow { label: string; value: string | null; href?: string }
 })
 export class LeadPage {
   private readonly leads = inject(LeadsService);
+  // подписи источников из своих кнопок «UTM и ссылки»
+  private readonly presetsLoaded = inject(UtmPresetsService).ensureLoaded();
   private readonly router = inject(Router);
 
   readonly id = input.required({ transform: (v: unknown) => numberAttribute(v, 0) });
@@ -72,8 +76,10 @@ export class LeadPage {
 
   protected readonly contactLink = computed(() => (this.lead.hasValue() ? contactHref(this.lead.value().contact) : null));
   protected readonly service = computed(() => {
-    const id = this.lead.hasValue() ? (this.lead.value().form['service_id'] as string | null) : null;
-    return id ? SERVICE_LABELS[id] ?? id : this.manual() ? 'Услуга не указана' : 'Заявка с сайта';
+    const form = this.lead.hasValue() ? this.lead.value().form : {};
+    const id = form['service_id'] as string | null, note = form['service_note'] as string | null;
+    const label = id ? SERVICE_LABELS[id] ?? id : this.manual() ? 'Услуга не указана' : 'Заявка с сайта';
+    return note ? `${label}: ${note}` : label;
   });
 
   /** «Откуда пришла заявка» — основные строки. */
@@ -86,13 +92,13 @@ export class LeadPage {
     const heard: OriginRow = { label: 'Откуда узнали', value: l.heard_from };
     if (this.manual()) {
       return [
-        { label: 'Источник', value: sourceLabel(l.source_group) },
+        { label: 'Источник', value: sourceFullLabel(l.source_group) },
         heard,
         { label: 'Добавлена', value: 'Вручную, в админке' },
       ].filter((r) => r.value);
     }
     return [
-      { label: 'Источник', value: sourceLabel(l.source_group) },
+      { label: 'Источник', value: sourceFullLabel(l.source_group) },
       heard,
       { label: 'Форма', value: f['form_type'] ? FORM_LABELS[f['form_type'] as string] ?? f['form_type'] : null },
       { label: 'Страница входа', value: a['landing_page'] ? pageLabel(a['landing_page']) : null },
@@ -251,15 +257,28 @@ export class LeadPage {
 
   /** Подпись первого шага: откуда человек пришёл. */
   private arrival(l: Lead): string {
-    const a = l.attribution, group = l.source_group;
-    if (!group) return 'Вход на сайт';
-    if (group === 'direct') return 'Прямой заход';
-    if (group === 'other') {
-      if (a['utm_source']) return `Переход по метке «${a['utm_source']}»`;
-      try { return 'Переход с ' + new URL(a['referrer'] ?? '').hostname; } catch { return 'Переход с другого сайта'; }
-    }
-    const from = FROM[group] ?? sourceLabel(group);
-    const via = group === 'avito' ? 'с' : 'из';
-    return PAID.test(a['utm_medium'] ?? '') ? `Переход из рекламы ${from}` : `Переход ${via} ${from}`;
+    const a = l.attribution;
+    if (!l.source_group) return 'Вход на сайт';
+    const [group, detail] = splitSource(l.source_group);
+    const name = detail ? sourceLabel(l.source_group) : '';
+    const content = a['utm_content'] ?? '';
+    const qr = parseContent(content)?.qr || content === 'qr' || a['utm_source'] === 'qr';
+    const text = ((): string => {
+      switch (group) {
+        case 'direct': return 'Прямой заход';
+        case 'job_chats': return detail ? `Переход из чата «${name}»` : 'Переход из чата вакансий';
+        case 'influencer': return detail ? `Переход от блогера: ${name}` : 'Переход от блогера';
+        case 'referral': return detail ? `Переход по рекомендации: ${name}` : 'Переход по рекомендации';
+        case 'email': return 'Переход из письма';
+        case 'offline': return 'Переход с офлайна';
+        case 'other':
+          if (a['utm_source']) return `Переход по метке «${a['utm_source']}»`;
+          try { return 'Переход с ' + new URL(a['referrer'] ?? '').hostname; } catch { return 'Переход с другого сайта'; }
+      }
+      const from = FROM[group] ?? sourceLabel(group);
+      const via = group === 'avito' ? 'с' : 'из';
+      return PAID.test(a['utm_medium'] ?? '') ? `Переход из рекламы ${from}` : `Переход ${via} ${from}`;
+    })();
+    return qr ? `Скан QR-кода · ${text}` : text;
   }
 }

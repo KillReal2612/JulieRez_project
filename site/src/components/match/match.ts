@@ -364,7 +364,12 @@ function initDeck(root: HTMLElement) {
   }
   deck.addEventListener('pointerup', finish);
   deck.addEventListener('pointercancel', finish);
-  deck.addEventListener('lostpointercapture', finish);
+  // На телефоне палец сразу неявно захвачен фото под ним; наш setPointerCapture на анкету снимает этот захват,
+  // и фото получает lostpointercapture — это не конец жеста. Конец — только когда захват теряет сама анкета.
+  deck.addEventListener('lostpointercapture', (event) => {
+    const card = front();
+    if (card && event.target === slots[card]) finish(event);
+  });
   deck.addEventListener('click', (event) => {
     if (performance.now() < suppressClick) event.stopPropagation();
   }, true);

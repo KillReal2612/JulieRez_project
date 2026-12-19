@@ -1,4 +1,5 @@
 import { JourneySummary, LeadStatus } from './models';
+import { isInfluencer, linkPresets } from './site';
 
 export const STATUS_LABELS: Record<LeadStatus, string> = {
   new: 'Новая',
@@ -19,25 +20,115 @@ export const SERVICE_LABELS: Record<string, string> = {
   single: 'Отдельная задача',
 };
 
-/** Группы источника — api/src/Lead/SourceGroup.php; none — посетитель не дал согласие на аналитику. */
+/**
+ * Источник заявки — api/src/Lead/SourceGroup.php: группа или «группа:метка» (influencer:danya_volk).
+ * none — посетитель не дал согласие на аналитику.
+ */
 export const SOURCE_LABELS: Record<string, string> = {
-  vk: 'ВКонтакте',
   telegram: 'Telegram',
-  yandex: 'Яндекс',
-  google: 'Google',
-  avito: 'Авито',
-  instagram: 'Instagram',
-  hh: 'HeadHunter',
-  dzen: 'Дзен',
   threads: 'Threads',
+  instagram: 'Instagram',
+  vk: 'ВКонтакте',
+  dzen: 'Дзен',
+  tiktok: 'TikTok',
+  youtube: 'YouTube',
+  max: 'Max',
+  pinterest: 'Pinterest',
+  hh: 'HeadHunter',
+  avito: 'Авито',
   job_chats: 'Чаты вакансий',
   influencer: 'Блогеры',
+  yandex: 'Яндекс',
+  google: 'Google',
+  email: 'Email',
+  offline: 'Офлайн',
   referral: 'Рекомендация',
   other: 'Другое',
   direct: 'Прямой заход',
   none: 'Нет данных',
 };
-export const sourceLabel = (group: string | null) => SOURCE_LABELS[group ?? 'none'] ?? group ?? 'Нет данных';
+
+/** Группы, у которых после «:» — конкретный чат, блогер, рекомендатель или метка. */
+const DETAILED = ['job_chats', 'influencer', 'referral', 'other'];
+const DETAIL = /^[a-z0-9][a-z0-9_.-]{0,47}$/;
+/** Названия источников из кнопок «UTM и ссылки», в том числе своих: mari_vacancies → «Мари про вакансии». */
+const sourceName = (source: string) => linkPresets().find((p) => p.source === source)?.label ?? source;
+/** Чаты и блогеры из кнопок схемы — в списке источников даже без ссылок и заявок. */
+const presetSources = () => linkPresets().flatMap((p) => {
+  if (p.medium === 'job_chat') return ['job_chats:' + p.source];
+  if (isInfluencer(p.medium)) return ['influencer:' + p.source];
+  if (p.medium === 'referral') return ['referral:' + p.source];
+  // своя кнопка новой площадки (rutube) — как api SourceGroup: метка не из списка площадок → «Другое · …»
+  return p.id !== undefined && !(p.source in SOURCE_LABELS) ? ['other:' + p.source] : [];
+});
+
+export function splitSource(key: string): [string, string | null] {
+  const i = key.indexOf(':');
+  return i < 0 ? [key, null] : [key.slice(0, i), key.slice(i + 1)];
+}
+
+/** Ключ, который понимает API (none — только для фильтра). */
+export function isSourceKey(key: string): boolean {
+  const [group, detail] = splitSource(key);
+  return group in SOURCE_LABELS && (detail === null || (DETAILED.includes(group) && DETAIL.test(detail)));
+}
+
+/** Коротко, для списка: «Даня Волк», «Telegram», «Другое · rutube». */
+export function sourceLabel(key: string | null): string {
+  const [group, detail] = splitSource(key ?? 'none');
+  if (detail === null) return SOURCE_LABELS[group] ?? group;
+  const name = sourceName(detail);
+  return group === 'job_chats' || group === 'influencer' ? name : `${SOURCE_LABELS[group] ?? group} · ${name}`;
+}
+
+/** Полностью, для карточки: «Блогеры · Даня Волк». */
+export function sourceFullLabel(key: string | null): string {
+  const [group, detail] = splitSource(key ?? 'none');
+  const label = SOURCE_LABELS[group] ?? group;
+  return detail === null ? label : `${label} · ${sourceName(detail)}`;
+}
+
+export interface SourceMenuGroup {
+  title: string;
+  items: { key: string; label: string }[];
+}
+
+const MENU: { title: string; keys: string[] }[] = [
+  { title: 'Мои соцсети', keys: ['telegram', 'threads', 'instagram', 'vk', 'dzen', 'tiktok', 'youtube', 'max', 'pinterest'] },
+  { title: 'Работа и объявления', keys: ['hh', 'avito'] },
+  { title: 'Чаты вакансий', keys: ['job_chats'] },
+  { title: 'Блогеры', keys: ['influencer'] },
+  { title: 'Поиск', keys: ['yandex', 'google'] },
+  { title: 'Другое', keys: ['email', 'offline', 'referral', 'other', 'direct'] },
+];
+/** Строка всей группы: в фильтре — «все», в форме — без уточнения. */
+const GROUP_ITEM: Record<string, [filter: string, form: string]> = {
+  job_chats: ['Все чаты вакансий', 'Чат вакансий (какой — не знаю)'],
+  influencer: ['Все блогеры', 'Блогер (какой — не знаю)'],
+  referral: ['Рекомендация — все', 'Рекомендация'],
+  other: ['Другое — всё', 'Другое'],
+};
+
+/**
+ * Источники группами, как кнопки в «UTM и ссылки». Чаты, блогеры и прочие метки — из кнопок схемы,
+ * коротких ссылок и пришедших заявок (GET /api/admin/leads/sources): новая ссылка сразу даёт строку здесь.
+ */
+export function sourceMenu(found: string[], mode: 'filter' | 'form'): SourceMenuGroup[] {
+  const details = [...new Set([...presetSources(), ...found])].filter((k) => isSourceKey(k) && splitSource(k)[1] !== null);
+  const menu: SourceMenuGroup[] = MENU.map(({ title, keys }) => ({
+    title,
+    items: keys.flatMap((group) => {
+      const own = details
+        .filter((k) => splitSource(k)[0] === group)
+        .map((key) => ({ key, label: sourceLabel(key) }))
+        .sort((a, b) => a.label.localeCompare(b.label, 'ru'));
+      const label = GROUP_ITEM[group]?.[mode === 'filter' ? 0 : 1] ?? SOURCE_LABELS[group];
+      return [{ key: group, label }, ...own];
+    }),
+  }));
+  if (mode === 'filter') menu[menu.length - 1].items.push({ key: 'none', label: SOURCE_LABELS['none'] });
+  return menu;
+}
 
 export const FORM_LABELS: Record<string, string> = { modal: 'Модальная', inline: 'Встроенная', manual: 'Вручную' };
 /** form_type заявки, заведённой в админке (api LeadAdminQuery::FORM_MANUAL). */

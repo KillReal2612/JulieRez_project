@@ -34,7 +34,7 @@ final class ShortLinkApiTest extends WebTestCase
     protected function setUp(): void
     {
         $this->client = self::createClient();
-        $this->db()->executeStatement('TRUNCATE short_link, admin_user RESTART IDENTITY');
+        $this->db()->executeStatement('TRUNCATE short_link, utm_preset, admin_user RESTART IDENTITY');
         self::getContainer()->get('cache.rate_limiter')->clear();
 
         /** @var UserPasswordHasherInterface $hasher */
@@ -232,6 +232,45 @@ final class ShortLinkApiTest extends WebTestCase
             $this->visit($uri);
             self::assertResponseStatusCodeSame(404, $uri);
         }
+    }
+
+    public function testOwnPresets(): void
+    {
+        $this->send('GET', '/api/admin/link-presets');
+        self::assertResponseStatusCodeSame(401);
+        $this->login();
+
+        $this->send('POST', '/api/admin/link-presets', ['kind' => 'source', 'label' => ' Катя  Иванова ', 'value' => 'Katya_Ivanova', 'medium' => 'influencer_free', 'source_group' => 'influencer', 'slug' => 'katya']);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(['source', 'Катя Иванова', 'katya_ivanova', 'influencer_free', 'influencer', 'katya'], [$this->json()['kind'], $this->json()['label'], $this->json()['value'], $this->json()['medium'], $this->json()['source_group'], $this->json()['slug']]);
+        $this->send('POST', '/api/admin/link-presets', ['kind' => 'source', 'label' => 'Ещё раз', 'value' => 'katya_ivanova', 'medium' => 'social', 'source_group' => 'social']);
+        self::assertResponseStatusCodeSame(409);
+
+        $this->send('POST', '/api/admin/link-presets', ['kind' => 'content', 'label' => 'Вебинар', 'value' => 'webinar', 'scope' => 'tg', 'dated' => true]);
+        self::assertResponseStatusCodeSame(201);
+        $this->send('POST', '/api/admin/link-presets', ['kind' => 'content', 'label' => 'Вебинар', 'value' => 'webinar']);
+        self::assertResponseStatusCodeSame(201, 'тот же формат для всех площадок — отдельная кнопка');
+        $this->send('POST', '/api/admin/link-presets', ['kind' => 'term', 'label' => 'Таргетолог', 'value' => 'targetolog']);
+        self::assertResponseStatusCodeSame(201);
+
+        $this->send('POST', '/api/admin/link-presets', ['kind' => 'content', 'label' => '', 'value' => 'web_inar']);
+        self::assertSame(['label' => 'required', 'value' => 'invalid'], $this->json()['fields'], 'в коде формата нет «_»');
+        $this->send('POST', '/api/admin/link-presets', ['kind' => 'content', 'label' => 'QR', 'value' => 'qr']);
+        self::assertSame(['value' => 'invalid'], $this->json()['fields']);
+        $this->send('POST', '/api/admin/link-presets', ['kind' => 'source', 'label' => 'X', 'value' => 'Мой канал', 'source_group' => 'tv']);
+        self::assertSame(['value' => 'invalid', 'medium' => 'required', 'source_group' => 'invalid'], $this->json()['fields']);
+        $this->send('POST', '/api/admin/link-presets', ['kind' => 'color', 'label' => 'X', 'value' => 'x']);
+        self::assertSame(['kind' => 'invalid'], $this->json()['fields']);
+        $this->send('POST', '/api/admin/link-presets', ['kind' => 'term', 'label' => 'X', 'value' => 'x'], 'https://evil.example');
+        self::assertResponseStatusCodeSame(403);
+
+        $this->send('GET', '/api/admin/link-presets');
+        self::assertSame(['katya_ivanova', 'webinar', 'webinar', 'targetolog'], array_column($this->json()['items'], 'value'));
+        $this->send('DELETE', '/api/admin/link-presets/1');
+        self::assertResponseStatusCodeSame(204);
+        $this->send('DELETE', '/api/admin/link-presets/1');
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame(3, (int) $this->db()->fetchOne('SELECT count(*) FROM utm_preset'));
     }
 
     private function visit(string $uri, string $userAgent = self::BROWSER, string $method = 'GET'): void

@@ -30,13 +30,18 @@
     <div class="field">
       <span class="field-label">Источник — быстрые пресеты</span>
       <div class="preset-groups">
-        @for (g of sourceGroups; track g.title) {
+        @for (g of sourceGroups(); track g.title) {
           <div class="preset-group" role="group" [attr.aria-label]="g.title">
             <span class="preset-title">{{ g.title }}</span>
             <div class="presets">
               @for (p of g.items; track p.source) {
-                <button type="button" class="chip" [class.active]="isPreset(p)" [attr.aria-pressed]="isPreset(p)" (click)="applyPreset(p)">{{ p.label }}</button>
+                @if (p.id) {
+                  <span class="chip chip-user" [class.active]="isPreset(p)"><button type="button" [attr.aria-pressed]="isPreset(p)" (click)="applyPreset(p)">{{ p.label }}</button><button type="button" class="chip-del" [attr.aria-label]="'Удалить кнопку «' + p.label + '»'" title="Удалить свою кнопку" (click)="removePreset(p.id!, p.label)">✕</button></span>
+                } @else {
+                  <button type="button" class="chip" [class.active]="isPreset(p)" [attr.aria-pressed]="isPreset(p)" (click)="applyPreset(p)">{{ p.label }}</button>
+                }
               }
+              <app-preset-add kind="source" [group]="g.key" [current]="v().utm_source" [currentMedium]="v().utm_medium" />
             </div>
           </div>
         }
@@ -60,16 +65,26 @@
           @switch (key) {
             @case ('utm_medium') {
               <div class="presets presets-field" role="group" aria-label="Каналы">
-                @for (m of mediums; track m.value) {
-                  <button type="button" class="chip" [class.active]="hasTag(key, m.value)" [attr.aria-pressed]="hasTag(key, m.value)" [title]="m.value" (click)="setTag(key, m.value)">{{ m.label }}</button>
+                @for (m of mediums(); track m.value) {
+                  @if (m.id) {
+                  <span class="chip chip-user" [class.active]="hasTag(key, m.value)"><button type="button" [attr.aria-pressed]="hasTag(key, m.value)" [title]="m.value" (click)="setTag(key, m.value)">{{ m.label }}</button><button type="button" class="chip-del" [attr.aria-label]="'Удалить кнопку «' + m.label + '»'" title="Удалить свою кнопку" (click)="removePreset(m.id!, m.label)">✕</button></span>
+                } @else {
+                    <button type="button" class="chip" [class.active]="hasTag(key, m.value)" [attr.aria-pressed]="hasTag(key, m.value)" [title]="m.value" (click)="setTag(key, m.value)">{{ m.label }}</button>
+                  }
                 }
+                <app-preset-add kind="medium" [current]="v().utm_medium" />
               </div>
             }
             @case ('utm_campaign') {
               <div class="presets presets-field" role="group" aria-label="Кампании">
-                @for (c of campaigns; track c.value) {
-                  <button type="button" class="chip" [class.active]="hasTag(key, c.value)" [attr.aria-pressed]="hasTag(key, c.value)" [title]="c.value" (click)="setTag(key, c.value)">{{ c.label }}</button>
+                @for (c of campaigns(); track c.value) {
+                  @if (c.id) {
+                  <span class="chip chip-user" [class.active]="hasTag(key, c.value)"><button type="button" [attr.aria-pressed]="hasTag(key, c.value)" [title]="c.value" (click)="setTag(key, c.value)">{{ c.label }}</button><button type="button" class="chip-del" [attr.aria-label]="'Удалить кнопку «' + c.label + '»'" title="Удалить свою кнопку" (click)="removePreset(c.id!, c.label)">✕</button></span>
+                } @else {
+                    <button type="button" class="chip" [class.active]="hasTag(key, c.value)" [attr.aria-pressed]="hasTag(key, c.value)" [title]="c.value" (click)="setTag(key, c.value)">{{ c.label }}</button>
+                  }
                 }
+                <app-preset-add kind="campaign" [current]="v().utm_campaign" />
               </div>
             }
             @case ('utm_content') {
@@ -83,8 +98,13 @@
               }
               <div class="presets presets-field" role="group" aria-label="Формат: с датой — сегодняшней">
                 @for (f of formats(); track f.prefix) {
-                  <button type="button" class="chip" [class.active]="hasTag(key, contentFor(f))" [attr.aria-pressed]="hasTag(key, contentFor(f))" [title]="contentFor(f)" (click)="setTag(key, contentFor(f))">{{ f.label }}</button>
+                  @if (f.id) {
+                  <span class="chip chip-user" [class.active]="hasTag(key, contentFor(f))"><button type="button" [attr.aria-pressed]="hasTag(key, contentFor(f))" [title]="contentFor(f)" (click)="setTag(key, contentFor(f))">{{ f.label }}</button><button type="button" class="chip-del" [attr.aria-label]="'Удалить кнопку «' + f.label + '»'" title="Удалить свою кнопку" (click)="removePreset(f.id!, f.label)">✕</button></span>
+                } @else {
+                    <button type="button" class="chip" [class.active]="hasTag(key, contentFor(f))" [attr.aria-pressed]="hasTag(key, contentFor(f))" [title]="contentFor(f)" (click)="setTag(key, contentFor(f))">{{ f.label }}</button>
+                  }
                 }
+                <app-preset-add kind="content" [scope]="formatsScope()" />
               </div>
               <div class="presets presets-field">
                 <button type="button" class="chip chip-qr" [class.active]="qrMark()" [attr.aria-pressed]="qrMark()" (click)="toggleQr()"
@@ -94,9 +114,14 @@
             }
             @case ('utm_term') {
               <div class="presets presets-field" role="group" aria-label="Ключевые слова">
-                @for (t of terms; track t.value) {
-                  <button type="button" class="chip" [class.active]="hasTag(key, t.value)" [attr.aria-pressed]="hasTag(key, t.value)" [title]="t.value" (click)="setTag(key, t.value)">{{ t.label }}</button>
+                @for (t of terms(); track t.value) {
+                  @if (t.id) {
+                  <span class="chip chip-user" [class.active]="hasTag(key, t.value)"><button type="button" [attr.aria-pressed]="hasTag(key, t.value)" [title]="t.value" (click)="setTag(key, t.value)">{{ t.label }}</button><button type="button" class="chip-del" [attr.aria-label]="'Удалить кнопку «' + t.label + '»'" title="Удалить свою кнопку" (click)="removePreset(t.id!, t.label)">✕</button></span>
+                } @else {
+                    <button type="button" class="chip" [class.active]="hasTag(key, t.value)" [attr.aria-pressed]="hasTag(key, t.value)" [title]="t.value" (click)="setTag(key, t.value)">{{ t.label }}</button>
+                  }
                 }
+                <app-preset-add kind="term" [current]="v().utm_term" />
               </div>
             }
           }

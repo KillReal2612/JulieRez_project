@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { Lead, LeadFields, LeadList, LeadNote, LeadStatus } from './models';
 
 export interface LeadFilter {
@@ -33,6 +33,11 @@ export class LeadsService {
   csvUrl(filter: Omit<LeadFilter, 'page'>): string {
     const query = this.params(filter).toString();
     return '/api/admin/leads/export' + (query ? '?' + query : '');
+  }
+
+  /** Источники для фильтра и формы: из коротких ссылок и пришедших заявок. */
+  sources(): Observable<string[]> {
+    return this.http.get<{ sources: string[] }>('/api/admin/leads/sources').pipe(map((r) => r.sources));
   }
 
   get(id: number): Observable<Lead> {

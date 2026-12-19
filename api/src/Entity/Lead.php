@@ -85,6 +85,10 @@ class Lead
     #[ORM\Column(length: 32, nullable: true)]
     private ?string $serviceId = null;
 
+    /** Что за задача у услуги «Отдельная задача» — Юля вписывает в админке. */
+    #[ORM\Column(length: 200, nullable: true)]
+    private ?string $serviceNote = null;
+
     // Атрибуция визита: только при согласии на аналитику.
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $landingPage = null;
@@ -128,8 +132,8 @@ class Lead
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $note = null;
 
-    /** Источник по-человечески (App\Lead\SourceGroup): фильтр «Все источники». NULL — без аналитики. */
-    #[ORM\Column(length: 16, nullable: true)]
+    /** Источник по-человечески (App\Lead\SourceGroup): группа или «группа:метка». NULL — без аналитики. */
+    #[ORM\Column(length: 64, nullable: true)]
     private ?string $sourceGroup = null;
 
     /** Путь до заявки за текущий визит (App\Lead\JourneyParser), только при согласии на аналитику. */

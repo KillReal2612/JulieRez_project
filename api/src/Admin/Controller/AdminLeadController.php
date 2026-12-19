@@ -43,7 +43,7 @@ final class AdminLeadController
     public function export(Request $request): Response
     {
         $moscow = new \DateTimeZone(Labels::TIMEZONE);
-        $lines = [['№', 'Дата (МСК)', 'Клиент', 'Контакт', 'Услуга', 'Источник', 'Статус', 'Сообщение', 'Откуда узнали']];
+        $lines = [['№', 'Дата (МСК)', 'Клиент', 'Контакт', 'Услуга', 'Что за задача', 'Источник', 'Статус', 'Сообщение', 'Откуда узнали']];
         foreach ($this->leads->export($this->filter($request)) as $row) {
             $lines[] = [
                 $row['id'],
@@ -51,7 +51,8 @@ final class AdminLeadController
                 $row['name'],
                 $row['contact'],
                 Labels::SERVICES[$row['service_id'] ?? ''] ?? '',
-                null === $row['source_group'] ? 'Нет данных' : SourceGroup::LABELS[$row['source_group']] ?? $row['source_group'],
+                $row['service_note'] ?? '',
+                SourceGroup::label($row['source_group']),
                 Labels::STATUSES[$row['status']] ?? $row['status'],
                 $row['message'] ?? '',
                 $row['heard_from'] ?? '',
@@ -66,6 +67,13 @@ final class AdminLeadController
         ]);
     }
 
+    /** GET → {"sources": ["telegram", "influencer:danya_volk", …]} — источники для фильтра и формы заявки. */
+    #[Route('/api/admin/leads/sources', name: 'api_admin_lead_sources', methods: ['GET'])]
+    public function sources(): JsonResponse
+    {
+        return new JsonResponse(['sources' => $this->leads->sourceOptions()]);
+    }
+
     #[Route('/api/admin/leads/{id}', name: 'api_admin_lead', requirements: ['id' => Requirement::POSITIVE_INT], methods: ['GET'])]
     public function show(int $id): JsonResponse
     {
@@ -74,7 +82,7 @@ final class AdminLeadController
         return null === $lead ? $this->error(404, 'not_found') : new JsonResponse($lead);
     }
 
-    /** POST {name, contact, message?, heard_from?, service_id?, source_group?, status?, created_at?} → 201 карточка. Заявка «вручную». */
+    /** POST {name, contact, message?, heard_from?, service_id?, service_note?, source_group?, status?, created_at?} → 201 карточка. Заявка «вручную». */
     #[Route('/api/admin/leads', name: 'api_admin_lead_create', methods: ['POST'])]
     public function create(Request $request): JsonResponse
     {
@@ -167,7 +175,7 @@ final class AdminLeadController
 
         return [
             'statuses' => array_values(array_intersect(Lead::STATUSES, explode(',', $request->query->getString('status')))),
-            'source' => isset(SourceGroup::LABELS[$source]) || LeadAdminQuery::SOURCE_NONE === $source ? $source : null,
+            'source' => SourceGroup::isValid($source) || LeadAdminQuery::SOURCE_NONE === $source ? $source : null,
             'search' => mb_substr(trim($request->query->getString('q')), 0, self::SEARCH_MAX),
         ];
     }

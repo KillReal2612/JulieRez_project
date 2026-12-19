@@ -17,6 +17,8 @@ export interface LeadListItem {
   name: string;
   contact: string;
   service_id: string | null;
+  /** Что за задача у «Отдельной задачи» — вписано в админке. */
+  service_note: string | null;
   form_type: string | null;
   source_group: string | null;
   /** Посетитель разрешил аналитику (сайт прислал источник визита). */
@@ -30,7 +32,7 @@ export interface LeadList {
   page: number;
   per_page: number;
   counts: Record<LeadStatus, number>;
-  /** Группа источника → число заявок; `none` — без аналитики. */
+  /** Источник (группа или «группа:метка») → число заявок; `none` — без аналитики. */
   sources: Record<string, number>;
 }
 
@@ -85,6 +87,7 @@ export interface LeadFields {
   message?: string | null;
   heard_from?: string | null;
   service_id?: string | null;
+  service_note?: string | null;
   source_group?: string | null;
   status?: LeadStatus;
   created_at?: string;

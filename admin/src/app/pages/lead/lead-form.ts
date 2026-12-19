@@ -1,8 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, input, OnInit, output, signal } from '@angular/core';
+import { Component, computed, inject, input, OnInit, output, signal } from '@angular/core';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { SERVICE_LABELS, SOURCE_LABELS, STATUS_LABELS, STATUSES } from '../../core/labels';
+import { SERVICE_LABELS, STATUS_LABELS, STATUSES, sourceMenu } from '../../core/labels';
 import { LeadsService } from '../../core/leads.service';
+import { UtmPresetsService } from '../../core/presets.service';
 import { ApiError, Lead, LeadFields, LeadStatus } from '../../core/models';
 import { mskInput } from '../../core/msk';
 
@@ -11,12 +13,16 @@ const NAME_MAX = 80;
 const CONTACT_MAX = 200;
 const MESSAGE_MAX = 3000;
 const HEARD_FROM_MAX = 200;
+const SERVICE_NOTE_MAX = 200;
+/** Услуга, у которой Юля вписывает, что за задача. */
+const SINGLE = 'single';
 
 const ERRORS: Record<string, Record<string, string>> = {
   name: { required: 'Укажите имя', too_long: `Не длиннее ${NAME_MAX} символов` },
   contact: { required: 'Укажите контакт', too_short: 'Не короче 3 символов', too_long: `Не длиннее ${CONTACT_MAX} символов` },
   message: { too_long: `Не длиннее ${MESSAGE_MAX} символов` },
   heard_from: { too_long: `Не длиннее ${HEARD_FROM_MAX} символов` },
+  service_note: { too_long: `Не длиннее ${SERVICE_NOTE_MAX} символов` },
   created_at: { invalid: 'Дата не раньше 2020 года и не позже текущей минуты', readonly: 'Дату заявки с сайта менять нельзя' },
 };
 
@@ -49,10 +55,20 @@ const ERRORS: Record<string, Record<string, string>> = {
         <label>Источник
           <select formControlName="source_group">
             <option value="">Нет данных</option>
-            @for (s of sourceKeys; track s) { <option [value]="s">{{ sources[s] }}</option> }
+            @for (g of sourceGroups(); track g.title) {
+              <optgroup [label]="g.title">
+                @for (o of g.items; track o.key) { <option [value]="o.key">{{ o.label }}</option> }
+              </optgroup>
+            }
           </select>
         </label>
       </div>
+      @if (single()) {
+        <label>Что за задача
+          <input formControlName="service_note" autocomplete="off" placeholder="Например, оформить шапку профиля" [attr.aria-invalid]="!!error('service_note')" />
+          @if (error('service_note'); as e) { <span class="error">{{ e }}</span> }
+        </label>
+      }
       @if (!lead() || withDate()) {
         <div class="two">
           @if (!lead()) {
@@ -88,6 +104,8 @@ const ERRORS: Record<string, Record<string, string>> = {
 })
 export class LeadForm implements OnInit {
   private readonly leads = inject(LeadsService);
+  // подписи источников из своих кнопок «UTM и ссылки»
+  private readonly presetsLoaded = inject(UtmPresetsService).ensureLoaded();
 
   /** Карточка для правки; без неё — новая заявка. */
   readonly lead = input<Lead | null>(null);
@@ -96,8 +114,12 @@ export class LeadForm implements OnInit {
 
   protected readonly services = SERVICE_LABELS;
   protected readonly serviceKeys = Object.keys(SERVICE_LABELS);
-  protected readonly sources = SOURCE_LABELS;
-  protected readonly sourceKeys = Object.keys(SOURCE_LABELS).filter((k) => k !== 'none');
+  /** Источники из коротких ссылок и заявок + текущий у этой заявки — группами, как в «UTM и ссылки». */
+  private readonly found = rxResource({ stream: () => this.leads.sources() });
+  protected readonly sourceGroups = computed(() => {
+    const current = this.lead()?.source_group;
+    return sourceMenu([...(this.found.hasValue() ? this.found.value() : []), ...(current ? [current] : [])], 'form');
+  });
   protected readonly statuses = STATUSES;
   protected readonly statusLabels: Record<string, string> = STATUS_LABELS;
   protected readonly now = mskInput();
@@ -106,12 +128,17 @@ export class LeadForm implements OnInit {
     name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(NAME_MAX)] }),
     contact: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(3), Validators.maxLength(CONTACT_MAX)] }),
     service_id: new FormControl('', { nonNullable: true }),
+    service_note: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(SERVICE_NOTE_MAX)] }),
     source_group: new FormControl('', { nonNullable: true }),
     status: new FormControl<LeadStatus>('new', { nonNullable: true }),
     created_at: new FormControl(mskInput(), { nonNullable: true }),
     message: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(MESSAGE_MAX)] }),
     heard_from: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(HEARD_FROM_MAX)] }),
   });
+
+  private readonly serviceId = toSignal(this.form.controls.service_id.valueChanges, { initialValue: this.form.controls.service_id.value });
+  /** «Отдельная задача» — показываем поле «Что за задача». */
+  protected readonly single = computed(() => this.serviceId() === SINGLE);
 
   protected readonly saving = signal(false);
   protected readonly failed = signal<string | null>(null);
@@ -132,6 +159,7 @@ export class LeadForm implements OnInit {
       name: l.name,
       contact: l.contact,
       service_id: (l.form['service_id'] as string | null) ?? '',
+      service_note: (l.form['service_note'] as string | null) ?? '',
       source_group: l.source_group ?? '',
       created_at: mskInput(l.created_at),
       message: l.message ?? '',
@@ -155,6 +183,8 @@ export class LeadForm implements OnInit {
     this.submitted.set(true);
     this.serverErrors.set({});
     this.failed.set(null);
+    // У другой услуги «Что за задача» скрыто и не сохраняется — не мешает сохранить форму
+    if (this.form.controls.service_id.value !== SINGLE) this.form.controls.service_note.setValue('');
     const v = this.form.getRawValue();
     if (this.form.invalid || !v.name.trim() || !v.contact.trim()) {
       this.form.markAllAsTouched();
@@ -165,6 +195,7 @@ export class LeadForm implements OnInit {
       name: v.name.trim(),
       contact: v.contact.trim(),
       service_id: v.service_id || null,
+      service_note: v.service_id === SINGLE ? v.service_note.trim() || null : null,
       source_group: v.source_group || null,
       message: v.message.trim() || null,
       heard_from: v.heard_from.trim() || null,

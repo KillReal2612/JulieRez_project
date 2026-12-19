@@ -152,11 +152,11 @@ final class AdminApiTest extends WebTestCase
         self::assertStringContainsString('attachment; filename="leads-', $response->headers->get('Content-Disposition'));
         $csv = $response->getContent();
         self::assertStringStartsWith("\u{FEFF}\"№\";\"Дата (МСК)\"", $csv);
-        self::assertStringContainsString("\"1\";\"15.12.2026 12:00\";\"'=HYPERLINK(\"\"x\"\")\";\"'@anna\";\"Аудит проекта\";\"ВКонтакте\";\"Новая\";\"Строка 1\n\"\"Строка 2\"\"\";\"\"", $csv);
+        self::assertStringContainsString("\"1\";\"15.12.2026 12:00\";\"'=HYPERLINK(\"\"x\"\")\";\"'@anna\";\"Аудит проекта\";\"\";\"ВКонтакте\";\"Новая\";\"Строка 1\n\"\"Строка 2\"\"\";\"\"", $csv);
         self::assertStringNotContainsString('Борис', $csv, 'фильтр списка действует и на выгрузку');
 
         $this->client->request('GET', '/api/admin/leads/export');
-        self::assertStringContainsString('"17.12.2026 00:30";"Борис";"\'@boris";"";"Нет данных";"Закрыта"', $this->client->getResponse()->getContent(), 'московское время');
+        self::assertStringContainsString('"17.12.2026 00:30";"Борис";"\'@boris";"";"";"Нет данных";"Закрыта"', $this->client->getResponse()->getContent(), 'московское время');
     }
 
     public function testCardShowsContextAttributionAndConsent(): void
@@ -296,6 +296,52 @@ final class AdminApiTest extends WebTestCase
         $this->patch(2, ['created_at' => '2026-12-14T10:00']);
         self::assertResponseIsSuccessful();
         self::assertSame('2026-12-14T07:00:00Z', $this->json()['created_at'], 'у заведённой вручную — можно');
+    }
+
+    public function testSourcesFromLinksAndDetailedFilter(): void
+    {
+        $this->seedLead('Блогерская', '@b1', null, 'new', '2026-12-15 09:00:00+00', 'influencer:danya_volk');
+        $this->seedLead('Без имени блогера', '@b2', null, 'new', '2026-12-15 10:00:00+00', 'influencer');
+        $this->seedLead('Из чата', '@c1', null, 'new', '2026-12-15 11:00:00+00', 'job_chats:mari_vacancies');
+        $this->db()->insert('short_link', [
+            'slug' => 'katya-post-1912', 'name' => 'Главная · katya_ivanova', 'target' => '/', 'utm_source' => 'katya_ivanova',
+            'utm_medium' => 'influencer_free', 'utm_campaign' => 'portfolio', 'created_at' => '2026-12-19 10:00:00+00', 'updated_at' => '2026-12-19 10:00:00+00',
+        ]);
+        $this->login();
+
+        $this->client->request('GET', '/api/admin/leads/sources');
+        self::assertResponseIsSuccessful();
+        $sources = $this->json()['sources'];
+        foreach (['influencer', 'influencer:danya_volk', 'influencer:katya_ivanova', 'job_chats:mari_vacancies'] as $key) {
+            self::assertContains($key, $sources, 'новая ссылка — сразу в списке');
+        }
+
+        $this->client->request('GET', '/api/admin/leads?source=influencer');
+        self::assertSame(['Без имени блогера', 'Блогерская'], array_column($this->json()['items'], 'name'), 'группа — все блогеры');
+        $this->client->request('GET', '/api/admin/leads?source=influencer:danya_volk');
+        self::assertSame(['Блогерская'], array_column($this->json()['items'], 'name'));
+        self::assertSame(1, $this->json()['sources']['influencer:danya_volk']);
+
+        $this->patch(3, ['source_group' => 'influencer:katya_ivanova']);
+        self::assertSame('influencer:katya_ivanova', $this->json()['source_group']);
+        $this->patch(3, ['source_group' => 'vk:durov']);
+        self::assertSame(['source_group' => 'invalid'], $this->json()['fields']);
+    }
+
+    public function testSingleTaskNote(): void
+    {
+        $this->login();
+        $this->post('/api/admin/leads', ['name' => 'Ольга', 'contact' => '@olga', 'service_id' => 'single', 'service_note' => '  Оформить  шапку профиля ']);
+        self::assertResponseStatusCodeSame(201);
+        self::assertSame(['single', 'Оформить шапку профиля'], [$this->json()['form']['service_id'], $this->json()['form']['service_note']]);
+
+        $this->client->request('GET', '/api/admin/leads', ['q' => 'шапку']);
+        self::assertSame(['Оформить шапку профиля'], array_column($this->json()['items'], 'service_note'), 'поиск и список');
+
+        $this->patch(1, ['service_note' => str_repeat('я', 201)]);
+        self::assertSame(['service_note' => 'too_long'], $this->json()['fields']);
+        $this->patch(1, ['service_id' => 'audit', 'service_note' => 'останется?']);
+        self::assertSame(['audit', null], [$this->json()['form']['service_id'], $this->json()['form']['service_note']], 'у другой услуги задачи нет');
     }
 
     public function testDeleteLeadForeverWithJournal(): void

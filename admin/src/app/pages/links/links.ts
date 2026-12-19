@@ -8,11 +8,13 @@ import { LinkFilter, LinksService } from '../../core/links.service';
 import { ApiError, ShortLink, ShortLinkFields } from '../../core/models';
 import { MskPipe } from '../../core/msk';
 import {
-  CONTENT_FORMATS, ContentFormat, FORMATS_BY, LINK_PRESETS, MEDIUM_PRESETS, PLATFORMS, SITE_ORIGIN, SITE_PAGES, SOURCE_GROUPS,
-  SourcePreset, TERM_PRESETS, UTM_HINTS, buildContent, campaignPresets, contentValue, isInfluencer, parseContent,
+  ContentFormat, PLATFORMS, SITE_ORIGIN, SITE_PAGES, SourcePreset, UTM_HINTS, buildContent, campaignPresets, contentFormats,
+  contentValue, formatsFor, isInfluencer, linkPresets, mediumPresets, parseContent, sourceGroups, termPresets,
 } from '../../core/site';
 import { Hint } from '../../shared/hint';
 import { QrDialog } from './qr-dialog';
+import { PresetAdd } from './preset-add';
+import { UtmPresetsService } from '../../core/presets.service';
 
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as const;
 type UtmKey = (typeof UTM_KEYS)[number];
@@ -83,19 +85,21 @@ const ERRORS: Record<string, Record<string, string>> = {
  */
 @Component({
   selector: 'app-links',
-  imports: [ReactiveFormsModule, NgTemplateOutlet, MskPipe, Hint, QrDialog],
+  imports: [ReactiveFormsModule, NgTemplateOutlet, MskPipe, Hint, QrDialog, PresetAdd],
   templateUrl: './links.html',
 })
 export class LinksPage {
   private readonly links = inject(LinksService);
+  private readonly presets = inject(UtmPresetsService);
 
   protected readonly pages = SITE_PAGES;
-  protected readonly sourceGroups = SOURCE_GROUPS;
-  protected readonly mediums = MEDIUM_PRESETS;
+  // Кнопки — встроенные (site.ts) и свои (UtmPresetsService), список обновляется сам
+  protected readonly sourceGroups = sourceGroups;
+  protected readonly mediums = mediumPresets;
   /** Подписи кнопок с датой — на момент открытия раздела; значение считается в момент нажатия. */
-  protected readonly campaigns = campaignPresets();
+  protected readonly campaigns = computed(() => campaignPresets());
   protected readonly platforms = PLATFORMS;
-  protected readonly terms = TERM_PRESETS;
+  protected readonly terms = termPresets;
   protected readonly hints = UTM_HINTS;
   protected readonly utmKeys = UTM_KEYS;
   protected readonly CUSTOM = CUSTOM;
@@ -117,7 +121,7 @@ export class LinksPage {
     utm_term: new FormControl('', { nonNullable: true }),
   });
   private readonly value = toSignal(this.form.valueChanges.pipe(startWith(null)), { initialValue: null });
-  private readonly v = computed(() => (this.value(), this.form.getRawValue()));
+  protected readonly v = computed(() => (this.value(), this.form.getRawValue()));
 
   /** Ссылка, которую правим; null — новая. */
   protected readonly editing = signal<ShortLink | null>(null);
@@ -207,6 +211,7 @@ export class LinksPage {
   ];
 
   constructor() {
+    this.presets.ensureLoaded();
     this.search.valueChanges
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
       .subscribe((q) => this.filter.update((f) => ({ ...f, q: q.trim() })));
@@ -233,6 +238,12 @@ export class LinksPage {
     return this.v().utm_source === preset.source;
   }
 
+  /** Удалить свою кнопку: ссылки с этой меткой не меняются. */
+  protected removePreset(id: number, label: string): void {
+    if (!confirm(`Удалить кнопку «${label}»? Готовые ссылки не изменятся.`)) return;
+    this.presets.remove(id).subscribe({ error: () => this.notice.set('Кнопка не удалилась — попробуйте ещё раз.') });
+  }
+
   /** Кнопки под полями канала, кампании и ключевого слова: значение целиком. */
   protected setTag(key: UtmKey, value: string): void {
     this.form.controls[key].setValue(value);
@@ -249,10 +260,12 @@ export class LinksPage {
   private readonly formatsKey = computed(() => {
     const v = this.v();
     if (isInfluencer(v.utm_medium)) return this.platform();
-    const preset = LINK_PRESETS.find((p) => p.source === v.utm_source.trim().toLowerCase());
+    const preset = linkPresets().find((p) => p.source === v.utm_source.trim().toLowerCase());
     return preset?.formats ?? (v.utm_medium.trim() === 'job_chat' ? 'chat' : 'other');
   });
-  protected readonly formats = computed(() => FORMATS_BY[this.formatsKey()] ?? FORMATS_BY['other']);
+  protected readonly formats = computed(() => formatsFor(this.formatsKey()));
+  /** Ключ площадки для своего формата: «только для Instagram». */
+  protected readonly formatsScope = this.formatsKey;
 
   /** Ссылка для QR-кода: в контенте отметка _qr — сканы считаются отдельно от кликов по такой же ссылке. */
   protected readonly qrMark = computed(() => {
@@ -279,7 +292,7 @@ export class LinksPage {
     this.platform.set(prefix);
     const parts = parseContent(this.form.controls.utm_content.value);
     if (!parts || !this.influencer()) return;
-    const there = (FORMATS_BY[prefix] ?? []).some((f) => f.prefix === parts.format);
+    const there = formatsFor(prefix).some((f) => f.prefix === parts.format);
     this.setTag('utm_content', there ? buildContent({ ...parts, platform: prefix }) : '');
   }
 
@@ -287,8 +300,8 @@ export class LinksPage {
   private contentLabel(content: string): string {
     const p = parseContent(content);
     if (!p) return content === 'qr' ? 'QR' : content;
-    const list = p.platform ? FORMATS_BY[p.platform] : this.formats();
-    const label = (list.find((f) => f.prefix === p.format) ?? CONTENT_FORMATS.find((f) => f.prefix === p.format)!).label.toLowerCase();
+    const list = p.platform ? formatsFor(p.platform) : this.formats();
+    const label = (list.find((f) => f.prefix === p.format) ?? contentFormats().find((f) => f.prefix === p.format)!).label.toLowerCase();
     const what = p.date ? `${label} ${p.date.dd}.${p.date.mm}` : label;
     const where = PLATFORMS.find((x) => x.prefix === p.platform)?.label;
     return (where ? `${where}, ${what}` : what) + (p.qr ? ' · QR' : '');
@@ -302,7 +315,7 @@ export class LinksPage {
   private autoSlugFor(): string {
     const v = this.form.getRawValue();
     const source = v.utm_source.trim().toLowerCase();
-    const base = LINK_PRESETS.find((p) => p.source === source)?.slug ?? slugify(source);
+    const base = linkPresets().find((p) => p.source === source)?.slug ?? slugify(source);
     if (!base) return '';
     const p = parseContent(v.utm_content);
     const qrOnly = v.utm_content.trim().toLowerCase() === 'qr';
@@ -339,7 +352,7 @@ export class LinksPage {
     const t = this.target();
     const path = v.page === CUSTOM ? ('path' in t ? t.path.split(/[?#]/)[0] : '') : v.page;
     const page = SITE_PAGES.find((p) => p.path === path)?.label ?? (v.page === CUSTOM ? 'Своя страница' : v.page);
-    const source = LINK_PRESETS.find((p) => p.source === v.utm_source.trim())?.label ?? v.utm_source.trim();
+    const source = linkPresets().find((p) => p.source === v.utm_source.trim())?.label ?? v.utm_source.trim();
     const content = withContent ? this.contentLabel(v.utm_content.trim()) : '';
     return [page, source, content].filter(Boolean).join(' · ');
   }
