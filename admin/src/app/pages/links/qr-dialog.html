@@ -1,0 +1,110 @@
+<dialog #dialog class="qr-dialog" aria-labelledby="qr-title" (close)="closed.emit()" (click)="backdrop($event)">
+  <div class="qr-head">
+    <div>
+      <h2 id="qr-title">QR-код</h2>
+      <small>{{ link().short_url.replace('https://', '') }}</small>
+    </div>
+    <button type="button" class="qr-close" aria-label="Закрыть" (click)="close()">✕</button>
+  </div>
+
+  @if (plainLink()) {
+    <div class="qr-plain">
+      <p>Сканы смешаются с кликами по этой ссылке. Чтобы видеть, сколько пришло именно по QR, сделайте для него отдельную ссылку — с отметкой <code>_qr</code>.</p>
+      <button type="button" class="ink" (click)="makeQrLink.emit(); close()">Сделать ссылку для QR</button>
+    </div>
+  }
+
+  <div class="qr-body">
+    <div class="qr-preview">
+      <div class="qr-canvas"><img [src]="preview()" [alt]="'QR-код ' + link().short_url" /></div>
+      @switch (scan()) {
+        @case (true) { <p class="qr-scan ok">✓ Код считывается</p> }
+        @case (false) { <p class="qr-scan bad" role="alert">Камера не считала код — сделайте контрастнее или уберите фото</p> }
+      }
+      <div class="qr-save">
+        <button type="button" class="ink" [disabled]="busy()" (click)="downloadPng()">Скачать PNG</button>
+        <button type="button" (click)="downloadSvg()">SVG</button>
+        <button type="button" [attr.aria-label]="'Копировать картинку'" (click)="copyPng()">{{ copied() ? '✓' : '⧉' }}</button>
+      </div>
+      <small class="muted">PNG — для роликов и сторис, SVG — для печати</small>
+    </div>
+
+    <div class="qr-settings">
+      <div class="field">
+        <span class="field-label">Стиль</span>
+        <div class="presets">
+          @for (p of presets; track p.label) {
+            <button type="button" class="chip" [class.active]="isPreset(p.style)" [attr.aria-pressed]="isPreset(p.style)" (click)="applyPreset(p.style)">{{ p.label }}</button>
+          }
+          @for (p of userPresets(); track p.label) {
+            <span class="chip chip-user" [class.active]="isPreset(p.style)">
+              <button type="button" [attr.aria-pressed]="isPreset(p.style)" (click)="applyPreset(p.style)">{{ p.label }}</button>
+              <button type="button" class="chip-del" [attr.aria-label]="'Удалить стиль «' + p.label + '»'" title="Удалить стиль" (click)="deletePreset(p.label)">✕</button>
+            </span>
+          }
+          @if (naming()) {
+            <span class="preset-new">
+              <input #nameInput type="text" [maxLength]="nameMax" placeholder="Название стиля" aria-label="Название стиля"
+                     [value]="presetName()" (input)="presetName.set($any($event.target).value)" (keydown)="nameKey($event)" />
+              <button type="button" class="chip active" [disabled]="!presetName().trim()" (click)="savePreset()">Сохранить</button>
+              <button type="button" class="chip" (click)="naming.set(false)">Отмена</button>
+            </span>
+          } @else if (canSave()) {
+            <button type="button" class="chip chip-add" (click)="startNaming()">+ Сохранить как свой</button>
+          }
+        </div>
+      </div>
+
+      <ng-template #swatches let-key="key" let-palette="palette" let-label="label">
+        <div class="field">
+          <span class="field-label">{{ label }}</span>
+          <div class="swatches" role="group" [attr.aria-label]="label">
+            @for (c of palette; track c) {
+              <button type="button" class="swatch" [class.on]="color($any(key)) === c" [style.background]="c" [attr.aria-label]="c" [attr.aria-pressed]="color($any(key)) === c"
+                      (click)="set($any(key), c)"></button>
+            }
+            <label class="swatch swatch-custom" [class.on]="custom($any(key), palette)" [title]="'Свой цвет'"
+                   [style.background]="custom($any(key), palette) ? color($any(key)) : null">
+              <input type="color" [value]="color($any(key))" (input)="pickColor($any(key), $event)" [attr.aria-label]="label + ': свой цвет'" />
+              @if (!custom($any(key), palette)) { <span aria-hidden="true">+</span> }
+            </label>
+          </div>
+        </div>
+      </ng-template>
+      <ng-container *ngTemplateOutlet="swatches; context: { key: 'dots', palette: dotColors, label: 'Цвет точек' }" />
+      <ng-container *ngTemplateOutlet="swatches; context: { key: 'eyes', palette: eyeColors, label: 'Цвет углов' }" />
+      <ng-container *ngTemplateOutlet="swatches; context: { key: 'bg', palette: bgColors, label: 'Фон' }" />
+
+      <label class="qr-toggle"><input type="checkbox" [checked]="style().gradient" (change)="toggle('gradient')" /> Градиент: точки переливаются в цвет углов</label>
+
+      <div class="field">
+        <span class="field-label">Форма точек</span>
+        <div class="presets">
+          @for (d of dotShapes; track d.value) {
+            <button type="button" class="chip" [class.active]="style().dotShape === d.value" [attr.aria-pressed]="style().dotShape === d.value" (click)="set('dotShape', d.value)">{{ d.label }}</button>
+          }
+        </div>
+      </div>
+      <div class="field">
+        <span class="field-label">Форма углов</span>
+        <div class="presets">
+          @for (e of eyeShapes; track e.value) {
+            <button type="button" class="chip" [class.active]="style().eyeShape === e.value" [attr.aria-pressed]="style().eyeShape === e.value" (click)="set('eyeShape', e.value)">{{ e.label }}</button>
+          }
+        </div>
+      </div>
+
+      <div class="qr-toggles">
+        <label class="qr-toggle"><input type="checkbox" [checked]="style().photo" (change)="toggle('photo')" /> Моё фото в центре</label>
+        @if (style().photo) {
+          <label class="qr-toggle"><input type="checkbox" [checked]="style().frame" (change)="toggle('frame')" /> Обводка фото — как у углов</label>
+          @if (photoMissing()) { <small class="error">Фото не загрузилось — код без него</small> }
+        }
+        <label class="qr-toggle"><input type="checkbox" [checked]="style().viewfinder" (change)="toggle('viewfinder')" /> Рамка-видоискатель вокруг кода</label>
+        <label class="qr-toggle"><input type="checkbox" [checked]="style().caption" (change)="toggle('caption')" /> Подпись «Наведите камеру» + ссылка</label>
+      </div>
+
+      @for (w of warnings(); track w) { <p class="qr-warn">{{ w }}</p> }
+    </div>
+  </div>
+</dialog>

@@ -6,7 +6,9 @@ namespace App\Lead;
 
 /**
  * Источник заявки по-человечески — для колонки и фильтра «Все источники» в админке.
- * Считается при записи из utm_source / referrer; сырые значения остаются в своих полях.
+ * Считается при записи из utm_source / utm_medium / referrer; сырые значения остаются в своих полях.
+ * Схема меток Юли (2026-12-19): чаты вакансий — utm_medium=job_chat, блогеры — utm_medium=influencer_paid / influencer_free,
+ * источник у них — название чата или имя блогера, поэтому группа берётся по каналу.
  * NULL — посетитель не дал согласие на аналитику, источника нет.
  * referral («Рекомендация») сайт не присваивает: его выбирают вручную в админке.
  */
@@ -21,6 +23,9 @@ final class SourceGroup
         'instagram' => 'Instagram',
         'hh' => 'HeadHunter',
         'dzen' => 'Дзен',
+        'threads' => 'Threads',
+        'job_chats' => 'Чаты вакансий',
+        'influencer' => 'Блогеры',
         'referral' => 'Рекомендация',
         'other' => 'Другое',
         'direct' => 'Прямой заход',
@@ -35,6 +40,7 @@ final class SourceGroup
         'avito' => '/^avito/u',
         'instagram' => '/^(instagram|insta|ig)\b/u',
         'hh' => '/^(hh|headhunter)\b/u',
+        'threads' => '/^threads\b/u',
     ];
 
     private const HOSTS = [
@@ -46,10 +52,18 @@ final class SourceGroup
         'avito' => '/(^|\.)avito\.ru$/',
         'instagram' => '/(^|\.)instagram\.com$/',
         'hh' => '/(^|\.)hh\.ru$/',
+        'threads' => '/(^|\.)threads\.(net|com)$/',
     ];
 
-    public static function classify(?string $source, ?string $utmSource, ?string $referrer): ?string
+    public static function classify(?string $source, ?string $utmSource, ?string $referrer, ?string $utmMedium = null): ?string
     {
+        $medium = mb_strtolower(trim((string) $utmMedium));
+        if ('job_chat' === $medium) {
+            return 'job_chats';
+        }
+        if (str_starts_with($medium, 'influencer')) {
+            return 'influencer';
+        }
         if (null !== $utmSource && '' !== $utmSource) {
             return self::match(mb_strtolower(trim($utmSource)), self::TAGS);
         }

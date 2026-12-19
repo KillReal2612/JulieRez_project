@@ -4,7 +4,7 @@
 
 <section class="pad generator">
   <div class="row gen-head">
-    <h2>{{ editing() ? 'Ссылка julierez.ru/r/' + editing()!.slug : 'Генератор ссылок' }}</h2>
+    <h2>{{ editing() ? 'Ссылка julierez.ru/' + editing()!.slug : 'Генератор ссылок' }}</h2>
     @if (editing(); as l) {
       <span class="fields">
         <span class="pill {{ l.active ? 'p0' : 'p2' }}">{{ l.active ? 'Активна' : 'Выключена' }}</span>
@@ -28,10 +28,17 @@
     </div>
 
     <div class="field">
-      <span class="field-label">Быстрые пресеты</span>
-      <div class="presets" role="group" aria-label="Быстрые пресеты источника">
-        @for (p of presets; track p.source) {
-          <button type="button" class="chip" [class.active]="isPreset(p)" [attr.aria-pressed]="isPreset(p)" (click)="applyPreset(p)">{{ p.label }}</button>
+      <span class="field-label">Источник — быстрые пресеты</span>
+      <div class="preset-groups">
+        @for (g of sourceGroups; track g.title) {
+          <div class="preset-group" role="group" [attr.aria-label]="g.title">
+            <span class="preset-title">{{ g.title }}</span>
+            <div class="presets">
+              @for (p of g.items; track p.source) {
+                <button type="button" class="chip" [class.active]="isPreset(p)" [attr.aria-pressed]="isPreset(p)" (click)="applyPreset(p)">{{ p.label }}</button>
+              }
+            </div>
+          </div>
         }
       </div>
     </div>
@@ -50,6 +57,49 @@
           </span>
           <input [id]="'link-' + key" [formControlName]="key" autocomplete="off" autocapitalize="none" spellcheck="false"
                  [placeholder]="required(key) ? '' : 'Необязательно'" [attr.aria-invalid]="!!error(key)" />
+          @switch (key) {
+            @case ('utm_medium') {
+              <div class="presets presets-field" role="group" aria-label="Каналы">
+                @for (m of mediums; track m.value) {
+                  <button type="button" class="chip" [class.active]="hasTag(key, m.value)" [attr.aria-pressed]="hasTag(key, m.value)" [title]="m.value" (click)="setTag(key, m.value)">{{ m.label }}</button>
+                }
+              </div>
+            }
+            @case ('utm_campaign') {
+              <div class="presets presets-field" role="group" aria-label="Кампании">
+                @for (c of campaigns; track c.value) {
+                  <button type="button" class="chip" [class.active]="hasTag(key, c.value)" [attr.aria-pressed]="hasTag(key, c.value)" [title]="c.value" (click)="setTag(key, c.value)">{{ c.label }}</button>
+                }
+              </div>
+            }
+            @case ('utm_content') {
+              @if (influencer()) {
+                <div class="presets presets-field" role="group" aria-label="Площадка у блогера">
+                  <span class="preset-title">Площадка у блогера</span>
+                  @for (pl of platforms; track pl.prefix) {
+                    <button type="button" class="chip" [class.active]="platform() === pl.prefix" [attr.aria-pressed]="platform() === pl.prefix" (click)="setPlatform(pl.prefix)">{{ pl.label }}</button>
+                  }
+                </div>
+              }
+              <div class="presets presets-field" role="group" aria-label="Формат: с датой — сегодняшней">
+                @for (f of formats(); track f.prefix) {
+                  <button type="button" class="chip" [class.active]="hasTag(key, contentFor(f))" [attr.aria-pressed]="hasTag(key, contentFor(f))" [title]="contentFor(f)" (click)="setTag(key, contentFor(f))">{{ f.label }}</button>
+                }
+              </div>
+              <div class="presets presets-field">
+                <button type="button" class="chip chip-qr" [class.active]="qrMark()" [attr.aria-pressed]="qrMark()" (click)="toggleQr()"
+                        title="Отдельная ссылка для QR-кода: в контенте _qr, сканы считаются отдельно от кликов"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill-rule="evenodd" fill="currentColor" d="M1 1h6v6H1zM2.5 2.5v3h3v-3zM9 1h6v6H9zM10.5 2.5v3h3v-3zM1 9h6v6H1zM2.5 10.5v3h3v-3z"/><path fill="currentColor" d="M9 9h2v2H9zM13 9h2v2h-2zM11 11h2v2h-2zM9 13h2v2H9zM13 13h2v2h-2z"/></svg> Для QR-кода</button>
+                <span class="preset-title">сканы считаются отдельно от кликов</span>
+              </div>
+            }
+            @case ('utm_term') {
+              <div class="presets presets-field" role="group" aria-label="Ключевые слова">
+                @for (t of terms; track t.value) {
+                  <button type="button" class="chip" [class.active]="hasTag(key, t.value)" [attr.aria-pressed]="hasTag(key, t.value)" [title]="t.value" (click)="setTag(key, t.value)">{{ t.label }}</button>
+                }
+              </div>
+            }
+          }
           @if (error(key); as e) { <span class="error">{{ e }}</span> }
         </div>
       }
@@ -96,9 +146,12 @@
 
     <div class="actions gen-actions">
       @if (editing(); as l) {
-        <button type="button" class="ink wide" (click)="copy(l.short_url, 'short')">
-          {{ copied() === 'short' ? '✓ Короткая ссылка скопирована' : '⧉ Копировать короткую ссылку' }}
-        </button>
+        <div class="copy-row">
+          <button type="button" class="ink wide" (click)="copy(l.short_url, 'short')">
+            {{ copied() === 'short' ? '✓ Короткая ссылка скопирована' : '⧉ Копировать короткую ссылку' }}
+          </button>
+          <button type="button" class="qr-btn" (click)="openQr(l)"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill-rule="evenodd" fill="currentColor" d="M1 1h6v6H1zM2.5 2.5v3h3v-3zM9 1h6v6H9zM10.5 2.5v3h3v-3zM1 9h6v6H1zM2.5 10.5v3h3v-3z"/><path fill="currentColor" d="M9 9h2v2H9zM13 9h2v2h-2zM11 11h2v2h-2zM9 13h2v2H9zM13 13h2v2h-2z"/></svg> QR-код</button>
+        </div>
         <button type="submit" [disabled]="saving() || !dirty()">{{ saving() ? 'Сохраняем…' : 'Сохранить изменения' }}</button>
         <button type="button" (click)="toggleActive(l)">{{ l.active ? 'Выключить' : 'Включить' }}</button>
       } @else {
@@ -132,24 +185,50 @@
   @if (list.error()) {
     <p class="empty-row error">Не удалось загрузить ссылки. <button type="button" (click)="list.reload()">Повторить</button></p>
   } @else if (list.hasValue()) {
-    @for (l of list.value().items; track l.id) {
-      <div class="line" [class.off]="!l.active" [class.current]="editing()?.id === l.id">
-        <span><b>{{ l.name }}</b><small>{{ pageLabel(l.target) }} · {{ l.utm_source }} / {{ l.utm_medium }} / {{ l.utm_campaign }}</small></span>
-        <span><button type="button" class="slug" (click)="copy(l.short_url, 'row' + l.id)" [attr.aria-label]="'Копировать ' + l.short_url">/r/{{ l.slug }}</button>
-          <small>{{ copied() === 'row' + l.id ? '✓ Скопировано' : 'нажмите, чтобы скопировать' }}</small></span>
-        <span><b class="num">{{ l.clicks }}</b><small>{{ l.last_click_at ? 'последний ' + (l.last_click_at | msk: 'day') : 'переходов не было' }}</small></span>
-        <span>{{ l.created_at | msk: 'day' }}<small>{{ l.created_at | msk: 'time' }}{{ l.created_by ? ' · ' + l.created_by : '' }}</small></span>
-        <span><span class="pill {{ l.active ? 'p0' : 'p2' }}">{{ l.active ? 'Активна' : 'Выключена' }}</span></span>
-        <span class="row-actions">
-          <button type="button" class="link" (click)="edit(l)">Изменить</button>
-          <button type="button" class="link" (click)="duplicate(l)">Дублировать</button>
-          <button type="button" class="link" (click)="toggleActive(l)">{{ l.active ? 'Выключить' : 'Включить' }}</button>
-        </span>
-      </div>
-    } @empty {
-      <p class="empty-row">{{ filter().q || filter().source || filter().status ? 'Ссылок по этим условиям нет.' : 'Ссылок пока нет — создайте первую в генераторе.' }}</p>
+    @if (filter().status === null) {
+      @for (l of activeItems(); track l.id) { <ng-container *ngTemplateOutlet="row; context: { $implicit: l }" /> }
+      @if (offItems().length) {
+        <button type="button" class="off-toggle" [attr.aria-expanded]="offOpen()" aria-controls="links-off" (click)="toggleOff()">
+          <span class="chev" [class.open]="offOpen()" aria-hidden="true">›</span> Выключенные · {{ offItems().length }}
+          <small>{{ offOpen() ? 'свернуть' : 'показать' }}</small>
+        </button>
+        @if (offOpen()) {
+          <div id="links-off">
+            @for (l of offItems(); track l.id) { <ng-container *ngTemplateOutlet="row; context: { $implicit: l }" /> }
+          </div>
+        }
+      }
+      @if (!list.value().items.length) {
+        <p class="empty-row">{{ filter().q || filter().source || filter().status ? 'Ссылок по этим условиям нет.' : 'Ссылок пока нет — создайте первую в генераторе.' }}</p>
+      }
+    } @else {
+      @for (l of list.value().items; track l.id) { <ng-container *ngTemplateOutlet="row; context: { $implicit: l }" /> }
+      @empty {
+        <p class="empty-row">{{ filter().q || filter().source || filter().status ? 'Ссылок по этим условиям нет.' : 'Ссылок пока нет — создайте первую в генераторе.' }}</p>
+      }
     }
   } @else {
     <p class="empty-row muted">Загружаем…</p>
   }
 </section>
+
+<ng-template #row let-l>
+  <div class="line" [class.off]="!l.active" [class.current]="editing()?.id === l.id">
+    <span><b>{{ l.name }}</b><small>{{ pageLabel(l.target) }} · {{ l.utm_source }} / {{ l.utm_medium }} / {{ l.utm_campaign }}</small></span>
+    <span><button type="button" class="slug" (click)="copy(l.short_url, 'row' + l.id)" [attr.aria-label]="'Копировать ' + l.short_url">/{{ l.slug }}</button>
+      <small>{{ copied() === 'row' + l.id ? '✓ Скопировано' : 'нажмите, чтобы скопировать' }}</small></span>
+    <span><b class="num">{{ l.clicks }}</b><small>{{ l.last_click_at ? 'последний ' + (l.last_click_at | msk: 'day') : 'переходов не было' }}</small></span>
+    <span>{{ l.created_at | msk: 'day' }}<small>{{ l.created_at | msk: 'time' }}{{ l.created_by ? ' · ' + l.created_by : '' }}</small></span>
+    <span><span class="pill {{ l.active ? 'p0' : 'p2' }}">{{ l.active ? 'Активна' : 'Выключена' }}</span></span>
+    <span class="row-actions">
+      <button type="button" class="link" (click)="openQr(l)">QR</button>
+      <button type="button" class="link" (click)="edit(l)">Изменить</button>
+      <button type="button" class="link" (click)="duplicate(l)">Дублировать</button>
+      <button type="button" class="link" (click)="toggleActive(l)">{{ l.active ? 'Выключить' : 'Включить' }}</button>
+    </span>
+  </div>
+</ng-template>
+
+@if (qrLink(); as l) {
+  <app-qr-dialog [link]="l" (closed)="qrLink.set(null)" (makeQrLink)="makeQrLink(l)" />
+}

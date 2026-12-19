@@ -64,7 +64,7 @@ final class ShortLinkApiTest extends WebTestCase
         self::assertSame('tg', $link['slug']);
         self::assertSame('/', $link['target']);
         self::assertSame('https://julierez.ru/?utm_source=telegram&utm_medium=social&utm_campaign=portfolio', $link['full_url']);
-        self::assertSame('https://julierez.ru/r/tg', $link['short_url']);
+        self::assertSame('https://julierez.ru/tg', $link['short_url']);
         self::assertTrue($link['active']);
         self::assertSame(0, $link['clicks']);
         self::assertNull($link['utm_content']);
@@ -118,6 +118,13 @@ final class ShortLinkApiTest extends WebTestCase
         $this->send('POST', '/api/admin/links', ['slug' => 'TG'] + self::TG);
         self::assertResponseStatusCodeSame(422);
         self::assertSame(['slug' => 'taken'], $this->json()['fields']);
+
+        // Ссылки в корне сайта: адрес страницы или служебный путь занять нельзя
+        foreach (['services', 'Cases', 'r', 'api'] as $slug) {
+            $this->send('POST', '/api/admin/links', ['slug' => $slug] + self::TG);
+            self::assertResponseStatusCodeSame(422, $slug);
+            self::assertSame(['slug' => 'reserved'], $this->json()['fields'], $slug);
+        }
     }
 
     public function testEmptySlugIsGenerated(): void
@@ -197,7 +204,7 @@ final class ShortLinkApiTest extends WebTestCase
         self::assertSame('noindex, nofollow', $response->headers->get('X-Robots-Tag'));
         self::assertNull($response->headers->getCookies()[0] ?? null);
 
-        $this->visit('/r/TG');
+        $this->visit('/TG');   // новый вид — в корне сайта
         $this->visit('/r/tg', 'TelegramBot (like TwitterBot)');
         $this->visit('/r/tg', '');
         $this->visit('/r/tg', self::BROWSER, 'HEAD');
@@ -218,7 +225,10 @@ final class ShortLinkApiTest extends WebTestCase
         self::assertSame('/', $this->client->getResponse()->headers->get('Location'));
         self::assertSame(0, (int) $this->db()->fetchOne('SELECT clicks FROM short_link WHERE id = 1'));
 
-        foreach (['/r/nope', '/r/-x', '/r/a_b'] as $uri) {
+        $this->visit('/tg');
+        self::assertSame('/', $this->client->getResponse()->headers->get('Location'));
+
+        foreach (['/r/nope', '/r/-x', '/r/a_b', '/nope', '/a_b', '/tg/x'] as $uri) {
             $this->visit($uri);
             self::assertResponseStatusCodeSame(404, $uri);
         }

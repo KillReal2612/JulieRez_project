@@ -1,13 +1,18 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged, startWith } from 'rxjs';
 import { LinkFilter, LinksService } from '../../core/links.service';
 import { ApiError, ShortLink, ShortLinkFields } from '../../core/models';
 import { MskPipe } from '../../core/msk';
-import { LINK_PRESETS, SITE_ORIGIN, SITE_PAGES, UTM_HINTS } from '../../core/site';
+import {
+  CONTENT_FORMATS, ContentFormat, FORMATS_BY, LINK_PRESETS, MEDIUM_PRESETS, PLATFORMS, SITE_ORIGIN, SITE_PAGES, SOURCE_GROUPS,
+  SourcePreset, TERM_PRESETS, UTM_HINTS, buildContent, campaignPresets, contentValue, isInfluencer, parseContent,
+} from '../../core/site';
 import { Hint } from '../../shared/hint';
+import { QrDialog } from './qr-dialog';
 
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as const;
 type UtmKey = (typeof UTM_KEYS)[number];
@@ -15,6 +20,44 @@ const REQUIRED: UtmKey[] = ['utm_source', 'utm_medium', 'utm_campaign'];
 const CUSTOM = 'custom';
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
 const SLUG_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+const OFF_OPEN_KEY = 'jr-admin-links-off-open';
+/** Свой источник → основа идентификатора: латиница, цифры, дефисы (my_chat → my-chat). */
+const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 20).replace(/-+$/, '');
+/**
+ * Поле, которое форма заполняет сама (название, короткий идентификатор), пока его не переписали руками.
+ * auto — последнее подставленное (null — у открытой ссылки своё значение, не трогаем);
+ * seen — значение при прошлой проверке: если его правят руками (даже стирают), в этот раз не подставляем.
+ */
+class AutoField {
+  auto: string | null = '';
+  private seen = '';
+
+  constructor(private readonly control: FormControl<string>) {}
+
+  /** Подставить next, если поле всё ещё автоматическое. */
+  offer(next: () => string): void {
+    const value = this.control.value;
+    const typed = value !== this.seen;
+    this.seen = value;
+    if (typed || this.auto === null || (value.trim() !== '' && value !== this.auto)) return;
+    const v = next();
+    this.auto = v;
+    this.seen = v;
+    if (v !== value) this.control.setValue(v);
+  }
+
+  /** Новая форма: значение снова автоматическое. */
+  reset(): void {
+    this.auto = '';
+    this.seen = '';
+  }
+
+  /** Открыта ссылка: auto — её значение, если оно было собрано автоматически, иначе null. */
+  adopt(auto: string | null): void {
+    this.auto = auto;
+    this.seen = this.control.value;
+  }
+}
 
 const ERRORS: Record<string, Record<string, string>> = {
   name: { required: 'Назовите ссылку — так её проще найти в списке', too_long: 'Не длиннее 120 символов' },
@@ -25,7 +68,12 @@ const ERRORS: Record<string, Record<string, string>> = {
     invalid: 'Не похоже на адрес страницы сайта',
     too_long: 'Слишком длинный адрес',
   },
-  slug: { invalid: 'Латиница, цифры и дефис, до 32 символов', taken: 'Такая ссылка уже есть — придумайте другую', readonly: 'Идентификатор не меняется' },
+  slug: {
+    invalid: 'Латиница, цифры и дефис, до 32 символов',
+    taken: 'Такая ссылка уже есть — придумайте другую',
+    reserved: 'Это адрес страницы сайта — придумайте другой',
+    readonly: 'Идентификатор не меняется',
+  },
   utm: { required: 'Обязательная метка', too_long: 'Не длиннее 100 символов', invalid: 'Недопустимые символы' },
 };
 
@@ -35,14 +83,19 @@ const ERRORS: Record<string, Record<string, string>> = {
  */
 @Component({
   selector: 'app-links',
-  imports: [ReactiveFormsModule, MskPipe, Hint],
+  imports: [ReactiveFormsModule, NgTemplateOutlet, MskPipe, Hint, QrDialog],
   templateUrl: './links.html',
 })
 export class LinksPage {
   private readonly links = inject(LinksService);
 
   protected readonly pages = SITE_PAGES;
-  protected readonly presets = LINK_PRESETS;
+  protected readonly sourceGroups = SOURCE_GROUPS;
+  protected readonly mediums = MEDIUM_PRESETS;
+  /** Подписи кнопок с датой — на момент открытия раздела; значение считается в момент нажатия. */
+  protected readonly campaigns = campaignPresets();
+  protected readonly platforms = PLATFORMS;
+  protected readonly terms = TERM_PRESETS;
   protected readonly hints = UTM_HINTS;
   protected readonly utmKeys = UTM_KEYS;
   protected readonly CUSTOM = CUSTOM;
@@ -74,8 +127,15 @@ export class LinksPage {
   protected readonly copied = signal<string | null>(null);
   private readonly serverErrors = signal<Record<string, string>>({});
   private readonly submitted = signal(false);
-  /** Название вписано руками — пресеты и выбор страницы его больше не трогают. */
-  private nameTouched = false;
+  /** Название собирается из страницы и меток и меняется вместе с ними («Главная · Даня Волк · Instagram, пост 19.12»). */
+  private readonly autoName = new AutoField(this.form.controls.name);
+  /** Короткий идентификатор новой ссылки — из источника и контента (mari-post-1912), свободный. */
+  private readonly autoSlug = new AutoField(this.form.controls.slug);
+  /** Был ли канал блогерским — при переключении приставка площадки в контенте добавляется или снимается. */
+  private wasInfluencer = false;
+  private lastFormatsKey = 'other';
+  /** Форма заполняется ссылкой из списка — метки не поправляем. */
+  private filling = false;
 
   /** Путь на сайте или ошибка — то же, что проверит сервер (ShortLinkInput::target). */
   protected readonly target = computed((): { path: string } | { error: string } => {
@@ -112,7 +172,7 @@ export class LinksPage {
 
   protected readonly shortPreview = computed(() => {
     const slug = this.editing()?.slug ?? this.v().slug.trim().toLowerCase();
-    return 'julierez.ru/r/' + (slug || '…');
+    return 'julierez.ru/' + (slug || '…');
   });
 
   /** Есть несохранённые правки (для «Сохранить изменения»). */
@@ -132,6 +192,14 @@ export class LinksPage {
     const current = this.filter().source;
     return current && !present.includes(current) ? [...present, current] : present;
   });
+  /** Во вкладке «Все»: активные сверху, выключенные — в сворачиваемой группе (состояние запоминается). */
+  protected readonly activeItems = computed(() => (this.list.hasValue() ? this.list.value().items.filter((l) => l.active) : []));
+  protected readonly offItems = computed(() => (this.list.hasValue() ? this.list.value().items.filter((l) => !l.active) : []));
+  protected readonly offOpen = signal(localStorage.getItem(OFF_OPEN_KEY) === '1');
+  protected toggleOff(): void {
+    this.offOpen.update((open) => !open);
+    localStorage.setItem(OFF_OPEN_KEY, this.offOpen() ? '1' : '0');
+  }
   protected readonly statusTabs: { status: LinkFilter['status']; label: string }[] = [
     { status: null, label: 'Все' },
     { status: 'active', label: 'Активные' },
@@ -142,53 +210,161 @@ export class LinksPage {
     this.search.valueChanges
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
       .subscribe((q) => this.filter.update((f) => ({ ...f, q: q.trim() })));
-    this.form.controls.name.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
-      if (this.form.controls.name.dirty) this.nameTouched = true;
+    // toSignal подписан раньше, поэтому v() и target() здесь уже свежие; повторный вызов после setValue ничего не меняет
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.syncContentPlatform();
+      this.suggestAuto();
     });
-    this.form.controls.page.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.suggestName());
-    this.form.controls.url.valueChanges.pipe(debounceTime(300), takeUntilDestroyed()).subscribe(() => this.suggestName());
+    this.suggestAuto();
+    // список занятых пришёл позже — предложенный идентификатор мог оказаться занят
+    effect(() => {
+      this.takenSlugs();
+      untracked(() => this.suggestAuto());
+    });
   }
 
   // ── Генератор: действия ────────────────────────────────────────────────
-  protected applyPreset(preset: (typeof LINK_PRESETS)[number]): void {
+  /** Источник из схемы: ставит источник и его обычный канал. */
+  protected applyPreset(preset: SourcePreset): void {
     this.form.patchValue({ utm_source: preset.source, utm_medium: preset.medium });
-    if (!this.editing() && !this.form.controls.slug.value.trim()) this.form.patchValue({ slug: this.freeSlug(preset.slug) });
-    this.suggestName();
   }
 
-  protected isPreset(preset: (typeof LINK_PRESETS)[number]): boolean {
+  protected isPreset(preset: SourcePreset): boolean {
+    return this.v().utm_source === preset.source;
+  }
+
+  /** Кнопки под полями канала, кампании и ключевого слова: значение целиком. */
+  protected setTag(key: UtmKey, value: string): void {
+    this.form.controls[key].setValue(value);
+  }
+
+  protected hasTag(key: UtmKey, value: string): boolean {
+    return this.v()[key] === value;
+  }
+
+  /** Блогер: площадку размещения пишем приставкой в контент. */
+  protected readonly influencer = computed(() => isInfluencer(this.v().utm_medium));
+  protected readonly platform = signal('tg');
+  /** Ключ FORMATS_BY: у блогера — площадка, иначе — площадка источника. */
+  private readonly formatsKey = computed(() => {
     const v = this.v();
-    return v.utm_source === preset.source && v.utm_medium === preset.medium;
+    if (isInfluencer(v.utm_medium)) return this.platform();
+    const preset = LINK_PRESETS.find((p) => p.source === v.utm_source.trim().toLowerCase());
+    return preset?.formats ?? (v.utm_medium.trim() === 'job_chat' ? 'chat' : 'other');
+  });
+  protected readonly formats = computed(() => FORMATS_BY[this.formatsKey()] ?? FORMATS_BY['other']);
+
+  /** Ссылка для QR-кода: в контенте отметка _qr — сканы считаются отдельно от кликов по такой же ссылке. */
+  protected readonly qrMark = computed(() => {
+    const content = this.v().utm_content.trim().toLowerCase();
+    return parseContent(content)?.qr ?? content === 'qr';
+  });
+
+  protected contentFor(format: ContentFormat): string {
+    return contentValue(format, this.influencer() ? this.platform() : null, this.qrMark());
   }
 
-  /** Идентификатор по источнику (tg, tg-2…), а если источник свой — случайный из 6 символов. */
+  /** «Для QR-кода»: ставит или снимает _qr у выбранного формата; формата нет — ставит просто qr. */
+  protected toggleQr(): void {
+    const raw = this.form.controls.utm_content.value.trim();
+    const parts = parseContent(raw);
+    if (parts) this.setTag('utm_content', buildContent({ ...parts, qr: !parts.qr }));
+    else if (!raw) this.setTag('utm_content', 'qr');
+    else if (raw === 'qr') this.setTag('utm_content', '');
+    else this.setTag('utm_content', raw.endsWith('_qr') ? raw.slice(0, -3) : raw + '_qr');
+  }
+
+  /** Другая площадка у блогера: тот же формат с той же датой переносим, если он там есть, иначе контент сбрасываем. */
+  protected setPlatform(prefix: string): void {
+    this.platform.set(prefix);
+    const parts = parseContent(this.form.controls.utm_content.value);
+    if (!parts || !this.influencer()) return;
+    const there = (FORMATS_BY[prefix] ?? []).some((f) => f.prefix === parts.format);
+    this.setTag('utm_content', there ? buildContent({ ...parts, platform: prefix }) : '');
+  }
+
+  /** Контент для названия: «Instagram, пост 19.12», «описание канала», «… · QR»; не по схеме — как есть. */
+  private contentLabel(content: string): string {
+    const p = parseContent(content);
+    if (!p) return content === 'qr' ? 'QR' : content;
+    const list = p.platform ? FORMATS_BY[p.platform] : this.formats();
+    const label = (list.find((f) => f.prefix === p.format) ?? CONTENT_FORMATS.find((f) => f.prefix === p.format)!).label.toLowerCase();
+    const what = p.date ? `${label} ${p.date.dd}.${p.date.mm}` : label;
+    const where = PLATFORMS.find((x) => x.prefix === p.platform)?.label;
+    return (where ? `${where}, ${what}` : what) + (p.qr ? ' · QR' : '');
+  }
+
+  /** Занятые идентификаторы — по всем ссылкам, без фильтров списка. */
+  private readonly allLinks = rxResource({ stream: () => this.links.list({ q: '', source: null, status: null }) });
+  private readonly takenSlugs = computed(() => new Set(this.allLinks.hasValue() ? this.allLinks.value().items.map((l) => l.slug) : []));
+
+  /** Идентификатор по меткам: источник-[площадка-]формат-[qr-]ДДММ (mari-post-1912, volk-inst-reels-qr-1912, tg-bio); пусто — без источника. */
+  private autoSlugFor(): string {
+    const v = this.form.getRawValue();
+    const source = v.utm_source.trim().toLowerCase();
+    const base = LINK_PRESETS.find((p) => p.source === source)?.slug ?? slugify(source);
+    if (!base) return '';
+    const p = parseContent(v.utm_content);
+    const qrOnly = v.utm_content.trim().toLowerCase() === 'qr';
+    const tail = p ? [isInfluencer(v.utm_medium) ? p.platform : null, p.format, p.qr ? 'qr' : null, p.date ? p.date.dd + p.date.mm : null] : qrOnly ? ['qr'] : [];
+    const rest = tail.filter(Boolean).join('-');
+    // место под «-2», «-3»… на случай повтора
+    const slug = [base.slice(0, Math.max(4, 29 - (rest ? rest.length + 1 : 0))).replace(/-+$/, ''), rest].filter(Boolean).join('-');
+    return this.freeSlug(slug.slice(0, 29).replace(/-+$/, ''));
+  }
+
+  /** Сгенерировать: читаемый по меткам, если он не стоит уже, иначе — случайный из 6 символов (его больше не меняем сами). */
   protected generateSlug(): void {
-    const preset = LINK_PRESETS.find((p) => p.source === this.form.controls.utm_source.value.trim().toLowerCase());
+    const readable = this.autoSlugFor();
     const random = () => Array.from(crypto.getRandomValues(new Uint32Array(6)), (n) => SLUG_ALPHABET[n % SLUG_ALPHABET.length]).join('');
-    let slug = preset ? this.freeSlug(preset.slug) : random();
-    if (preset && slug === this.form.controls.slug.value) slug = random();
-    this.form.patchValue({ slug });
+    const auto = readable && readable !== this.form.controls.slug.value;
+    const slug = auto ? readable : random();
+    this.form.controls.slug.setValue(slug);
+    this.autoSlug.adopt(auto ? slug : null);
     this.serverErrors.update(({ slug: _, ...rest }) => rest);
   }
 
-  /** Свободный по загруженному списку; если список отфильтрован и занятый не виден — ответит сервер («taken»). */
+  /** Свободный среди всех ссылок; занят — с номером (mari-post-1912-2). */
   private freeSlug(base: string): string {
-    const taken = new Set(this.list.hasValue() ? this.list.value().items.map((l) => l.slug) : []);
+    const taken = this.takenSlugs();
     for (let i = 1; ; i++) {
       const slug = i === 1 ? base : `${base}-${i}`;
       if (!taken.has(slug)) return slug;
     }
   }
 
-  private suggestName(): void {
-    if (this.nameTouched || this.editing()) return;
+  /** Название по странице и меткам: «Страница · Источник · Площадка, формат ДД.ММ». */
+  private autoNameFor(withContent = true): string {
     const v = this.form.getRawValue();
     const t = this.target();
     const path = v.page === CUSTOM ? ('path' in t ? t.path.split(/[?#]/)[0] : '') : v.page;
     const page = SITE_PAGES.find((p) => p.path === path)?.label ?? (v.page === CUSTOM ? 'Своя страница' : v.page);
-    const preset = LINK_PRESETS.find((p) => p.source === v.utm_source);
-    const source = preset?.label ?? v.utm_source.trim();
-    this.form.controls.name.setValue(source ? `${page} · ${source}` : page);
+    const source = LINK_PRESETS.find((p) => p.source === v.utm_source.trim())?.label ?? v.utm_source.trim();
+    const content = withContent ? this.contentLabel(v.utm_content.trim()) : '';
+    return [page, source, content].filter(Boolean).join(' · ');
+  }
+
+  private suggestAuto(): void {
+    this.autoName.offer(() => this.autoNameFor());
+    if (!this.editing()) this.autoSlug.offer(() => this.autoSlugFor());
+  }
+
+  /**
+   * Канал стал блогерским — контенту нужна приставка площадки (tg_post_…), перестал — снимаем.
+   * Сменилась площадка источника, а такого формата там нет (статья в Telegram) — контент сбрасываем.
+   */
+  private syncContentPlatform(): void {
+    if (this.filling) return;
+    const influencer = isInfluencer(this.form.controls.utm_medium.value);
+    const key = this.formatsKey();
+    if (influencer === this.wasInfluencer && key === this.lastFormatsKey) return;
+    this.wasInfluencer = influencer;
+    this.lastFormatsKey = key;
+    const parts = parseContent(this.form.controls.utm_content.value);
+    if (!parts) return;
+    const there = this.formats().some((f) => f.prefix === parts.format);
+    const next = there ? buildContent({ ...parts, platform: influencer ? this.platform() : null }) : '';
+    if (next !== this.form.controls.utm_content.value) this.form.controls.utm_content.setValue(next);
   }
 
   protected error(field: string): string | null {
@@ -240,6 +416,7 @@ export class LinksPage {
         this.edit(link, false);
         this.notice.set(editing ? 'Изменения сохранены. Опубликованная короткая ссылка ведёт по-новому.' : 'Ссылка создана — копируйте и публикуйте.');
         this.list.reload();
+        if (!editing) this.allLinks.reload();
       },
       error: (e: HttpErrorResponse) => {
         this.saving.set(false);
@@ -253,9 +430,11 @@ export class LinksPage {
   /** «Изменить» из списка или после сохранения. */
   protected edit(link: ShortLink, scroll = true): void {
     this.editing.set(link);
-    this.nameTouched = true;
+    this.autoName.adopt(null);
     this.fill(link);
     this.form.patchValue({ slug: link.slug });
+    // своё название не трогаем; собранное автоматически (в том числе по-старому «Страница · Источник») — обновляется
+    this.autoName.adopt([this.autoNameFor(), this.autoNameFor(false)].includes(link.name) ? link.name : null);
     this.form.markAsPristine();
     this.resetMessages();
     if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -264,24 +443,45 @@ export class LinksPage {
   /** «Дублировать»: те же назначение и метки, новый идентификатор. */
   protected duplicate(link: ShortLink): void {
     this.editing.set(null);
+    this.autoName.adopt(null);
     this.fill(link);
+    this.autoSlug.reset();
     this.form.patchValue({ name: `${link.name} (копия)`, slug: '' });
-    this.nameTouched = true;
+    this.autoName.adopt(null);
     this.resetMessages();
-    this.notice.set('Копия: задайте новый короткий идентификатор или оставьте пустым — подберём сами.');
+    this.notice.set('Копия: короткий идентификатор подобран новый — при желании поменяйте.');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /** Окно «QR-код» для сохранённой ссылки; null — закрыто. */
+  protected readonly qrLink = signal<ShortLink | null>(null);
+
+  protected openQr(link: ShortLink): void {
+    this.qrLink.set(link);
+  }
+
+  /** Из окна QR: копия ссылки с отметкой _qr — название и идентификатор соберутся заново (…-qr-1912). */
+  protected makeQrLink(link: ShortLink): void {
+    this.duplicate(link);
+    this.autoName.reset();
+    this.form.controls.name.setValue('');
+    if (!this.qrMark()) this.toggleQr();
+    this.notice.set('Копия для QR: проверьте метки и нажмите «Создать ссылку» — потом скачайте код.');
   }
 
   protected reset(): void {
     this.editing.set(null);
-    this.nameTouched = false;
+    this.autoName.reset();
+    this.autoSlug.reset();
     this.form.reset({ page: '/', url: '', name: '', slug: '', utm_source: '', utm_medium: '', utm_campaign: '', utm_content: '', utm_term: '' });
-    this.suggestName();
     this.resetMessages();
   }
 
   private fill(link: ShortLink): void {
     const known = SITE_PAGES.some((p) => p.path === link.target);
+    const prefix = parseContent(link.utm_content ?? '')?.platform;
+    if (prefix) this.platform.set(prefix);
+    this.filling = true;
     this.form.patchValue({
       page: known ? link.target : CUSTOM,
       url: known ? '' : SITE_ORIGIN + link.target,
@@ -292,6 +492,10 @@ export class LinksPage {
       utm_content: link.utm_content ?? '',
       utm_term: link.utm_term ?? '',
     });
+    this.filling = false;
+    // метки открытой ссылки берём как есть, даже не по нынешней схеме
+    this.wasInfluencer = isInfluencer(link.utm_medium);
+    this.lastFormatsKey = this.formatsKey();
   }
 
   private resetMessages(): void {
@@ -319,7 +523,6 @@ export class LinksPage {
       }
       if (!Object.keys(tags).length) return;
       this.form.patchValue({ ...tags, url: url.toString() });
-      this.suggestName();
     });
   }
 
