@@ -2,6 +2,8 @@
 
 Ветка `kirill/admin`. Схему меток Юля утвердила в Google-таблице «UTM-метки [julierez]», лист «Схема julierez».
 
+**Релиз собран по просьбе Юли:** ветка `release` = `6370e3fb` ← `b92ce53d` (astro check 0 ошибок, `ng build`, `php bin/phpunit` 52/52); Юля пушит `release` и `kirill/admin` через GitHub Desktop (у агента нет доступа к GitHub).
+
 **Выкладка — порядок важен.** Короткие ссылки теперь в корне: `julierez.ru/mari` (раньше `julierez.ru/r/mari`). Без нового конфига nginx новые ссылки отдадут 404.
 1. `deploy/server/deploy.sh` (релиз + миграция `Version20261219120000`).
 2. `cp /srv/julierez/app/deploy/nginx/julierez.ru.conf /etc/nginx/sites-available/ && nginx -t && systemctl reload nginx`.
