@@ -5,6 +5,8 @@ parameters:
     app.allowed_origins: '%env(csv:ALLOWED_ORIGINS)%'
     app.consent_version: '%env(CONSENT_VERSION)%'
     app.admin_origins: '%env(csv:ADMIN_ORIGINS)%'
+    # собранный сайт рядом с api/ (ветка release); переопределяется SITE_DIR (тесты)
+    app.site_dir: '%kernel.project_dir%/../site'
 
 services:
     _defaults:

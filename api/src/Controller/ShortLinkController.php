@@ -13,8 +13,9 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * julierez.ru/{slug} → 302 на страницу своего сайта с UTM-метками.
- * Короткие ссылки в корне (с 2026-12-19, по просьбе Юли): nginx отдаёт сюда только адреса, для которых нет страницы сайта.
- * Прежний вид julierez.ru/r/{slug} работает как раньше — такие ссылки уже опубликованы.
+ * Короткие ссылки в корне (с 2026-12-19, по просьбе Юли): nginx отдаёт сюда только адреса без страницы сайта,
+ * у которых есть файл-маркер (ShortLinkMarkers) — сканеры ботов сюда не доходят.
+ * Прежний вид julierez.ru/r/{slug} — 301 на julierez.ru/{slug} средствами nginx, без PHP.
  * 302, а не 301: назначение можно поменять в админке, не меняя опубликованную ссылку, — браузер её не запомнит.
  * Location — относительный путь: редирект всегда остаётся на том же домене.
  * Метки попадают в адрес страницы до запуска счётчика Метрики, поэтому видны в отчёте «Метки UTM».
@@ -31,7 +32,6 @@ final class ShortLinkController
     {
     }
 
-    #[Route('/r/{slug}', name: 'short_link', requirements: ['slug' => '[A-Za-z0-9-]{1,32}'], methods: ['GET', 'HEAD'])]
     #[Route('/{slug}', name: 'short_link_root', requirements: ['slug' => '[A-Za-z0-9-]{1,32}'], methods: ['GET', 'HEAD'], priority: -100)]
     public function __invoke(string $slug, Request $request): Response
     {
@@ -55,7 +55,7 @@ final class ShortLinkController
         return $response;
     }
 
-    /** nginx подменяет тело на страницу 404 сайта (fastcgi_intercept_errors в location /r/ и @shortlink). */
+    /** nginx подменяет тело на страницу 404 сайта (fastcgi_intercept_errors в location @shortlink). */
     private function notFound(): Response
     {
         return new Response('Not Found', 404, ['Content-Type' => 'text/plain; charset=utf-8', 'X-Robots-Tag' => 'noindex, nofollow', 'Cache-Control' => 'no-store']);

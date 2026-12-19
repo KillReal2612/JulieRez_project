@@ -68,6 +68,7 @@ systemctl restart systemd-journald
 useradd --system --create-home --home-dir /srv/julierez --shell /bin/bash julierez
 chmod 755 /srv/julierez                        # nginx читает /srv/julierez/app/site
 install -d -o julierez -g julierez -m 700 /srv/julierez/shared /srv/julierez/backups
+install -d -o julierez -g julierez -m 755 /srv/julierez/links   # маркеры коротких ссылок: пишет API, читает nginx
 # ключ для своего входа: в /srv/julierez/.ssh/authorized_keys
 ```
 
@@ -202,7 +203,7 @@ deploy/release.sh --push
 ssh julierez@<сервер> /srv/julierez/app/deploy/server/deploy.sh
 ```
 
-`deploy.sh` делает `git fetch` и `reset --hard origin/release`, подключает `api.env.local`, применяет миграции и `cache:clear`. Если изменились конфиги в `deploy/nginx`, `deploy/php-fpm` или `deploy/postgresql`, скрипт напишет об этом. Их нужно скопировать вручную (см. «Конфиги»).
+`deploy.sh` делает `git fetch` и `reset --hard origin/release`, подключает `api.env.local`, применяет миграции, `cache:clear` и пересобирает маркеры коротких ссылок (`app:links:sync`). Если изменились конфиги в `deploy/nginx`, `deploy/php-fpm` или `deploy/postgresql`, скрипт напишет об этом. Их нужно скопировать вручную (см. «Конфиги»).
 
 **Откат:** `deploy.sh <коммит ветки release>` (список — `git log --oneline origin/release`). Код и сайт вернутся, схема БД — нет. Поэтому миграции пишем только добавляющими: новые таблицы и nullable-колонки, без удаления и переименования в том же релизе.
 
@@ -217,12 +218,19 @@ cp /srv/julierez/app/deploy/php-fpm/julierez.conf /etc/php/8.5/fpm/pool.d/ && ph
 cp /srv/julierez/app/deploy/postgresql/julierez.conf /etc/postgresql/18/main/conf.d/ && systemctl restart postgresql
 ```
 
+## Короткие ссылки и боты
+
+Короткие ссылки живут в корне (`julierez.ru/inst`). Чтобы сканеры (`/wp-login`, `/phpmyadmin`…) не доходили до PHP и базы, nginx пускает адрес в API, только если есть пустой файл `/srv/julierez/links/<slug>`. Файлы ведёт API: создаёт при создании ссылки в админке, `app:links:sync` пересобирает каталог из базы при каждой выкладке. В `api.env.local`: `SHORTLINK_MARKERS_DIR=/srv/julierez/links`. Сверх 10 запросов в секунду с одного IP на короткие ссылки — 429.
+
+Занятые сайтом имена (страницы, папки и файлы корня `site/`) админка не выдаёт сама — ручного списка нет. Прежний вид `/r/<slug>` — 301 на `/<slug>` в nginx; блок можно удалить, когда старые адреса заменят в профилях.
+
 ## Проверка после запуска (SEO_SPEC §7.2)
 
 ```bash
 curl -sI http://julierez.ru/services        # 301 → https://julierez.ru/services
-curl -sI https://julierez.ru/<slug>          # 302 → /страница?utm_… (короткая ссылка из админки), неизвестная — страница 404 сайта
-curl -sI https://julierez.ru/r/<slug>        # то же, прежний вид ссылок (уже опубликованные)
+curl -sI https://julierez.ru/<slug>          # 302 → /страница?utm_… (короткая ссылка из админки), неизвестная — 404 сайта из nginx
+curl -sI https://julierez.ru/r/<slug>        # 301 → /<slug> (прежний вид ссылок, уже опубликованные)
+curl -sI https://julierez.ru/wp-login        # 404 из nginx, в журнале php-fpm запроса нет
 curl -sI https://www.julierez.ru/           # 301 → https://julierez.ru/
 curl -sI https://julierez.ru/services/      # 301 → /services
 curl -sI https://julierez.ru/services.html  # 301 → /services
