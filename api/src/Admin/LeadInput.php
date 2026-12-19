@@ -13,13 +13,14 @@ use App\Lead\SourceGroup;
  */
 final class LeadInput
 {
-    public const FIELDS = ['status', 'name', 'contact', 'message', 'heard_from', 'service_id', 'source_group', 'created_at'];
+    public const FIELDS = ['status', 'name', 'contact', 'message', 'heard_from', 'service_id', 'service_note', 'source_group', 'created_at'];
 
     private const NAME_MAX = 80;
     private const CONTACT_MIN = 3;
     private const CONTACT_MAX = 200;
     private const MESSAGE_MAX = 3000;
     private const HEARD_FROM_MAX = 200;
+    private const SERVICE_NOTE_MAX = 200;
 
     /** Дата обращения в поле datetime-local, московское время: 2026-12-18T14:05 */
     private const DATETIME = '/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/';
@@ -67,34 +68,45 @@ final class LeadInput
                 $fields['message'] = '' === $message ? null : $message;
             }
         }
-        if (\array_key_exists('heard_from', $data)) {
-            $value = $data['heard_from'];
+        foreach (['heard_from' => self::HEARD_FROM_MAX, 'service_note' => self::SERVICE_NOTE_MAX] as $key => $max) {
+            if (!\array_key_exists($key, $data)) {
+                continue;
+            }
+            $value = $data[$key];
             if (null !== $value && !\is_string($value)) {
-                $errors['heard_from'] = 'invalid';
+                $errors[$key] = 'invalid';
             } else {
-                $heardFrom = self::line($value);
-                if (mb_strlen($heardFrom) > self::HEARD_FROM_MAX) {
-                    $errors['heard_from'] = 'too_long';
+                $text = self::line($value);
+                if (mb_strlen($text) > $max) {
+                    $errors[$key] = 'too_long';
                 }
-                $fields['heard_from'] = '' === $heardFrom ? null : $heardFrom;
+                $fields[$key] = '' === $text ? null : $text;
             }
         }
         if (\array_key_exists('status', $data) || $create) {
             $status = $data['status'] ?? Lead::STATUS_NEW;
             \in_array($status, Lead::STATUSES, true) ? $fields['status'] = $status : $errors['status'] = 'invalid';
         }
-        foreach (['service_id' => Labels::SERVICES, 'source_group' => SourceGroup::LABELS] as $key => $allowed) {
+        $allowed = [
+            'service_id' => static fn (string $v): bool => isset(Labels::SERVICES[$v]),
+            'source_group' => SourceGroup::isValid(...),
+        ];
+        foreach ($allowed as $key => $valid) {
             if (!\array_key_exists($key, $data)) {
                 continue;
             }
             $value = $data[$key];
             if (null === $value || '' === $value) {
                 $fields[$key] = null;
-            } elseif (\is_string($value) && isset($allowed[$value])) {
+            } elseif (\is_string($value) && $valid($value)) {
                 $fields[$key] = $value;
             } else {
                 $errors[$key] = 'invalid';
             }
+        }
+        // «Что за задача» — только у «Отдельной задачи»: при смене услуги подпись убираем
+        if (\array_key_exists('service_id', $fields) && 'single' !== $fields['service_id']) {
+            $fields['service_note'] = null;
         }
         if (\array_key_exists('created_at', $data)) {
             $createdAt = self::moscow($data['created_at']);

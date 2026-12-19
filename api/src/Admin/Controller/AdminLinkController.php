@@ -14,7 +14,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 /**
- * Раздел «UTM и ссылки»: генератор коротких ссылок julierez.ru/r/{slug}. Доступ — ROLE_ADMIN (access_control).
+ * Раздел «UTM и ссылки»: генератор коротких ссылок julierez.ru/{slug}. Доступ — ROLE_ADMIN (access_control).
  * Удаления нет: опубликованную ссылку выключают, тогда она ведёт на главную без меток.
  */
 final class AdminLinkController

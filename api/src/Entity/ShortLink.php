@@ -8,7 +8,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Короткая ссылка julierez.ru/r/{slug} → страница сайта с UTM-метками (раздел админки «UTM и ссылки»).
+ * Короткая ссылка julierez.ru/{slug} (прежний вид julierez.ru/r/{slug} тоже работает) → страница сайта с UTM-метками (раздел админки «UTM и ссылки»).
  * Читается и пишется через DBAL (App\Link\ShortLinkQuery); маппинг нужен для миграций.
  * Назначение хранится путём на своём домене (/services?x=1#faq) — на чужие сайты редирект невозможен.
  */

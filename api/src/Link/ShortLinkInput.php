@@ -16,6 +16,15 @@ final class ShortLinkInput
     public const FIELDS = ['name', 'target', 'slug', 'active', ...self::UTM];
 
     public const SLUG = '/^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/';
+    /**
+     * Короткие ссылки живут прямо в корне (julierez.ru/mari), а nginx сперва ищет страницу сайта:
+     * идентификатор, совпадающий с адресом страницы или служебным путём, никогда не сработал бы.
+     * Новая страница в корне сайта — добавить её сюда.
+     */
+    public const RESERVED = [
+        'index', 'about', 'approach', 'cases', 'practice', 'privacy', 'services', '404',
+        'sitemap', 'robots', 'og', 'api', 'admin', 'r', 'favicon', 'icon',
+    ];
     private const HOSTS = ['julierez.ru', 'www.julierez.ru'];
     private const NAME_MAX = 120;
     private const TARGET_MAX = 500;
@@ -77,6 +86,8 @@ final class ShortLinkInput
                 $slug = mb_strtolower($slug);
                 if (!preg_match(self::SLUG, $slug)) {
                     $errors['slug'] = 'invalid';
+                } elseif ($create && \in_array($slug, self::RESERVED, true)) {
+                    $errors['slug'] = 'reserved';
                 }
                 $fields['slug'] = $slug;
             } elseif (!$create) {

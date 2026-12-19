@@ -195,7 +195,7 @@ final class ShortLinkQuery
             'updated_at' => $this->iso($row['updated_at']),
             'created_by' => $row['created_by'],
             'full_url' => $origin.self::location($row),
-            'short_url' => $origin.'/r/'.$row['slug'],
+            'short_url' => $origin.'/'.$row['slug'],
         ];
     }
 

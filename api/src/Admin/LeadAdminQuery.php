@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Admin;
 
 use App\Entity\Lead;
+use App\Lead\SourceGroup;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
@@ -27,7 +28,7 @@ final class LeadAdminQuery
     /** Процент просмотра, с которого видео считается досмотренным (как цель video_engaged). */
     public const VIDEO_WATCHED = 75;
 
-    private const LIST_COLUMNS = 'id, created_at, status, name, contact, service_id, form_type, source_group, source, journey';
+    private const LIST_COLUMNS = 'id, created_at, status, name, contact, service_id, service_note, form_type, source_group, source, journey';
 
     public function __construct(private readonly Connection $db)
     {
@@ -68,6 +69,28 @@ final class LeadAdminQuery
     }
 
     /**
+     * Источники для фильтра и формы: из коротких ссылок «UTM и ссылки» и из уже пришедших заявок.
+     * Ссылка с новым источником сразу добавляет его в список, даже если заявок по ней ещё нет.
+     *
+     * @return list<string>
+     */
+    public function sourceOptions(): array
+    {
+        $keys = [];
+        foreach ($this->db->fetchAllAssociative('SELECT DISTINCT utm_source, utm_medium FROM short_link') as $link) {
+            $key = SourceGroup::classify('utm', $link['utm_source'], null, $link['utm_medium']);
+            if (null !== $key) {
+                $keys[$key] = true;
+            }
+        }
+        foreach ($this->db->fetchFirstColumn('SELECT DISTINCT source_group FROM lead WHERE source_group IS NOT NULL') as $key) {
+            $keys[$key] = true;
+        }
+
+        return array_keys($keys);
+    }
+
+    /**
      * Строки для CSV в том же порядке и с тем же фильтром, что список.
      *
      * @param array{statuses: list<string>, source: ?string, search: string} $filter
@@ -77,7 +100,7 @@ final class LeadAdminQuery
     public function export(array $filter): array
     {
         return $this->filtered($filter)
-            ->select('id, created_at, status, name, contact, service_id, source_group, message, heard_from')
+            ->select('id, created_at, status, name, contact, service_id, service_note, source_group, message, heard_from')
             ->orderBy('created_at', 'DESC')->addOrderBy('id', 'DESC')
             ->setMaxResults(self::EXPORT_LIMIT)
             ->fetchAllAssociative();
@@ -119,6 +142,7 @@ final class LeadAdminQuery
                 'section_id' => $lead['section_id'],
                 'section_position' => null === $lead['section_position'] ? null : (int) $lead['section_position'],
                 'service_id' => $lead['service_id'],
+                'service_note' => $lead['service_note'],
             ],
             'attribution' => [
                 'landing_page' => $lead['landing_page'],
@@ -154,8 +178,8 @@ final class LeadAdminQuery
         $now = $this->now();
 
         return (int) $this->db->fetchOne(
-            'INSERT INTO lead (created_at, status, name, contact, message, heard_from, page, form_type, service_id, source_group, request_hash)
-             VALUES (:created_at, :status, :name, :contact, :message, :heard_from, :page, :form_type, :service_id, :source_group, :request_hash)
+            'INSERT INTO lead (created_at, status, name, contact, message, heard_from, page, form_type, service_id, service_note, source_group, request_hash)
+             VALUES (:created_at, :status, :name, :contact, :message, :heard_from, :page, :form_type, :service_id, :service_note, :source_group, :request_hash)
              RETURNING id',
             [
                 'created_at' => $fields['created_at'] ?? $now,
@@ -167,6 +191,7 @@ final class LeadAdminQuery
                 'page' => '',
                 'form_type' => self::FORM_MANUAL,
                 'service_id' => $fields['service_id'] ?? null,
+                'service_note' => $fields['service_note'] ?? null,
                 'source_group' => $fields['source_group'] ?? null,
                 'request_hash' => self::FORM_MANUAL,
             ],
@@ -296,6 +321,11 @@ final class LeadAdminQuery
         }
         if (self::SOURCE_NONE === $filter['source']) {
             $qb->andWhere('source_group IS NULL');
+        } elseif (null !== $filter['source'] && \in_array($filter['source'], SourceGroup::DETAILED, true)) {
+            // «Блогеры» — все блогеры: influencer и influencer:danya_volk
+            $qb->andWhere("(source_group = :source OR source_group LIKE :detailed)")
+                ->setParameter('source', $filter['source'])
+                ->setParameter('detailed', $filter['source'].':%');
         } elseif (null !== $filter['source']) {
             $qb->andWhere('source_group = :source')->setParameter('source', $filter['source']);
         }
@@ -303,7 +333,7 @@ final class LeadAdminQuery
         $search = $filter['search'];
         if ('' !== $search) {
             // Имя, контакт, сообщение, заметки, № заявки и название услуги («аудит» → audit)
-            $or = ['name ILIKE :q', 'contact ILIKE :q', 'message ILIKE :q', 'heard_from ILIKE :q', 'EXISTS (SELECT 1 FROM lead_note n WHERE n.lead_id = lead.id AND n.body ILIKE :q)'];
+            $or = ['name ILIKE :q', 'contact ILIKE :q', 'message ILIKE :q', 'heard_from ILIKE :q', 'service_note ILIKE :q', 'EXISTS (SELECT 1 FROM lead_note n WHERE n.lead_id = lead.id AND n.body ILIKE :q)'];
             $qb->setParameter('q', '%'.addcslashes($search, '%_\\').'%');
             if (preg_match('/^(?:№\s*)?(\d{1,18})$/u', $search, $m)) {
                 $or[] = 'id = :number';
@@ -332,6 +362,7 @@ final class LeadAdminQuery
             'name' => $row['name'],
             'contact' => $row['contact'],
             'service_id' => $row['service_id'],
+            'service_note' => $row['service_note'],
             'form_type' => $row['form_type'],
             'source_group' => $row['source_group'],
             // Посетитель разрешил аналитику: сайт прислал источник визита (без согласия его нет, source_group могли поставить вручную)

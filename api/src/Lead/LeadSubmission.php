@@ -46,7 +46,7 @@ final readonly class LeadSubmission
      */
     public function sourceGroup(): ?string
     {
-        return SourceGroup::classify($this->source, $this->utm['utm_source'] ?? null, $this->referrer);
+        return SourceGroup::classify($this->source, $this->utm['utm_source'] ?? null, $this->referrer, $this->utm['utm_medium'] ?? null);
     }
 
     public function contentHash(): string
