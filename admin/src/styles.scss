@@ -174,7 +174,7 @@ app-hint { display: inline-flex; }
 .hint-tip small { margin: 0; color: #b5b8b0; }
 
 // «Мои ссылки»
-.links-head { margin-top: 34px; }
+.links-head { margin: 0 0 12px; }
 .links-head h2 { margin: 0; }
 .clicks-note { margin: 0; max-width: 520px; }
 .links .cols, .links .line { grid-template-columns: 1.6fr 1fr .7fr .8fr .8fr 1.25fr; }
@@ -310,3 +310,21 @@ app-preset-add { display: contents; }
 .preset-form-actions { display: flex; gap: 8px; }
 .preset-form .error { flex-basis: 100%; font-size: 13px; }
 .chip.chip-add { min-width: 34px; justify-content: center; padding-inline: 0; font-size: 17px; line-height: 1; }
+
+/* «Изменить» / «Дублировать» из списка ссылок — генератор в окне поверх списка */
+.edit-dialog { width: min(1000px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); border: 0; border-radius: 23px; padding: 0; background: white; color: #181917; box-shadow: 0 20px 60px #00000033; }
+.edit-dialog::backdrop { background: #1a1a1a73; }
+.edit-dialog > section { overflow: visible; }
+/* шапка с ✕ остаётся на виду, пока форму листают */
+.edit-dialog .gen-head { position: sticky; top: 0; z-index: 2; background: white; margin: -25px -25px 18px; padding: 25px 25px 14px; border-radius: 23px 23px 0 0; }
+.edit-dialog .gen-head { flex-wrap: nowrap; align-items: flex-start; }
+.edit-dialog .gen-head .fields { width: auto; flex: none; }
+.edit-dialog .gen-head .fields > * { flex: none; min-width: auto; }
+.edit-dialog:focus { outline: none; }
+@media (max-width: 650px) {
+  .edit-dialog { border-radius: 20px; }
+  .edit-dialog .gen-head { margin: -18px -18px 14px; padding: 18px 18px 12px; }
+  .edit-dialog .gen-head h2 { font-size: 19px; overflow-wrap: anywhere; }
+  .edit-dialog .gen-head .pill { padding: 6px 9px; font-size: 12px; }
+  .edit-dialog .gen-head .qr-close { padding: 4px 6px; font-size: 20px; }
+}

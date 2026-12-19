@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { rxResource, takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { debounceTime, distinctUntilChanged, startWith } from 'rxjs';
@@ -23,6 +23,7 @@ const CUSTOM = 'custom';
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
 const SLUG_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
 const OFF_OPEN_KEY = 'jr-admin-links-off-open';
+const VIEW_KEY = 'jr-admin-links-view';
 /** Свой источник → основа идентификатора: латиница, цифры, дефисы (my_chat → my-chat). */
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 20).replace(/-+$/, '');
 /**
@@ -204,14 +205,36 @@ export class LinksPage {
     this.offOpen.update((open) => !open);
     localStorage.setItem(OFF_OPEN_KEY, this.offOpen() ? '1' : '0');
   }
+  /** Вкладки страницы: список ссылок и генератор отдельно (последняя открытая запоминается). */
+  protected readonly view = signal<'create' | 'list'>(localStorage.getItem(VIEW_KEY) === 'create' ? 'create' : 'list');
+  protected setView(view: 'create' | 'list'): void {
+    this.view.set(view);
+    localStorage.setItem(VIEW_KEY, view);
+    window.scrollTo({ top: 0 });
+  }
+  /** Число ссылок на вкладке — все, без фильтров списка. */
+  protected readonly total = computed(() => (this.allLinks.hasValue() ? this.allLinks.value().items.length : null));
   protected readonly statusTabs: { status: LinkFilter['status']; label: string }[] = [
     { status: null, label: 'Все' },
     { status: 'active', label: 'Активные' },
     { status: 'inactive', label: 'Выключенные' },
   ];
 
+  /** Окно правки: «Изменить» / «Дублировать» из списка открывают генератор поверх списка. */
+  protected readonly modal = signal(false);
+  private readonly editDialog = viewChild<ElementRef<HTMLDialogElement>>('editDialog');
+  /** Недописанная ссылка во вкладке «Создать ссылку» — вернётся, когда окно правки закроют. */
+  private draft: { value: ReturnType<LinksPage['form']['getRawValue']>; platform: string } | null = null;
+
   constructor() {
     this.presets.ensureLoaded();
+    effect(() => {
+      const dialog = this.editDialog()?.nativeElement;
+      if (dialog && !dialog.open) {
+        dialog.showModal();
+        dialog.focus(); // фокус на само окно, а не на ✕ (иначе вокруг крестика рамка фокуса)
+      }
+    });
     this.search.valueChanges
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
       .subscribe((q) => this.filter.update((f) => ({ ...f, q: q.trim() })));
@@ -441,7 +464,8 @@ export class LinksPage {
   }
 
   /** «Изменить» из списка или после сохранения. */
-  protected edit(link: ShortLink, scroll = true): void {
+  protected edit(link: ShortLink, fromList = true): void {
+    if (fromList) this.openModal();
     this.editing.set(link);
     this.autoName.adopt(null);
     this.fill(link);
@@ -450,11 +474,11 @@ export class LinksPage {
     this.autoName.adopt([this.autoNameFor(), this.autoNameFor(false)].includes(link.name) ? link.name : null);
     this.form.markAsPristine();
     this.resetMessages();
-    if (scroll) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   /** «Дублировать»: те же назначение и метки, новый идентификатор. */
   protected duplicate(link: ShortLink): void {
+    this.openModal();
     this.editing.set(null);
     this.autoName.adopt(null);
     this.fill(link);
@@ -463,7 +487,6 @@ export class LinksPage {
     this.autoName.adopt(null);
     this.resetMessages();
     this.notice.set('Копия: короткий идентификатор подобран новый — при желании поменяйте.');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   /** Окно «QR-код» для сохранённой ссылки; null — закрыто. */
@@ -480,6 +503,42 @@ export class LinksPage {
     this.form.controls.name.setValue('');
     if (!this.qrMark()) this.toggleQr();
     this.notice.set('Копия для QR: проверьте метки и нажмите «Создать ссылку» — потом скачайте код.');
+  }
+
+  private openModal(): void {
+    if (this.modal()) return;
+    const value = this.form.getRawValue();
+    const blank = !this.editing() && !value.name.trim() && !value.utm_source.trim() && !value.utm_medium.trim() && !value.utm_campaign.trim()
+      && !value.utm_content.trim() && !value.utm_term.trim() && !value.url.trim() && value.page === '/';
+    this.draft = this.editing() || blank ? null : { value, platform: this.platform() };
+    this.modal.set(true);
+  }
+
+  /** ✕, Esc или клик по фону: несохранённые правки — только после подтверждения. */
+  protected closeEdit(): void {
+    if (this.modal() && this.editing() && this.dirty() && !confirm('Закрыть без сохранения? Правки пропадут.')) {
+      const dialog = this.editDialog()?.nativeElement;
+      if (dialog && !dialog.open) dialog.showModal(); // Esc уже закрыл окно — открываем обратно
+      return;
+    }
+    this.editDialog()?.nativeElement.close();
+    this.modal.set(false);
+    this.reset();
+    const draft = this.draft;
+    this.draft = null;
+    if (!draft) return;
+    this.platform.set(draft.platform);
+    this.filling = true;
+    this.form.setValue(draft.value);
+    this.filling = false;
+    this.wasInfluencer = isInfluencer(draft.value.utm_medium);
+    this.lastFormatsKey = this.formatsKey();
+    this.autoName.adopt(draft.value.name === this.autoNameFor() ? draft.value.name : null);
+    this.autoSlug.adopt(draft.value.slug === this.autoSlugFor() ? draft.value.slug : null);
+  }
+
+  protected editBackdrop(event: MouseEvent): void {
+    if (event.target === this.editDialog()?.nativeElement) this.closeEdit();
   }
 
   protected reset(): void {

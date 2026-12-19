@@ -1,14 +1,27 @@
 <div class="row">
   <h1>UTM и ссылки</h1>
+  <nav class="tabs view-tabs" aria-label="Раздел">
+    <button type="button" [class.active]="view() === 'list'" [attr.aria-pressed]="view() === 'list'" (click)="setView('list')">Мои ссылки@if (total() !== null) {<b>{{ total() }}</b>}</button>
+    <button type="button" [class.active]="view() === 'create'" [attr.aria-pressed]="view() === 'create'" (click)="setView('create')">Создать ссылку</button>
+  </nav>
 </div>
 
+@if (view() === 'create' && !modal()) {
+  <ng-container *ngTemplateOutlet="generator" />
+}
+
+<ng-template #generator>
 <section class="pad generator">
   <div class="row gen-head">
-    <h2>{{ editing() ? 'Ссылка julierez.ru/' + editing()!.slug : 'Генератор ссылок' }}</h2>
-    @if (editing(); as l) {
+    <h2 id="gen-title">{{ editing() ? 'Ссылка julierez.ru/' + editing()!.slug : modal() ? 'Новая ссылка — копия' : 'Генератор ссылок' }}</h2>
+    @if (editing() || modal()) {
       <span class="fields">
-        <span class="pill {{ l.active ? 'p0' : 'p2' }}">{{ l.active ? 'Активна' : 'Выключена' }}</span>
-        <button type="button" class="link" (click)="reset()">+ Новая ссылка</button>
+        @if (editing(); as l) { <span class="pill {{ l.active ? 'p0' : 'p2' }}">{{ l.active ? 'Активна' : 'Выключена' }}</span> }
+        @if (modal()) {
+          <button type="button" class="qr-close" aria-label="Закрыть" (click)="closeEdit()">✕</button>
+        } @else {
+          <button type="button" class="link" (click)="reset()">+ Новая ссылка</button>
+        }
       </span>
     }
   </div>
@@ -185,9 +198,10 @@
     </div>
   </form>
 </section>
+</ng-template>
 
+@if (view() === 'list') {
 <div class="row links-head">
-  <h2>Мои ссылки</h2>
   <div class="fields">
     <input type="search" aria-label="Поиск ссылок" placeholder="Поиск по названию, ссылке, меткам" [formControl]="search" autocomplete="off" />
     <select aria-label="Источник" [value]="filter().source ?? ''" (change)="setSource($any($event.target).value)">
@@ -224,18 +238,19 @@
         }
       }
       @if (!list.value().items.length) {
-        <p class="empty-row">{{ filter().q || filter().source || filter().status ? 'Ссылок по этим условиям нет.' : 'Ссылок пока нет — создайте первую в генераторе.' }}</p>
+        <p class="empty-row">{{ filter().q || filter().source || filter().status ? 'Ссылок по этим условиям нет.' : 'Ссылок пока нет — создайте первую во вкладке «Создать ссылку».' }}</p>
       }
     } @else {
       @for (l of list.value().items; track l.id) { <ng-container *ngTemplateOutlet="row; context: { $implicit: l }" /> }
       @empty {
-        <p class="empty-row">{{ filter().q || filter().source || filter().status ? 'Ссылок по этим условиям нет.' : 'Ссылок пока нет — создайте первую в генераторе.' }}</p>
+        <p class="empty-row">{{ filter().q || filter().source || filter().status ? 'Ссылок по этим условиям нет.' : 'Ссылок пока нет — создайте первую во вкладке «Создать ссылку».' }}</p>
       }
     }
   } @else {
     <p class="empty-row muted">Загружаем…</p>
   }
 </section>
+}
 
 <ng-template #row let-l>
   <div class="line" [class.off]="!l.active" [class.current]="editing()?.id === l.id">
@@ -253,6 +268,12 @@
     </span>
   </div>
 </ng-template>
+
+@if (modal()) {
+  <dialog #editDialog class="edit-dialog" tabindex="-1" aria-labelledby="gen-title" (close)="modal() && closeEdit()" (click)="editBackdrop($event)">
+    <ng-container *ngTemplateOutlet="generator" />
+  </dialog>
+}
 
 @if (qrLink(); as l) {
   <app-qr-dialog [link]="l" (closed)="qrLink.set(null)" (makeQrLink)="makeQrLink(l)" />
