@@ -24,6 +24,9 @@
         <env name="NOTIFY_EMAIL_FROM" value="robot@example.test"/>
         <env name="NOTIFY_EMAIL_TO" value="julia@example.test,kirill@example.test"/>
         <env name="ADMIN_URL" value="https://admin.julierez.ru/"/>
+        <!-- короткие ссылки: маркеры для nginx и страницы сайта (пути от api/) -->
+        <env name="SHORTLINK_MARKERS_DIR" value="var/test-shortlinks"/>
+        <env name="SITE_DIR" value="tests/Fixtures/site"/>
     </php>
 
     <testsuites>

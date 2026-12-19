@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace App\Tests\Functional;
 
 use App\Entity\AdminUser;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
+use Symfony\Component\Console\Tester\CommandTester;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
- * «UTM и ссылки»: генератор в админке и редирект /r/{slug}. Настоящий PostgreSQL (julierez_test).
+ * «UTM и ссылки»: генератор в админке, редирект /{slug} и файлы-маркеры для nginx. Настоящий PostgreSQL (julierez_test).
  */
 final class ShortLinkApiTest extends WebTestCase
 {
@@ -36,6 +38,7 @@ final class ShortLinkApiTest extends WebTestCase
         $this->client = self::createClient();
         $this->db()->executeStatement('TRUNCATE short_link, utm_preset, admin_user RESTART IDENTITY');
         self::getContainer()->get('cache.rate_limiter')->clear();
+        array_map('unlink', glob(self::markersDir().'/*') ?: []);
 
         /** @var UserPasswordHasherInterface $hasher */
         $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
@@ -120,7 +123,8 @@ final class ShortLinkApiTest extends WebTestCase
         self::assertSame(['slug' => 'taken'], $this->json()['fields']);
 
         // Ссылки в корне сайта: адрес страницы или служебный путь занять нельзя
-        foreach (['services', 'Cases', 'r', 'api'] as $slug) {
+        // занятое собранным сайтом (SITE_DIR): страница, папка или файл в корне — ручного списка нет
+        foreach (['services', 'Cases', 'about', 'og', 'robots', 'favicon'] as $slug) {
             $this->send('POST', '/api/admin/links', ['slug' => $slug] + self::TG);
             self::assertResponseStatusCodeSame(422, $slug);
             self::assertSame(['slug' => 'reserved'], $this->json()['fields'], $slug);
@@ -196,7 +200,7 @@ final class ShortLinkApiTest extends WebTestCase
         $this->login();
         $this->send('POST', '/api/admin/links', ['target' => '/services#faq'] + self::TG);
 
-        $this->visit('/r/tg');
+        $this->visit('/tg');
         self::assertResponseStatusCodeSame(302);
         $response = $this->client->getResponse();
         self::assertSame('/services?utm_source=telegram&utm_medium=social&utm_campaign=portfolio#faq', $response->headers->get('Location'));
@@ -204,11 +208,11 @@ final class ShortLinkApiTest extends WebTestCase
         self::assertSame('noindex, nofollow', $response->headers->get('X-Robots-Tag'));
         self::assertNull($response->headers->getCookies()[0] ?? null);
 
-        $this->visit('/TG');   // новый вид — в корне сайта
-        $this->visit('/r/tg', 'TelegramBot (like TwitterBot)');
-        $this->visit('/r/tg', '');
-        $this->visit('/r/tg', self::BROWSER, 'HEAD');
-        $this->visit('/r/tg', 'Mozilla/5.0 (Linux; Android 14) Chrome/131.0 Mobile Safari/537.36 Telegram-Android/11.5.3');
+        $this->visit('/TG');   // в API регистр не важен (nginx пускает только строчные — по маркеру)
+        $this->visit('/tg', 'TelegramBot (like TwitterBot)');
+        $this->visit('/tg', '');
+        $this->visit('/tg', self::BROWSER, 'HEAD');
+        $this->visit('/tg', 'Mozilla/5.0 (Linux; Android 14) Chrome/131.0 Mobile Safari/537.36 Telegram-Android/11.5.3');
 
         self::assertSame(3, (int) $this->db()->fetchOne('SELECT clicks FROM short_link WHERE id = 1'));
         self::assertNotNull($this->db()->fetchOne('SELECT last_click_at FROM short_link WHERE id = 1'));
@@ -220,18 +224,53 @@ final class ShortLinkApiTest extends WebTestCase
         $this->send('POST', '/api/admin/links', self::TG);
         $this->send('PATCH', '/api/admin/links/1', ['active' => false]);
 
-        $this->visit('/r/tg');
+        $this->visit('/tg');
         self::assertResponseStatusCodeSame(302);
         self::assertSame('/', $this->client->getResponse()->headers->get('Location'));
         self::assertSame(0, (int) $this->db()->fetchOne('SELECT clicks FROM short_link WHERE id = 1'));
+        self::assertFileExists(self::markersDir().'/tg', 'выключенная ссылка ведёт на главную — маркер остаётся');
 
-        $this->visit('/tg');
-        self::assertSame('/', $this->client->getResponse()->headers->get('Location'));
-
-        foreach (['/r/nope', '/r/-x', '/r/a_b', '/nope', '/a_b', '/tg/x'] as $uri) {
+        // /r/{slug} в API больше нет: прежние ссылки nginx переводит 301 на /{slug}
+        foreach (['/r/tg', '/r/nope', '/nope', '/a_b', '/tg/x', '/-x'] as $uri) {
             $this->visit($uri);
             self::assertResponseStatusCodeSame(404, $uri);
         }
+    }
+
+    public function testCreateWritesMarkerForNginx(): void
+    {
+        $this->login();
+        self::assertFileDoesNotExist(self::markersDir().'/tg');
+        $this->send('POST', '/api/admin/links', self::TG);
+        self::assertResponseStatusCodeSame(201);
+        self::assertFileExists(self::markersDir().'/tg');
+        self::assertSame('', file_get_contents(self::markersDir().'/tg'));
+
+        $this->send('POST', '/api/admin/links', ['slug' => 'services'] + self::TG);
+        self::assertResponseStatusCodeSame(422);
+        self::assertFileDoesNotExist(self::markersDir().'/services', 'отклонённая ссылка маркер не получает');
+    }
+
+    public function testSyncCommandRebuildsMarkersFromDatabase(): void
+    {
+        $this->login();
+        $this->send('POST', '/api/admin/links', self::TG);
+        $this->send('PATCH', '/api/admin/links/1', ['active' => false]);
+        $dir = self::markersDir();
+        unlink($dir.'/tg');
+        touch($dir.'/stale');          // ссылки с таким slug в базе нет
+        touch($dir.'/.keep');          // чужой файл — не трогаем
+
+        $tester = new CommandTester((new Application(self::$kernel))->find('app:links:sync'));
+        self::assertSame(0, $tester->execute([]));
+        self::assertStringContainsString('добавлено 1, удалено 1', $tester->getDisplay());
+        self::assertFileExists($dir.'/tg');
+        self::assertFileDoesNotExist($dir.'/stale');
+        self::assertFileExists($dir.'/.keep');
+        unlink($dir.'/.keep');
+
+        $tester->execute([]);
+        self::assertStringContainsString('добавлено 0, удалено 0', $tester->getDisplay());
     }
 
     public function testOwnPresets(): void
@@ -297,5 +336,10 @@ final class ShortLinkApiTest extends WebTestCase
     private function db(): Connection
     {
         return self::getContainer()->get('doctrine.dbal.default_connection');
+    }
+
+    private static function markersDir(): string
+    {
+        return (string) $_SERVER['SHORTLINK_MARKERS_DIR'];
     }
 }

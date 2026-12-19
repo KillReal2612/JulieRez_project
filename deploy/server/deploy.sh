@@ -29,6 +29,8 @@ main() {
 
   "$php" api/bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
   "$php" api/bin/console cache:clear
+  # Файлы-маркеры коротких ссылок для nginx (location @shortlink) — из базы; без SHORTLINK_MARKERS_DIR команда ничего не делает
+  "$php" api/bin/console app:links:sync
 
   echo "deploy: $(git rev-parse --short "$before") → $(git rev-parse --short HEAD), $(sed -n 's/^subject //p' RELEASE)"
 

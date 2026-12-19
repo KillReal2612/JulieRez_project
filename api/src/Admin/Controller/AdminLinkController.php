@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Admin\Controller;
 
 use App\Link\ShortLinkInput;
+use App\Link\ShortLinkMarkers;
 use App\Link\ShortLinkQuery;
+use App\Link\SitePages;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
@@ -21,8 +24,12 @@ final class AdminLinkController
 {
     private const SEARCH_MAX = 100;
 
-    public function __construct(private readonly ShortLinkQuery $links)
-    {
+    public function __construct(
+        private readonly ShortLinkQuery $links,
+        private readonly ShortLinkMarkers $markers,
+        private readonly SitePages $pages,
+        private readonly LoggerInterface $logger,
+    ) {
     }
 
     /** GET ?q=текст&source=telegram&status=active|inactive */
@@ -60,6 +67,9 @@ final class AdminLinkController
             return $data;
         }
         [$fields, $errors] = ShortLinkInput::parse(array_intersect_key($data, array_flip(ShortLinkInput::FIELDS)), create: true);
+        if (!isset($errors['slug']) && isset($fields['slug']) && $this->pages->has($fields['slug'])) {
+            $errors['slug'] = 'reserved';
+        }
         if (!isset($errors['slug']) && isset($fields['slug']) && $this->links->slugTaken($fields['slug'])) {
             $errors['slug'] = 'taken';
         }
@@ -69,6 +79,11 @@ final class AdminLinkController
         $id = $this->links->create($fields, $user->getUserIdentifier());
         if (null === $id) {
             return $this->invalid(['slug' => 'taken']);   // заняли между проверкой и записью
+        }
+        try {
+            $this->markers->sync();   // без маркера nginx не пустит адрес в API — ссылка отдавала бы 404
+        } catch (\Throwable $e) {
+            $this->logger->error('Маркеры коротких ссылок: {error}', ['error' => $e->getMessage()]);
         }
 
         return new JsonResponse($this->links->find($id), 201);
