@@ -61,8 +61,8 @@ export default defineConfig({
   vite: {
     server: {
       fs: { allow: ['..'] },
-      // /api — форма заявки, /r — короткие ссылки из админки (302 на страницу с UTM); на проде то же делает nginx.
-      proxy: Object.fromEntries(['/api', '/r/'].map((path) => [path, process.env.API_DEV_URL ?? 'http://127.0.0.1:8000'])),
+      // /api — форма заявки; на проде то же делает nginx. Короткие ссылки /{slug} в dev не проксируются — проверять на API напрямую (:8000).
+      proxy: Object.fromEntries(['/api'].map((path) => [path, process.env.API_DEV_URL ?? 'http://127.0.0.1:8000'])),
     },
   },
   // Inter self-hosted, вариативный (Thin…Bold + курсив), кириллица + латиница.

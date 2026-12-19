@@ -101,7 +101,7 @@ export interface ApiError {
   retry_after_minutes?: number;
 }
 
-/** Короткая ссылка julierez.ru/{slug} (прежний вид /r/{slug} — 301 сюда в nginx) — раздел «UTM и ссылки» (api AdminLinkController). */
+/** Короткая ссылка julierez.ru/{slug} — раздел «UTM и ссылки» (api AdminLinkController). */
 export interface ShortLink {
   id: number;
   slug: string;

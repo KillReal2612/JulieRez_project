@@ -222,14 +222,14 @@ cp /srv/julierez/app/deploy/postgresql/julierez.conf /etc/postgresql/18/main/con
 
 Короткие ссылки живут в корне (`julierez.ru/inst`). Чтобы сканеры (`/wp-login`, `/phpmyadmin`…) не доходили до PHP и базы, nginx пускает адрес в API, только если есть пустой файл `/srv/julierez/links/<slug>`. Файлы ведёт API: создаёт при создании ссылки в админке, `app:links:sync` пересобирает каталог из базы при каждой выкладке. В `api.env.local`: `SHORTLINK_MARKERS_DIR=/srv/julierez/links`. Сверх 10 запросов в секунду с одного IP на короткие ссылки — 429.
 
-Занятые сайтом имена (страницы, папки и файлы корня `site/`) админка не выдаёт сама — ручного списка нет. Прежний вид `/r/<slug>` — 301 на `/<slug>` в nginx; блок можно удалить, когда старые адреса заменят в профилях.
+Занятые сайтом имена (страницы, папки и файлы корня `site/`) админка не выдаёт сама — ручного списка нет. Прежний вид `/r/<slug>` не поддерживается (с 19.12 адреса в профилях заменены) — обычная 404.
 
 ## Проверка после запуска (SEO_SPEC §7.2)
 
 ```bash
 curl -sI http://julierez.ru/services        # 301 → https://julierez.ru/services
 curl -sI https://julierez.ru/<slug>          # 302 → /страница?utm_… (короткая ссылка из админки), неизвестная — 404 сайта из nginx
-curl -sI https://julierez.ru/r/<slug>        # 301 → /<slug> (прежний вид ссылок, уже опубликованные)
+curl -sI https://julierez.ru/r/<slug>        # 404 — прежний вид ссылок больше не поддерживается
 curl -sI https://julierez.ru/wp-login        # 404 из nginx, в журнале php-fpm запроса нет
 curl -sI https://www.julierez.ru/           # 301 → https://julierez.ru/
 curl -sI https://julierez.ru/services/      # 301 → /services
