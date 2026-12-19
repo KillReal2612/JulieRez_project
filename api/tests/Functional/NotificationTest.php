@@ -35,10 +35,10 @@ final class NotificationTest extends WebTestCase
         self::assertEmailCount(1);
         $email = self::getMailerMessage();
         self::assertInstanceOf(Email::class, $email);
-        self::assertSame(LeadNotifier::SUBJECT, $email->getSubject());
+        self::assertMatchesRegularExpression('/^Новая заявка на сайте julierez\.ru — \d\d\.\d\d, \d\d:\d\d$/u', (string) $email->getSubject());
         self::assertSame(['julia@example.test', 'kirill@example.test'], array_map(fn ($a) => $a->getAddress(), $email->getTo()));
         self::assertSame('robot@example.test', $email->getFrom()[0]->getAddress());
-        self::assertSame("Новая заявка на сайте julierez.ru\n\nОткрыть административную панель: https://admin.julierez.ru/\n", $email->getTextBody());
+        self::assertMatchesRegularExpression("/^Новая заявка на сайте julierez\\.ru\nПолучена \\d\\d\\.\\d\\d\\.\\d{4} в \\d\\d:\\d\\d по Москве\\.\n\nОткрыть административную панель: https:\\/\\/admin\\.julierez\\.ru\\/\n$/u", (string) $email->getTextBody());
         self::assertStringContainsString('<a href="https://admin.julierez.ru/">Открыть административную панель</a>', $email->getHtmlBody());
         foreach (['Анна Крылова', '@anna_secret', 'Сообщение-секрет', 'Подруга-секрет', '/leads/1', '№'] as $secret) {
             self::assertStringNotContainsString($secret, $email->getTextBody().$email->getHtmlBody().$email->getSubject(), 'в уведомлении нет данных заявки');
@@ -70,7 +70,7 @@ final class NotificationTest extends WebTestCase
     public function testCommandSendsPendingAsOneEmailAndSkipsExhausted(): void
     {
         foreach ([1, 2, 3] as $id) {
-            $this->db()->insert('lead', ['created_at' => '2026-12-18 09:00:00+00', 'status' => 'new', 'name' => 'Заявка '.$id, 'contact' => '@c'.$id, 'page' => '/', 'request_hash' => 'x']);
+            $this->db()->insert('lead', ['created_at' => '2026-12-18 09:0'.($id - 1).':00+00', 'status' => 'new', 'name' => 'Заявка '.$id, 'contact' => '@c'.$id, 'page' => '/', 'request_hash' => 'x']);
         }
         $this->db()->insert('notification_outbox', ['lead_id' => 1, 'created_at' => '2026-12-18 09:00:00+00']);
         $this->db()->insert('notification_outbox', ['lead_id' => 2, 'created_at' => '2026-12-18 09:01:00+00', 'attempts' => 3, 'last_error' => 'timeout']);
@@ -80,6 +80,10 @@ final class NotificationTest extends WebTestCase
         self::assertSame(0, $tester->execute([]));
         self::assertStringContainsString('заявок в нём: 2', $tester->getDisplay());
         self::assertEmailCount(1, message: 'несколько заявок — одно письмо');
+        $email = self::getMailerMessage();
+        self::assertInstanceOf(Email::class, $email);
+        self::assertSame('Новые заявки на сайте julierez.ru (2) — 18.12, 12:01', $email->getSubject(), 'время последней заявки по Москве');
+        self::assertSame("Новых заявок на сайте julierez.ru: 2\nПоследняя получена 18.12.2026 в 12:01 по Москве.\n\nОткрыть административную панель: https://admin.julierez.ru/\n", $email->getTextBody());
 
         $rows = $this->db()->fetchAllKeyValue('SELECT lead_id, sent_at IS NOT NULL FROM notification_outbox ORDER BY lead_id');
         self::assertSame([1 => true, 2 => true, 3 => false], $rows, 'исчерпавшие попытки не шлются');
