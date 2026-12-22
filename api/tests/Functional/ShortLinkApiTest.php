@@ -36,7 +36,7 @@ final class ShortLinkApiTest extends WebTestCase
     protected function setUp(): void
     {
         $this->client = self::createClient();
-        $this->db()->executeStatement('TRUNCATE short_link, utm_preset, admin_user RESTART IDENTITY');
+        $this->db()->executeStatement('TRUNCATE short_link_click, short_link, utm_preset, admin_user RESTART IDENTITY');
         self::getContainer()->get('cache.rate_limiter')->clear();
         array_map('unlink', glob(self::markersDir().'/*') ?: []);
 
@@ -51,7 +51,7 @@ final class ShortLinkApiTest extends WebTestCase
 
     public function testManagementRequiresLogin(): void
     {
-        foreach ([['GET', '/api/admin/links'], ['POST', '/api/admin/links'], ['GET', '/api/admin/links/1'], ['PATCH', '/api/admin/links/1']] as [$method, $uri]) {
+        foreach ([['GET', '/api/admin/links'], ['GET', '/api/admin/links/clicks'], ['POST', '/api/admin/links'], ['GET', '/api/admin/links/1'], ['PATCH', '/api/admin/links/1']] as [$method, $uri]) {
             $this->send($method, $uri, self::TG);
             self::assertResponseStatusCodeSame(401, "$method $uri");
         }
@@ -211,11 +211,67 @@ final class ShortLinkApiTest extends WebTestCase
         $this->visit('/TG');   // в API регистр не важен (nginx пускает только строчные — по маркеру)
         $this->visit('/tg', 'TelegramBot (like TwitterBot)');
         $this->visit('/tg', '');
-        $this->visit('/tg', self::BROWSER, 'HEAD');
+        $this->visit('/tg', self::BROWSER, method: 'HEAD');
         $this->visit('/tg', 'Mozilla/5.0 (Linux; Android 14) Chrome/131.0 Mobile Safari/537.36 Telegram-Android/11.5.3');
 
         self::assertSame(3, (int) $this->db()->fetchOne('SELECT clicks FROM short_link WHERE id = 1'));
         self::assertNotNull($this->db()->fetchOne('SELECT last_click_at FROM short_link WHERE id = 1'));
+        self::assertSame(
+            [['device' => 'mobile', 'os' => 'ios', 'app' => null], ['device' => 'mobile', 'os' => 'ios', 'app' => null], ['device' => 'mobile', 'os' => 'android', 'app' => 'telegram']],
+            $this->db()->fetchAllAssociative('SELECT device, os, app FROM short_link_click WHERE link_id = 1 ORDER BY id'),
+            'каждый засчитанный переход — строка для графиков; боты, HEAD и пустой User-Agent — нет',
+        );
+    }
+
+    public function testClickStatsByPeriodDeviceAndSource(): void
+    {
+        $this->login();
+        $this->send('POST', '/api/admin/links', self::TG);
+        $this->send('POST', '/api/admin/links', ['name' => 'Резюме · hh', 'slug' => 'hh', 'utm_source' => 'hh'] + self::TG);
+        $this->client->request('GET', '/api/admin/links/clicks?link=1');
+        self::assertSame(0, $this->json()['total']);
+
+        $this->visit('/tg', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148 Instagram 360.0.0.0');
+        $this->visit('/tg', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36', 'https://www.hh.ru/resume/1');
+        $this->visit('/tg', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) Safari/605.1.15', 'https://example.org/post');
+        $this->visit('/hh');
+        // Вчерашний и давний клики; 2 перехода остались в счётчике с тех времён, когда даты не записывались
+        $this->db()->executeStatement("UPDATE short_link_click SET clicked_at = (date_trunc('day', now() AT TIME ZONE 'Europe/Moscow') - interval '1 day' + interval '23 hours 30 minutes') AT TIME ZONE 'Europe/Moscow' WHERE id = 2");
+        $this->db()->executeStatement("UPDATE short_link_click SET clicked_at = now() - interval '200 days' WHERE id = 3");
+        $this->db()->executeStatement('UPDATE short_link SET clicks = clicks + 2 WHERE id = 1');
+
+        $today = new \DateTimeImmutable('today', new \DateTimeZone('Europe/Moscow'));
+        $this->client->request('GET', '/api/admin/links/clicks?link=1');
+        self::assertResponseIsSuccessful();
+        $stats = $this->json();
+        self::assertSame('day', $stats['step']);
+        self::assertSame($today->modify('-29 days')->format('Y-m-d'), $stats['from']);
+        self::assertCount(30, $stats['series']);
+        self::assertSame(['at' => $today->format('Y-m-d'), 'clicks' => 1], $stats['series'][29]);
+        self::assertSame(['at' => $today->modify('-1 day')->format('Y-m-d'), 'clicks' => 1], $stats['series'][28], 'день — московский');
+        self::assertSame(2, $stats['total']);
+        self::assertSame([['key' => 'desktop', 'clicks' => 1], ['key' => 'mobile', 'clicks' => 1]], $stats['devices']);
+        self::assertSame([['key' => 'hh', 'clicks' => 1], ['key' => 'instagram', 'clicks' => 1]], $stats['sources']);
+        self::assertSame(2, $stats['untracked']);
+        self::assertSame($today->modify('-200 days')->format('Y-m-d'), $stats['tracked_since']);
+        self::assertArrayNotHasKey('links', $stats);
+
+        $this->client->request('GET', '/api/admin/links/clicks?link=1&from=all&step=week');
+        $stats = $this->json();
+        self::assertSame(3, $stats['total']);
+        self::assertSame([['key' => 'example.org', 'clicks' => 1], ['key' => 'hh', 'clicks' => 1], ['key' => 'instagram', 'clicks' => 1]], $stats['sources']);
+
+        $this->client->request('GET', '/api/admin/links/clicks?from='.$today->format('Y-m-d'));
+        $stats = $this->json();
+        self::assertSame('hour', $stats['step']);
+        self::assertCount(24, $stats['series']);
+        self::assertSame(2, $stats['total']);
+        self::assertSame([['id' => 2, 'name' => 'Резюме · hh', 'slug' => 'hh', 'clicks' => 1], ['id' => 1, 'name' => self::TG['name'], 'slug' => 'tg', 'clicks' => 1]], $stats['links']);
+
+        foreach (['link=99' => 404, 'link=x' => 404, 'from=2026-13-01' => 422, 'to=вчера' => 422, 'step=minute' => 422, 'from=2026-01-01&to=2026-03-01&step=hour' => 422] as $query => $status) {
+            $this->client->request('GET', '/api/admin/links/clicks?'.$query);
+            self::assertResponseStatusCodeSame($status, $query);
+        }
     }
 
     public function testInactiveLinkGoesHomeWithoutTagsAndUnknownIs404(): void
@@ -312,9 +368,9 @@ final class ShortLinkApiTest extends WebTestCase
         self::assertSame(3, (int) $this->db()->fetchOne('SELECT count(*) FROM utm_preset'));
     }
 
-    private function visit(string $uri, string $userAgent = self::BROWSER, string $method = 'GET'): void
+    private function visit(string $uri, string $userAgent = self::BROWSER, ?string $referer = null, string $method = 'GET'): void
     {
-        $this->client->request($method, $uri, server: ['HTTP_USER_AGENT' => $userAgent]);
+        $this->client->request($method, $uri, server: ['HTTP_USER_AGENT' => $userAgent] + (null === $referer ? [] : ['HTTP_REFERER' => $referer]));
     }
 
     private function login(): void

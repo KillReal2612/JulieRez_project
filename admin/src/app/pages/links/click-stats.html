@@ -1,0 +1,94 @@
+<div class="row stats-controls">
+  <nav class="tabs" aria-label="Период">
+    @for (p of periods; track p.value) {
+      <button type="button" [class.active]="period() === p.value" [attr.aria-pressed]="period() === p.value" (click)="setPeriod(p.value)">{{ p.label }}</button>
+    }
+  </nav>
+  <nav class="tabs" aria-label="Шаг графика">
+    @for (s of steps; track s.value) {
+      <button type="button" [class.active]="data()?.step === s.value" [attr.aria-pressed]="data()?.step === s.value" [disabled]="stepOff(s.value)"
+        (click)="setStep(s.value)">{{ s.label }}</button>
+    }
+  </nav>
+</div>
+
+@if (stats.error() && !data()) {
+  <p class="error stats-empty">Не удалось загрузить клики. <button type="button" (click)="stats.reload()">Повторить</button></p>
+} @else if (data(); as d) {
+  <div class="stats-tiles" [class.loading]="stats.isLoading()">
+    <div class="stats-tile"><span>Клики за период</span><b>{{ d.total }}</b></div>
+    <div class="stats-tile"><span>В среднем за день</span><b>{{ average() }}</b></div>
+    <div class="stats-tile"><span>Больше всего</span>
+      @if (peak(); as p) { <b>{{ p.clicks }} <small><span class="dot-sep">· </span>{{ p.label }}</small></b> } @else { <b>—</b> }
+    </div>
+  </div>
+
+  <div class="stats-card stats-chart-card" [class.loading]="stats.isLoading()">
+    @if (link() === null) { <h3>Клики по всем ссылкам</h3> }
+    @if (chart(); as c) {
+      <div class="chart" tabindex="0" role="group" aria-label="График кликов. Стрелками влево и вправо — по точкам" (keydown)="key($event)" (blur)="hover.set(null)">
+        <div class="chart-y" aria-hidden="true">
+          @for (t of c.ticks; track t.value) { <span [style.top.%]="t.y">{{ t.value }}</span> }
+        </div>
+        <div class="chart-plot" (pointerdown)="pointer($event)" (pointermove)="pointer($event)" (pointerleave)="leave($event)">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            @for (t of c.ticks; track t.value) { <line x1="0" x2="100" [attr.y1]="t.y" [attr.y2]="t.y" class="grid" vector-effect="non-scaling-stroke" /> }
+            <path [attr.d]="c.area" class="area" />
+            <path [attr.d]="c.line" class="stroke" vector-effect="non-scaling-stroke" />
+          </svg>
+          @if (hovered(); as h) {
+            <span class="chart-cross" [style.left.%]="h.x" aria-hidden="true"></span>
+            <span class="chart-dot" [style.left.%]="h.x" [style.top.%]="h.y" aria-hidden="true"></span>
+            <span class="chart-tip" [class.left]="h.right" [style.left.%]="h.x" aria-hidden="true"><b>{{ h.clicks }}</b>{{ h.label }}</span>
+          }
+          @if (!d.total) { <p class="chart-empty muted">За этот период кликов нет</p> }
+        </div>
+        <div class="chart-x" aria-hidden="true">
+          @for (l of c.labels; track l.x) { <span [style.left.%]="l.x">{{ l.text }}</span> }
+        </div>
+        <p class="sr-only" aria-live="polite">{{ hovered() ? hovered()!.label + ': ' + linksWord(hovered()!.clicks) : '' }}</p>
+      </div>
+      <table class="sr-only">
+        <caption>Клики по {{ d.step === 'hour' ? 'часам' : d.step === 'week' ? 'неделям' : 'дням' }}</caption>
+        <tbody>@for (p of c.points; track p.at) { <tr><th scope="row">{{ rowLabel(p.at) }}</th><td>{{ p.clicks }}</td></tr> }</tbody>
+      </table>
+    }
+  </div>
+
+  @if (link() === null) {
+    <div class="stats-card stats-bars" [class.loading]="stats.isLoading()">
+      <h3>Ссылки</h3>
+      @for (l of topLinks(); track l.id) {
+        <button type="button" class="bar-row bar-link" (click)="openLink.emit(l.id)" [attr.aria-label]="l.name + ', ' + linksWord(l.clicks) + ' — открыть клики ссылки'">
+          <span>{{ l.name }} <span class="muted">/{{ l.slug }}</span></span><b>{{ l.clicks }}</b><em>{{ l.share }}%</em>
+          <i class="track"><i [style.width.%]="l.width"></i></i>
+        </button>
+      } @empty {
+        <p class="muted">За этот период кликов нет.</p>
+      }
+      @if (topLinks().length) { <small>Нажмите на ссылку — откроется её окно «Клики».</small> }
+    </div>
+  }
+
+  <div class="stats-grid" [class.loading]="stats.isLoading()">
+    <ng-container *ngTemplateOutlet="bars; context: { title: 'Устройства', list: devices() }" />
+    <ng-container *ngTemplateOutlet="bars; context: { title: 'Системы', list: systems() }" />
+    <ng-container *ngTemplateOutlet="bars; context: { title: 'Откуда', list: sources(), unknown: unknownSource() }" />
+  </div>
+
+  @if (untracked()) { <p class="stats-note muted">{{ untracked() }}</p> }
+} @else {
+  <p class="muted stats-empty">Загружаем…</p>
+}
+
+<ng-template #bars let-title="title" let-list="list" let-unknown="unknown">
+  <div class="stats-card stats-bars">
+    <h3>{{ title }}</h3>
+    @for (b of list; track b.key) {
+      <div class="bar-row"><span>{{ b.label }}</span><b>{{ b.clicks }}</b><em>{{ b.share }}%</em><i class="track"><i [style.width.%]="b.width"></i></i></div>
+    } @empty {
+      <p class="muted">—</p>
+    }
+    @if (unknown) { <small>«Не определено» — приложение не передало, откуда переход. Так часто бывает в мессенджерах.</small> }
+  </div>
+</ng-template>

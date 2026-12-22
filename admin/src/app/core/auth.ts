@@ -21,7 +21,10 @@ export const guestGuard: CanMatchFn = () => {
     .pipe(map((ok) => (ok ? router.createUrlTree(['/leads']) : true)));
 };
 
-/** 401 на любом запросе кроме входа — сессия истекла (30 мин без действий или 12 ч): на страницу входа. */
+/**
+ * 401 на любом запросе кроме входа — вход больше не действует: «Выйти» на другой вкладке, смена пароля
+ * или 30 дней без захода (сессию после простоя сервер восстанавливает сам по cookie «запомнить меня»).
+ */
 export const sessionInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const router = inject(Router);

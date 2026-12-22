@@ -49,7 +49,7 @@ php -S 127.0.0.1:8000 -t public   # POST http://127.0.0.1:8000/api/leads
 
 ## Админка: /api/admin/
 
-Работает только на `admin.julierez.ru`, на основном домене nginx отвечает 404. Сессия хранится в cookie `jr_admin` (`HttpOnly`, `Secure`, `SameSite=Strict`, путь `/api/admin`). Изменяющие запросы с чужим Origin получают 403 (`ADMIN_ORIGINS`). Сессия заканчивается после 30 минут без действий и через 12 часов после входа. Пароль хранится как argon2id, длина не меньше 16 символов. Пользователей создаёт только команда `php bin/console app:admin:set-password <логин>`.
+Работает только на `admin.julierez.ru`, на основном домене nginx отвечает 404. Сессия хранится в cookie `jr_admin` (`HttpOnly`, `Secure`, `SameSite=Strict`, путь `/api/admin`). Изменяющие запросы с чужим Origin получают 403 (`ADMIN_ORIGINS`). Сессия заканчивается после 30 минут без действий и через 12 часов после входа; дальше вход восстанавливает cookie «запомнить меня» `jr_admin_remember` (те же флаги и путь, 30 дней, продлевается при каждом таком восстановлении; в подписи хеш пароля — смена пароля обнуляет все устройства, «Выйти» — текущее). Пароль хранится как argon2id, длина не меньше 16 символов. Пользователей создаёт только команда `php bin/console app:admin:set-password <логин>`.
 
 | Запрос | Ответ |
 |---|---|
@@ -74,6 +74,7 @@ php -S 127.0.0.1:8000 -t public   # POST http://127.0.0.1:8000/api/leads
 | `GET /api/admin/links/{id}` | ссылка; 404 |
 | `POST /api/admin/links` `{name, target, utm_source, utm_medium, utm_campaign, utm_content?, utm_term?, slug?}` | 201. `target` — путь (`/services#faq`) или адрес julierez.ru; .html и слэш в конце убираются; чужой домен — `foreign_host`, `utm_*` в адресе — `utm_in_target`. `slug` — `[a-z0-9-]`, до 32, приводится к строчным; пустой — сгенерируется из 6 символов без похожих букв; занятый — `taken` |
 | `PATCH /api/admin/links/{id}` — `name, target, utm_*, active` | обновлённая ссылка. `slug` не меняется (`readonly`): ссылка уже может быть опубликована, для нового адреса — «Дублировать» в админке |
+| `GET /api/admin/links/clicks?link=ID&from=YYYY-MM-DD\|all&to=YYYY-MM-DD&step=hour\|day\|week` | графики кликов (`short_link_click`, пишется с 20.12.2026): `{from, to, step, total, series:[{at, clicks}], devices, os, sources:[{key, clicks}], tracked_since, untracked, links?}`. Без `link` — все ссылки, плюс `links` (топ-10 за период). Даты московские, `to` включительно; по умолчанию 30 дней, шаг по длине периода (1 день — часы, до 92 дней — дни, дальше недели); часы — до 7 дней, дни — до 400. `sources` — приложение (по User-Agent встроенного браузера) или узнанный домен Referer, иначе домен как есть, `null` — не передан. `untracked` — клики из счётчика без строки (до 20.12.2026). 404 — нет ссылки; 422 `period` / `step` |
 
 Удаления нет — ссылку выключают (`active: false`).
 
@@ -85,7 +86,7 @@ php -S 127.0.0.1:8000 -t public   # POST http://127.0.0.1:8000/api/leads
 
 ## Публичные адреса кроме формы
 
-- `GET /r/{slug}` (`ShortLinkController`) — 302 на страницу сайта с UTM-метками, `Location` относительный (всегда свой домен), `Cache-Control: no-store`, `X-Robots-Tag: noindex`. 302, а не 301: назначение можно поменять в админке. Переход засчитывается (`clicks`, `last_click_at`), кроме HEAD, пустого User-Agent, ботов и превью мессенджеров (TelegramBot, vkShare, WhatsApp…). Выключенная ссылка ведёт на `/` без меток и не считается; неизвестная — 404 (nginx показывает страницу 404 сайта). Клики — не визиты Метрики: метки из адреса уходят в первый hit счётчика только при согласии на cookies.
+- `GET /r/{slug}` (`ShortLinkController`) — 302 на страницу сайта с UTM-метками, `Location` относительный (всегда свой домен), `Cache-Control: no-store`, `X-Robots-Tag: noindex`. 302, а не 301: назначение можно поменять в админке. Переход засчитывается (`clicks`, `last_click_at` и строка `short_link_click`: время, устройство, система, приложение, домен Referer — без IP и User-Agent, `ClickContext`), кроме HEAD, пустого User-Agent, ботов и превью мессенджеров (TelegramBot, vkShare, WhatsApp…). Выключенная ссылка ведёт на `/` без меток и не считается; неизвестная — 404 (nginx показывает страницу 404 сайта). Клики — не визиты Метрики: метки из адреса уходят в первый hit счётчика только при согласии на cookies.
 
 ## Контракт POST /api/leads
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Admin\Controller;
 
+use App\Link\ClickStats;
 use App\Link\ShortLinkInput;
 use App\Link\ShortLinkMarkers;
 use App\Link\ShortLinkQuery;
@@ -29,6 +30,7 @@ final class AdminLinkController
         private readonly ShortLinkMarkers $markers,
         private readonly SitePages $pages,
         private readonly LoggerInterface $logger,
+        private readonly ClickStats $stats,
     ) {
     }
 
@@ -123,6 +125,49 @@ final class AdminLinkController
         }
 
         return new JsonResponse($this->links->find($id));
+    }
+
+    /**
+     * Графики кликов. GET ?link=ID (без него — все ссылки) &from=YYYY-MM-DD|all &to=YYYY-MM-DD &step=hour|day|week.
+     * Даты московские, to включительно; по умолчанию — последние 30 дней, шаг по длине периода.
+     */
+    #[Route('/api/admin/links/clicks', name: 'api_admin_link_clicks', methods: ['GET'])]
+    public function clicks(Request $request): JsonResponse
+    {
+        $linkId = null;
+        if ('' !== $raw = $request->query->getString('link')) {
+            if (!ctype_digit($raw) || null === $this->links->currentSlug($linkId = (int) $raw)) {
+                return $this->error(404, 'not_found');
+            }
+        }
+        $tz = new \DateTimeZone(ClickStats::TZ);
+        $rawFrom = $request->query->getString('from');
+        $rawTo = $request->query->getString('to');
+        $to = '' === $rawTo ? new \DateTimeImmutable('today', $tz) : $this->day($rawTo, $tz);
+        $from = match ($rawFrom) {
+            '' => $to?->modify('-29 days'),
+            'all' => $this->stats->firstDay($linkId) ?? $to,
+            default => $this->day($rawFrom, $tz),
+        };
+        if (null === $from || null === $to) {
+            return $this->invalid(['period' => 'invalid']);
+        }
+        if ($from > $to) {
+            $from = $to;
+        }
+        $step = $request->query->getString('step') ?: ClickStats::defaultStep($from, $to);
+        if (!\in_array($step, ClickStats::STEPS, true) || !ClickStats::stepFits($step, $from, $to)) {
+            return $this->invalid(['step' => 'invalid']);
+        }
+
+        return new JsonResponse($this->stats->stats($linkId, $from, $to, $step));
+    }
+
+    private function day(string $value, \DateTimeZone $tz): ?\DateTimeImmutable
+    {
+        $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $value, $tz);
+
+        return false !== $day && $day->format('Y-m-d') === $value ? $day : null;
     }
 
     /** @return array<string, mixed>|JsonResponse */

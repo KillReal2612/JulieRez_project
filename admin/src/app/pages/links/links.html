@@ -2,6 +2,7 @@
   <h1>UTM и ссылки</h1>
   <nav class="tabs view-tabs" aria-label="Раздел">
     <button type="button" [class.active]="view() === 'list'" [attr.aria-pressed]="view() === 'list'" (click)="setView('list')">Мои ссылки@if (total() !== null) {<b>{{ total() }}</b>}</button>
+    <button type="button" [class.active]="view() === 'stats'" [attr.aria-pressed]="view() === 'stats'" (click)="setView('stats')">Статистика</button>
     <button type="button" [class.active]="view() === 'create'" [attr.aria-pressed]="view() === 'create'" (click)="setView('create')">Создать ссылку</button>
   </nav>
 </div>
@@ -200,6 +201,10 @@
 </section>
 </ng-template>
 
+@if (view() === 'stats') {
+  <app-click-stats (openLink)="openStats($event)" />
+}
+
 @if (view() === 'list') {
 <div class="row links-head">
   <div class="fields">
@@ -257,7 +262,7 @@
     <span><b>{{ l.name }}</b><small>{{ pageLabel(l.target) }} · {{ l.utm_source }} / {{ l.utm_medium }} / {{ l.utm_campaign }}</small></span>
     <span><button type="button" class="slug" (click)="copy(l.short_url, 'row' + l.id)" [attr.aria-label]="'Копировать ' + l.short_url">/{{ l.slug }}</button>
       <small>{{ copied() === 'row' + l.id ? '✓ Скопировано' : 'нажмите, чтобы скопировать' }}</small></span>
-    <span><b class="num">{{ l.clicks }}</b><small>{{ l.last_click_at ? 'последний ' + (l.last_click_at | msk: 'day') : 'переходов не было' }}</small></span>
+    <span><button type="button" class="num clicks-open" (click)="statsLink.set(l)" [attr.aria-label]="'Клики ' + l.name + ': ' + l.clicks + ' — открыть график'">{{ l.clicks }}</button><small>{{ l.last_click_at ? 'последний ' + (l.last_click_at | msk: 'day') : 'переходов не было' }}</small></span>
     <span>{{ l.created_at | msk: 'day' }}<small>{{ l.created_at | msk: 'time' }}{{ l.created_by ? ' · ' + l.created_by : '' }}</small></span>
     <span><span class="pill {{ l.active ? 'p0' : 'p2' }}">{{ l.active ? 'Активна' : 'Выключена' }}</span></span>
     <span class="row-actions">
@@ -273,6 +278,10 @@
   <dialog #editDialog class="edit-dialog" tabindex="-1" aria-labelledby="gen-title" (close)="modal() && closeEdit()" (click)="editBackdrop($event)">
     <ng-container *ngTemplateOutlet="generator" />
   </dialog>
+}
+
+@if (statsLink(); as l) {
+  <app-clicks-dialog [link]="l" (closed)="statsLink.set(null)" />
 }
 
 @if (qrLink(); as l) {

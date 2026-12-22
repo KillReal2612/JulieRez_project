@@ -131,5 +131,33 @@ export interface ShortLinkList {
   sources: Record<string, number>;
 }
 
+/** Шаг графика: столбик — час, день (московский) или неделя с понедельника. */
+export type ClickStep = 'hour' | 'day' | 'week';
+
+export interface ClickCount {
+  /** device: mobile | tablet | desktop; os: ios | android | windows | macos | linux; sources: приложение или домен. null — не определили. */
+  key: string | null;
+  clicks: number;
+}
+
+/** GET /api/admin/links/clicks — графики кликов по одной ссылке или по всем. */
+export interface ClickStats {
+  from: string;
+  to: string;
+  step: ClickStep;
+  total: number;
+  /** at: «2026-12-20» или «2026-12-20T14:00» (час), московское время; пустые столбики тоже есть. */
+  series: { at: string; clicks: number }[];
+  devices: ClickCount[];
+  os: ClickCount[];
+  sources: ClickCount[];
+  /** Первый день с записанными кликами; раньше 20.12.2026 даты не сохранялись. */
+  tracked_since: string | null;
+  /** Клики без даты — засчитаны до 20.12.2026 и на график не попадают. */
+  untracked: number;
+  /** Только для всех ссылок: самые кликабельные за период. */
+  links?: { id: number; name: string; slug: string; clicks: number }[];
+}
+
 export type ShortLinkFields = Partial<Pick<ShortLink,
   'name' | 'target' | 'slug' | 'active' | 'utm_source' | 'utm_medium' | 'utm_campaign' | 'utm_content' | 'utm_term'>>;

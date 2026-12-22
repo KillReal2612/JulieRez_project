@@ -13,6 +13,8 @@ import {
 } from '../../core/site';
 import { Hint } from '../../shared/hint';
 import { QrDialog } from './qr-dialog';
+import { ClickStats } from './click-stats';
+import { ClicksDialog } from './clicks-dialog';
 import { PresetAdd } from './preset-add';
 import { UtmPresetsService } from '../../core/presets.service';
 
@@ -24,6 +26,8 @@ const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?$/;
 const SLUG_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
 const OFF_OPEN_KEY = 'jr-admin-links-off-open';
 const VIEW_KEY = 'jr-admin-links-view';
+const VIEWS = ['list', 'stats', 'create'] as const;
+type View = (typeof VIEWS)[number];
 /** Свой источник → основа идентификатора: латиница, цифры, дефисы (my_chat → my-chat). */
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 20).replace(/-+$/, '');
 /**
@@ -86,7 +90,7 @@ const ERRORS: Record<string, Record<string, string>> = {
  */
 @Component({
   selector: 'app-links',
-  imports: [ReactiveFormsModule, NgTemplateOutlet, MskPipe, Hint, QrDialog, PresetAdd],
+  imports: [ReactiveFormsModule, NgTemplateOutlet, MskPipe, Hint, QrDialog, PresetAdd, ClickStats, ClicksDialog],
   templateUrl: './links.html',
 })
 export class LinksPage {
@@ -206,8 +210,8 @@ export class LinksPage {
     localStorage.setItem(OFF_OPEN_KEY, this.offOpen() ? '1' : '0');
   }
   /** Вкладки страницы: список ссылок и генератор отдельно (последняя открытая запоминается). */
-  protected readonly view = signal<'create' | 'list'>(localStorage.getItem(VIEW_KEY) === 'create' ? 'create' : 'list');
-  protected setView(view: 'create' | 'list'): void {
+  protected readonly view = signal<View>(VIEWS.find((v) => v === localStorage.getItem(VIEW_KEY)) ?? 'list');
+  protected setView(view: View): void {
     this.view.set(view);
     localStorage.setItem(VIEW_KEY, view);
     window.scrollTo({ top: 0 });
@@ -219,6 +223,13 @@ export class LinksPage {
     { status: 'active', label: 'Активные' },
     { status: 'inactive', label: 'Выключенные' },
   ];
+
+  /** Окно «Клики» ссылки: по числу кликов в списке или по строке во вкладке «Статистика». */
+  protected readonly statsLink = signal<ShortLink | null>(null);
+  protected openStats(id: number): void {
+    const link = this.allLinks.value()?.items.find((l) => l.id === id);
+    if (link) this.statsLink.set(link);
+  }
 
   /** Окно правки: «Изменить» / «Дублировать» из списка открывают генератор поверх списка. */
   protected readonly modal = signal(false);

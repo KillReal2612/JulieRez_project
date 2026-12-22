@@ -27,6 +27,20 @@ security:
             login_throttling:
                 max_attempts: 5
                 interval: '15 minutes'
+            # «Запомнить меня» (просьба Юли 20.12.2026: не выкидывать из админки): когда сессия кончается
+            # (30 минут простоя или 12 часов, AdminSessionGuard), вход восстанавливается по подписанной cookie.
+            # Cookie живёт 30 дней и продлевается при каждом таком входе; «Выйти» и смена пароля её обнуляют
+            # (в подписи — хеш пароля).
+            remember_me:
+                secret: '%kernel.secret%'
+                lifetime: 2592000
+                always_remember_me: true
+                name: jr_admin_remember
+                path: /api/admin
+                secure: auto
+                httponly: true
+                samesite: strict
+                signature_properties: [password]
             logout:
                 path: api_admin_logout
 

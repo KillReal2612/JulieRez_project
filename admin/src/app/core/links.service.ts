@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { ShortLink, ShortLinkFields, ShortLinkList } from './models';
+import { ClickStats, ClickStep, ShortLink, ShortLinkFields, ShortLinkList } from './models';
 
 export interface LinkFilter {
   q: string;
@@ -25,6 +25,13 @@ export class LinksService {
   /** Пустой slug — сервер подберёт свободный сам. */
   create(fields: ShortLinkFields): Observable<ShortLink> {
     return this.http.post<ShortLink>('/api/admin/links', fields);
+  }
+
+  /** Клики по периоду: link — одна ссылка, без него — все; from 'all' — с первого записанного клика. Даты московские. */
+  clicks(query: { link?: number; from?: string; to?: string; step?: ClickStep }): Observable<ClickStats> {
+    let params = new HttpParams();
+    for (const [key, value] of Object.entries(query)) if (value != null) params = params.set(key, String(value));
+    return this.http.get<ClickStats>('/api/admin/links/clicks', { params });
   }
 
   /** Короткий идентификатор не меняется: ссылка уже может быть опубликована. */

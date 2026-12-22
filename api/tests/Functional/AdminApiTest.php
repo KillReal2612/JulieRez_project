@@ -65,11 +65,19 @@ final class AdminApiTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame(['login' => self::LOGIN], $this->json());
 
-        $cookie = $this->client->getResponse()->headers->getCookies()[0];
-        self::assertSame('jr_admin', $cookie->getName());
-        self::assertSame('/api/admin', $cookie->getPath());
-        self::assertTrue($cookie->isHttpOnly());
-        self::assertSame('strict', $cookie->getSameSite());
+        $cookies = [];
+        foreach ($this->client->getResponse()->headers->getCookies() as $cookie) {
+            $cookies[$cookie->getName()] = $cookie;
+        }
+        ksort($cookies);
+        self::assertSame(['jr_admin', 'jr_admin_remember'], array_keys($cookies));
+        foreach ($cookies as $cookie) {
+            self::assertSame('/api/admin', $cookie->getPath());
+            self::assertTrue($cookie->isHttpOnly());
+            self::assertSame('strict', $cookie->getSameSite());
+        }
+        self::assertSame(0, $cookies['jr_admin']->getExpiresTime());
+        self::assertEqualsWithDelta(time() + 30 * 86400, $cookies['jr_admin_remember']->getExpiresTime(), 60);
 
         $this->client->request('GET', '/api/admin/me');
         self::assertResponseIsSuccessful();
@@ -95,6 +103,41 @@ final class AdminApiTest extends WebTestCase
         $this->login();
         $this->client->request('POST', '/api/admin/logout', server: ['HTTP_ORIGIN' => self::ORIGIN]);
         self::assertResponseStatusCodeSame(204);
+
+        $this->client->request('GET', '/api/admin/me');
+        self::assertResponseStatusCodeSame(401);
+    }
+
+    public function testRememberMeRestoresLoginAfterSessionEnds(): void
+    {
+        $this->login();
+        $this->client->getCookieJar()->expire('jr_admin', '/api/admin');   // закрыли браузер или сессия истекла
+
+        $this->client->request('GET', '/api/admin/me');
+        self::assertResponseIsSuccessful();
+        self::assertSame(['login' => self::LOGIN], $this->json());
+        self::assertNotNull($this->client->getCookieJar()->get('jr_admin', '/api/admin'));
+    }
+
+    public function testLogoutForgetsDevice(): void
+    {
+        $this->login();
+        $this->client->request('POST', '/api/admin/logout', server: ['HTTP_ORIGIN' => self::ORIGIN]);
+        self::assertResponseStatusCodeSame(204);
+        self::assertNull($this->client->getCookieJar()->get('jr_admin_remember', '/api/admin'));
+
+        $this->client->getCookieJar()->expire('jr_admin', '/api/admin');
+        $this->client->request('GET', '/api/admin/me');
+        self::assertResponseStatusCodeSame(401);
+    }
+
+    public function testPasswordChangeInvalidatesRememberedDevices(): void
+    {
+        $this->login();
+        $this->client->getCookieJar()->expire('jr_admin', '/api/admin');
+        /** @var UserPasswordHasherInterface $hasher */
+        $hasher = self::getContainer()->get(UserPasswordHasherInterface::class);
+        $this->db()->update('admin_user', ['password' => $hasher->hashPassword(new AdminUser(self::LOGIN), 'another long password')], ['login' => self::LOGIN]);
 
         $this->client->request('GET', '/api/admin/me');
         self::assertResponseStatusCodeSame(401);
