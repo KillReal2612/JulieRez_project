@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Link\ClickContext;
 use App\Link\ShortLinkInput;
 use App\Link\ShortLinkQuery;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -42,7 +43,7 @@ final class ShortLinkController
         $human = $request->isMethod('GET') && '' !== $userAgent && !preg_match(self::BOTS, $userAgent)
             && 'prefetch' !== strtolower((string) $request->headers->get('Sec-Purpose', $request->headers->get('Purpose', '')));
 
-        $link = $this->links->resolve($slug, $human);
+        $link = $this->links->resolve($slug, $human ? ClickContext::from($userAgent, $request->headers->get('Referer')) : null);
         if (null === $link) {
             return $this->notFound();
         }

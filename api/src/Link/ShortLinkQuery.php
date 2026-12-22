@@ -126,11 +126,14 @@ final class ShortLinkQuery
     }
 
     /**
-     * Для редиректа: назначение с метками, если ссылка включена; переход засчитывается здесь же.
+     * Для редиректа: назначение с метками, если ссылка включена; переход засчитывается здесь же —
+     * счётчик и строка short_link_click одним запросом.
+     *
+     * @param array{device: string, os: ?string, app: ?string, ref_host: ?string}|null $click null — не считать
      *
      * @return array{active: bool, location: string}|null
      */
-    public function resolve(string $slug, bool $count): ?array
+    public function resolve(string $slug, ?array $click): ?array
     {
         $row = $this->db->fetchAssociative('SELECT '.self::COLUMNS.' FROM short_link WHERE slug = ?', [$slug]);
         if (false === $row) {
@@ -139,8 +142,13 @@ final class ShortLinkQuery
         if (!$row['active']) {
             return ['active' => false, 'location' => '/'];
         }
-        if ($count) {
-            $this->db->executeStatement('UPDATE short_link SET clicks = clicks + 1, last_click_at = now() WHERE id = ?', [$row['id']], [ParameterType::INTEGER]);
+        if (null !== $click) {
+            $this->db->executeStatement(
+                'WITH counted AS (UPDATE short_link SET clicks = clicks + 1, last_click_at = now() WHERE id = ? RETURNING id, last_click_at)
+                 INSERT INTO short_link_click (link_id, clicked_at, device, os, app, ref_host) SELECT id, last_click_at, ?, ?, ?, ? FROM counted',
+                [$row['id'], $click['device'], $click['os'], $click['app'], $click['ref_host']],
+                [ParameterType::INTEGER],
+            );
         }
 
         return ['active' => true, 'location' => self::location($row)];
