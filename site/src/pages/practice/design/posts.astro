@@ -57,10 +57,10 @@ const jsonLd = {
     <div data-section-id="portfolio" class="design__content">
       <DesignTabs active="posts" />
       {
-        POST_CLIENTS.map((client) => (
+        POST_CLIENTS.map((client, i) => (
           <ClientCard name={client.name} id={client.key}>
             {client.description && <p class="posts-desc t-body-m-regular">{client.description}</p>}
-            <PostsGrid client={client} />
+            <PostsGrid client={client} first={i === 0} />
           </ClientCard>
         ))
       }

@@ -1,5 +1,5 @@
 ---
-// Список карточек категории + кнопка «Смотреть все» / «Свернуть» (правка автора 2026-12-11).
+// Список карточек категории + кнопка «Смотреть ещё N роликов» / «Свернуть» (правка автора 2026-12-11, счётчик — 2026-12-23).
 // Desktop/tablet (≥ 768, сетка): по умолчанию виден только первый ряд, остальные ролики раскрываются здесь же, без перехода.
 // Mobile (< 768): карусель без изменений — кнопка скрыта, показываются все карточки.
 // Количество колонок зависит от ширины (3 / 4 / 5, у блока-кейсов 1 / 2): правила скрытия — по брейкпоинтам в CSS,
@@ -49,6 +49,7 @@ const text = variant === 'text';
 </style>
 
 <script>
+  import { plural } from '@/lib/plural';
   // Кнопка показывается, только если в сетке больше карточек, чем помещается в один ряд (≥ 768)
   const roots = [...document.querySelectorAll<HTMLElement>('[data-rl]')];
   const cols = (list: HTMLElement) => getComputedStyle(list).gridTemplateColumns.split(' ').filter(Boolean).length;
@@ -59,10 +60,10 @@ const text = variant === 'text';
       const list = root.querySelector<HTMLElement>('[data-rl-list]')!;
       const btn = root.querySelector<HTMLButtonElement>('[data-rl-btn]')!;
       if (list.offsetParent === null) return; // вкладка скрыта — пересчитаем при показе (resize / клик)
-      const more = grid && list.children.length > cols(list);
-      btn.hidden = !more;
+      const left = list.children.length - cols(list);
+      btn.hidden = !(grid && left > 0);
       if (!grid) root.classList.remove('is-open');
-      btn.textContent = root.classList.contains('is-open') ? 'Свернуть' : 'Смотреть все';
+      btn.textContent = root.classList.contains('is-open') ? 'Свернуть' : `Смотреть ещё ${plural(left, ['ролик', 'ролика', 'роликов'])}`;
       btn.setAttribute('aria-expanded', String(root.classList.contains('is-open')));
     });
   };

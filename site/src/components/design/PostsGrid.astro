@@ -1,14 +1,17 @@
 ---
 // Сетка постов клиента (Posts / Grid, Figma 2080:17012 / 2142:28977): 4 колонки (mobile 3, как в Instagram), плитки 4:5, иконка карусели в углу.
-// Закрыто — один полный ряд: на mobile (3 колонки) первые 3, с 768 (4 колонки) первые 4; «Показать все» раскрывает остальные (высота анимируется --dur-base, затем кнопка скрывается,
+// Закрыто — один полный ряд: на mobile (3 колонки) первые 3, с 768 (4 колонки) первые 4; «Показать ещё N постов» раскрывает остальные (высота анимируется --dur-base, затем кнопка скрывается,
 // фокус — на первую новую плитку). Клик по плитке — модалка поста (post-<id>), UI_SPEC §3.9.
 import Img from '@/components/ui/Img.astro';
-import type { PostClient } from './data';
+import { plural } from '@/lib/plural';
+import { postAbout, type PostClient } from './data';
 
 interface Props {
   client: PostClient;
+  /** Первый клиент на странице — первая плитка грузится с приоритетом (LCP) */
+  first?: boolean;
 }
-const { client } = Astro.props;
+const { client, first = false } = Astro.props;
 const FIRST = 4;
 const head = client.posts.slice(0, FIRST);
 const rest = client.posts.slice(FIRST);
@@ -16,9 +19,13 @@ const rest = client.posts.slice(FIRST);
 // с 768 наоборот: он в верхней сетке, а его копия в раскрываемой скрыта
 const moved = head[FIRST - 1];
 const moreItems = [...(moved ? [{ p: moved, narrow: true }] : []), ...rest.map((p) => ({ p, narrow: false }))];
-const mobileOnly = rest.length === 0; // постов ровно 4: «Показать все» нужна только на mobile
+const mobileOnly = rest.length === 0; // постов ровно 4: кнопка нужна только на mobile
 const moreId = `posts-more-${client.key}`;
-const tileAlt = (p: PostClient['posts'][number]) => `${client.name}: пост от ${p.date}, слайдов: ${p.slides.length}`;
+// «Показать ещё N постов»: на mobile открыто 3 поста, с 768 — 4, поэтому две подписи
+const posts = (n: number) => plural(n, ['пост', 'поста', 'постов']);
+const leftMobile = client.posts.length - (FIRST - 1);
+const leftWide = client.posts.length - FIRST;
+const tileAlt = (p: PostClient['posts'][number]) => `${client.name}: ${postAbout(p)}, слайдов: ${p.slides.length}`;
 ---
 
 <div class="pg" data-posts-grid>
@@ -33,7 +40,7 @@ const tileAlt = (p: PostClient['posts'][number]) => `${client.name}: пост о
               sizes="(min-width: 1024px) 313px, (min-width: 768px) 24vw, 45vw"
               widths={[320, 640]}
               class="tile__img"
-              priority={i === 0 && client.key === 'anastasia'}
+              priority={i === 0 && first}
             />
             {p.slides.length > 1 && (
               <svg class="tile__icon" viewBox="-1 -1 18 18" width="18" height="18" aria-hidden="true">
@@ -81,7 +88,8 @@ const tileAlt = (p: PostClient['posts'][number]) => `${client.name}: пост о
           aria-controls={moreId}
           data-posts-show
         >
-          Показать все
+          <span class="pg__left-mobile">Показать ещё {posts(leftMobile)}</span>
+          {leftWide > 0 && <span class="pg__left-wide">Показать ещё {posts(leftWide)}</span>}
         </button>
       </>
     )
@@ -128,6 +136,7 @@ const tileAlt = (p: PostClient['posts'][number]) => `${client.name}: пост о
 
   /* закрытый ряд: mobile — 3 поста, 4-й уходит в раскрываемую часть; с 768 наоборот (см. frontmatter) */
   @media (max-width: 767px) {
+    .pg__left-wide { display: none; }
     .pg__li--wide { display: none; }
   }
 
@@ -165,6 +174,15 @@ const tileAlt = (p: PostClient['posts'][number]) => `${client.name}: пост о
 
   .tile:hover :global(img) { transform: scale(1.03); }
 
+  /* тонкая серая рамка поверх превью: белые посты не сливаются с белой карточкой (на тёмных не видна) */
+  .tile::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid rgb(0 0 0 / .08);
+    pointer-events: none;
+  }
+
   .tile__icon {
     position: absolute;
     top: 7px;
@@ -180,6 +198,7 @@ const tileAlt = (p: PostClient['posts'][number]) => `${client.name}: пост о
 
     .pg__grid--more { margin-top: 8px; }
     .pg__show { margin-top: 24px; }
+    .pg__left-mobile { display: none; }
     .pg__li--narrow { display: none; }
     .pg__more.pg__more--mobile-only,
     .pg__show.pg__show--mobile-only { display: none; }

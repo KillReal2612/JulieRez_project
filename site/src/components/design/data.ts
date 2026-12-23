@@ -4,6 +4,7 @@
 // Тексты — 1 в 1 из Figma. Картинки — пути от assets/ (берутся из assets-optimized/).
 import shopStories from '../../../../assets/stories/content.json';
 import aceCasePosts from '../../../../assets/design/acecase/posts.json';
+import aceCaseB2cPosts from '../../../../assets/design/acecase-b2c/posts.json';
 import anastasiaPosts from '../../../../assets/design/anastasia2/posts.json';
 import { HR_INSTAGRAM_HANDLE, HR_INSTAGRAM_URL } from '@/data/site';
 
@@ -307,10 +308,14 @@ function formatDate(iso: string): string {
 
 export type Post = {
   id: string;
-  /** Подпись 1:1 (без ника) */
+  /** Подпись 1:1 (без ника), разметка ВК снята */
   text: string;
-  /** Дата как в макете: «7 июля 2026 г.» */
+  /** Подпись по кускам: link — адрес из разметки ВК [#alias|…|текст], показывается как ссылка, но не кликается */
+  caption?: { text: string; link?: boolean }[];
+  /** Дата как в макете: «7 июля 2026 г.»; у концептов — подпись «Концепт» */
   date: string;
+  /** Пост не публиковался (учебный концепт) — в date подпись, а не дата */
+  concept?: boolean;
   /** Плашка «Дизайн команды / Мой дизайн» (только AceCase) */
   tag?: string;
   slides: string[];
@@ -329,21 +334,41 @@ export type PostClient = {
   posts: Post[];
 };
 
+/** Для alt/заголовков: «пост от 7 июля 2026 г.» или «пост-концепт» */
+export const postAbout = (p: Post) => (p.concept ? 'пост-концепт' : `пост от ${p.date}`);
+
 const base = (p: string) => p.split('/').pop()!;
+
+// [#alias|acecase.ru/komplekty|acecase.ru/komplekty] → кусок-ссылка с видимым текстом
+const VK_ALIAS = /\[#alias\|[^|\]]*\|([^\]]+)\]/g;
+function vkCaption(raw: string) {
+  const caption: { text: string; link?: boolean }[] = [];
+  let last = 0;
+  for (const m of raw.matchAll(VK_ALIAS)) {
+    if (m.index > last) caption.push({ text: raw.slice(last, m.index) });
+    caption.push({ text: m[1], link: true });
+    last = m.index + m[0].length;
+  }
+  if (last < raw.length) caption.push({ text: raw.slice(last) });
+  return { text: caption.map((c) => c.text).join(''), caption: caption.some((c) => c.link) ? caption : undefined };
+}
 
 export const POST_CLIENTS: PostClient[] = [
   {
-    projectId: 'hr-expert',
-    key: 'anastasia',
-    name: 'Личный бренд Анастасия HR',
-    handle: HR_INSTAGRAM_HANDLE,
-    avatar: 'figma/image-a25415edcf53.jpg',
+    projectId: 'acecase',
+    key: 'acecase-b2c',
+    name: 'AceCase B2C',
+    handle: 'acecase_ru',
+    avatar: 'design/acecase-b2c/avatar.jpg',
     fit: 'cover',
-    posts: anastasiaPosts.map((p) => ({
-      id: p.code,
-      text: p.text,
-      date: p.date,
-      slides: p.files.map((f) => `design/anastasia2/${base(f)}`),
+    // учебные концепты (не публиковались): вместо даты — label из posts.json
+    posts: aceCaseB2cPosts.map((p) => ({
+      id: p.id,
+      ...vkCaption(p.text),
+      date: p.label ?? formatDate(p.date),
+      concept: !!p.label,
+      tag: p.tag,
+      slides: p.files.map((f) => `design/acecase-b2c/${base(f)}`),
     })),
   },
   {
@@ -362,6 +387,20 @@ export const POST_CLIENTS: PostClient[] = [
       // макет: первые девять постов (702 … 517) — «Дизайн команды», остальные — «Мой дизайн»
       tag: i < 9 ? 'Дизайн команды' : 'Мой дизайн',
       slides: p.files.map((f) => `design/acecase/${base(f)}`),
+    })),
+  },
+  {
+    projectId: 'hr-expert',
+    key: 'anastasia',
+    name: 'Личный бренд Анастасия HR',
+    handle: HR_INSTAGRAM_HANDLE,
+    avatar: 'figma/image-a25415edcf53.jpg',
+    fit: 'cover',
+    posts: anastasiaPosts.map((p) => ({
+      id: p.code,
+      text: p.text,
+      date: p.date,
+      slides: p.files.map((f) => `design/anastasia2/${base(f)}`),
     })),
   },
 ];
