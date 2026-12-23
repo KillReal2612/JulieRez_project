@@ -382,8 +382,31 @@ button.bar-link:hover { box-shadow: none; background: #f8faf4; }
 .chart-x span { position: absolute; top: 8px; transform: translateX(-50%); font-size: 12px; color: #696c68; white-space: nowrap; }
 .chart-x span:first-child { transform: none; }
 
+// Время суток — 24 столбика по часам; подсказка CSS (значение есть и в aria-label)
+.stats-grid-time { grid-template-columns: 1fr 2fr; align-items: start; }
+.hours { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; align-items: end; height: 120px; margin-top: 4px; }
+.hour { position: relative; height: 100%; display: flex; align-items: flex-end; border-radius: 4px; outline-offset: 1px; }
+.hour i { display: block; width: 100%; background: #6c8040; border-radius: 4px 4px 0 0; }
+.hour:hover i, .hour:focus-visible i { background: #485038; }
+.hour:hover::after, .hour:focus-visible::after {
+  content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); z-index: 1;
+  background: white; border-radius: 10px; box-shadow: 0 6px 22px #0000001f; padding: 6px 10px; font-size: 13px; white-space: nowrap; pointer-events: none;
+}
+.hour:nth-child(-n+4):hover::after, .hour:nth-child(-n+4):focus-visible::after { left: 0; transform: none; }
+.hour:nth-last-child(-n+4):hover::after, .hour:nth-last-child(-n+4):focus-visible::after { left: auto; right: 0; transform: none; }
+.hours-axis { display: flex; justify-content: space-between; font-size: 12px; color: #696c68; margin: 6px 0 8px; }
+.recent-row { display: grid; grid-template-columns: 150px 1fr 140px; gap: 12px; align-items: baseline; padding: 9px 0; border-top: 1px solid #eff0ed; font-size: 14px; }
+.recent h3 + .recent-row { border-top: 0; padding-top: 0; }
+.recent-row:has(.recent-link) { grid-template-columns: 150px 1.3fr 1fr 120px; }
+.recent-row > :last-child { text-align: right; }
+.recent-row time { color: #181917; font-size: 14px; }
+.recent-link { overflow-wrap: anywhere; }
+.recent-more { margin-top: 10px; }
+
 @media (max-width: 650px) {
   .stats-grid { grid-template-columns: 1fr; }
+  .recent-row, .recent-row:has(.recent-link) { grid-template-columns: 1fr auto; gap: 2px 10px; }
+  .recent-row time { grid-column: 1 / -1; color: #696c68; font-size: 13px; }
   app-click-stats { display: block; margin-top: 14px; }
   .stats-dialog app-click-stats { margin-top: 0; }
   .stats-tiles { gap: 8px; }

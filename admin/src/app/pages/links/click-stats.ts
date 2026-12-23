@@ -1,8 +1,9 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { LinksService } from '../../core/links.service';
-import { ClickCount, ClickStats as Stats, ClickStep } from '../../core/models';
+import { ClickCount, ClickStats as Stats, ClickStep, RecentClick } from '../../core/models';
+import { MskPipe } from '../../core/msk';
 
 type Period = 'today' | '7' | '30' | '90' | 'all';
 
@@ -56,7 +57,7 @@ interface Bar { key: string | null; label: string; clicks: number; share: number
  */
 @Component({
   selector: 'app-click-stats',
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, MskPipe],
   templateUrl: './click-stats.html',
 })
 export class ClickStats {
@@ -200,6 +201,51 @@ export class ClickStats {
   protected readonly systems = computed(() => this.bars(this.data()?.os, SYSTEMS));
   protected readonly sources = computed(() => this.bars(this.data()?.sources, SOURCES));
   protected readonly unknownSource = computed(() => this.sources().some((b) => b.key === null));
+  // ── Время суток ────────────────────────────────────────────────────────
+  protected readonly hours = computed(() => {
+    const hours = this.data()?.hours ?? [];
+    const max = Math.max(...hours, 0);
+    return {
+      max,
+      bars: hours.map((clicks, h) => ({
+        h, clicks, height: max ? Math.max((100 * clicks) / max, clicks ? 4 : 0) : 0,
+        label: `${hourRange(h)}: ${this.linksWord(clicks)}`,
+      })),
+      peak: max ? hourRange(hours.indexOf(max)) : null,
+    };
+  });
+
+  // ── Последние клики ────────────────────────────────────────────────────
+  /** Первые 20 приходят со статистикой; «Показать ещё» дописывает следующие. */
+  protected readonly recent = linkedSignal<RecentClick[]>(() => this.data()?.recent ?? []);
+  protected readonly recentMore = linkedSignal(() => (this.data()?.recent.length ?? 0) >= RECENT_PAGE);
+  protected readonly recentLoading = signal(false);
+
+  protected moreRecent(): void {
+    const d = this.data();
+    const last = this.recent().at(-1);
+    if (!d || !last || this.recentLoading()) return;
+    this.recentLoading.set(true);
+    this.links.recentClicks({ link: this.link() ?? undefined, from: d.from, to: d.to, before: last.id }).subscribe({
+      next: ({ items }) => {
+        this.recent.update((list) => [...list, ...items]);
+        this.recentMore.set(items.length >= RECENT_PAGE);
+        this.recentLoading.set(false);
+      },
+      error: () => this.recentLoading.set(false),
+    });
+  }
+
+  protected clickWhat(c: RecentClick): string {
+    const device = DEVICES[c.device] ?? c.device;
+    const os = c.os ? SYSTEMS[c.os] ?? c.os : null;
+    return os ? `${device} · ${os}` : device;
+  }
+
+  protected clickSource(c: RecentClick): string {
+    return c.source === null ? 'Не определено' : (SOURCES[c.source] ?? c.source);
+  }
+
   protected readonly topLinks = computed(() => {
     const d = this.data();
     const list = d?.links ?? [];
@@ -250,6 +296,14 @@ export class ClickStats {
   protected linksWord(n: number): string {
     return `${n} ${plural(n, 'клик', 'клика', 'кликов')}`;
   }
+}
+
+/** Как в API (ClickStats::RECENT). */
+const RECENT_PAGE = 20;
+
+/** 19 → «19:00–20:00» */
+function hourRange(h: number): string {
+  return `${String(h).padStart(2, '0')}:00–${String((h + 1) % 24).padStart(2, '0')}:00`;
 }
 
 /** Шаг делений оси: 1, 2, 5, 10, 20, 50… — чтобы вышло 4–6 делений. */

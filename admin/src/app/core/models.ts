@@ -140,6 +140,16 @@ export interface ClickCount {
   clicks: number;
 }
 
+/** Один клик: at — ISO с московским смещением; source — приложение или домен, null — не определили. */
+export interface RecentClick {
+  id: number;
+  at: string;
+  device: string;
+  os: string | null;
+  source: string | null;
+  link: { id: number; name: string; slug: string };
+}
+
 /** GET /api/admin/links/clicks — графики кликов по одной ссылке или по всем. */
 export interface ClickStats {
   from: string;
@@ -151,6 +161,10 @@ export interface ClickStats {
   devices: ClickCount[];
   os: ClickCount[];
   sources: ClickCount[];
+  /** Время суток: 24 числа — клики в 0:00–0:59 … 23:00–23:59 по Москве за период. */
+  hours: number[];
+  /** Последние клики периода, от новых (первые 20; дальше — clicks/recent). */
+  recent: RecentClick[];
   /** Первый день с записанными кликами; раньше 20.12.2026 даты не сохранялись. */
   tracked_since: string | null;
   /** Клики без даты — засчитаны до 20.12.2026 и на график не попадают. */

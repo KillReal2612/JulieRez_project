@@ -255,6 +255,21 @@ final class ShortLinkApiTest extends WebTestCase
         self::assertSame(2, $stats['untracked']);
         self::assertSame($today->modify('-200 days')->format('Y-m-d'), $stats['tracked_since']);
         self::assertArrayNotHasKey('links', $stats);
+        self::assertCount(24, $stats['hours']);
+        self::assertSame(2, array_sum($stats['hours']));
+        self::assertSame(1, $stats['hours'][23], 'вчерашний клик в 23:30 по Москве');
+        self::assertSame([1, 2], array_column($stats['recent'], 'id'), 'от новых');
+        self::assertSame(['device' => 'mobile', 'os' => 'ios', 'source' => 'instagram', 'link' => ['id' => 1, 'name' => self::TG['name'], 'slug' => 'tg']],
+            array_diff_key($stats['recent'][0], ['id' => 0, 'at' => 0]));
+        self::assertStringEndsWith('T23:30:00+03:00', $stats['recent'][1]['at']);
+
+        $this->client->request('GET', '/api/admin/links/clicks/recent?link=1&from=all&before=2');
+        self::assertResponseIsSuccessful();
+        self::assertSame([3], array_column($this->json()['items'], 'id'), 'после вчерашнего — давний (200 дней назад)');
+        $this->client->request('GET', '/api/admin/links/clicks/recent?link=1&from=all&before=3');
+        self::assertSame([], $this->json()['items']);
+        $this->client->request('GET', '/api/admin/links/clicks/recent?before=x');
+        self::assertResponseStatusCodeSame(422);
 
         $this->client->request('GET', '/api/admin/links/clicks?link=1&from=all&step=week');
         $stats = $this->json();

@@ -134,6 +134,38 @@ final class AdminLinkController
     #[Route('/api/admin/links/clicks', name: 'api_admin_link_clicks', methods: ['GET'])]
     public function clicks(Request $request): JsonResponse
     {
+        $period = $this->period($request);
+        if ($period instanceof JsonResponse) {
+            return $period;
+        }
+        [$linkId, $from, $to] = $period;
+        $step = $request->query->getString('step') ?: ClickStats::defaultStep($from, $to);
+        if (!\in_array($step, ClickStats::STEPS, true) || !ClickStats::stepFits($step, $from, $to)) {
+            return $this->invalid(['step' => 'invalid']);
+        }
+
+        return new JsonResponse($this->stats->stats($linkId, $from, $to, $step));
+    }
+
+    /** «Последние клики» дальше: те же link/from/to и before=id последнего показанного клика → {items}. */
+    #[Route('/api/admin/links/clicks/recent', name: 'api_admin_link_clicks_recent', methods: ['GET'])]
+    public function recentClicks(Request $request): JsonResponse
+    {
+        $period = $this->period($request);
+        if ($period instanceof JsonResponse) {
+            return $period;
+        }
+        $before = $request->query->getString('before');
+        if ('' !== $before && !ctype_digit($before)) {
+            return $this->invalid(['before' => 'invalid']);
+        }
+
+        return new JsonResponse(['items' => $this->stats->recent($period[0], $period[1], $period[2], '' === $before ? null : (int) $before)]);
+    }
+
+    /** @return array{?int, \DateTimeImmutable, \DateTimeImmutable}|JsonResponse ссылка (null — все), первый и последний день */
+    private function period(Request $request): array|JsonResponse
+    {
         $linkId = null;
         if ('' !== $raw = $request->query->getString('link')) {
             if (!ctype_digit($raw) || null === $this->links->currentSlug($linkId = (int) $raw)) {
@@ -152,15 +184,8 @@ final class AdminLinkController
         if (null === $from || null === $to) {
             return $this->invalid(['period' => 'invalid']);
         }
-        if ($from > $to) {
-            $from = $to;
-        }
-        $step = $request->query->getString('step') ?: ClickStats::defaultStep($from, $to);
-        if (!\in_array($step, ClickStats::STEPS, true) || !ClickStats::stepFits($step, $from, $to)) {
-            return $this->invalid(['step' => 'invalid']);
-        }
 
-        return new JsonResponse($this->stats->stats($linkId, $from, $to, $step));
+        return [$linkId, min($from, $to), $to];
     }
 
     private function day(string $value, \DateTimeZone $tz): ?\DateTimeImmutable

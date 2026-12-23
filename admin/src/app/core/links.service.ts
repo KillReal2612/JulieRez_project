@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { ClickStats, ClickStep, ShortLink, ShortLinkFields, ShortLinkList } from './models';
+import { ClickStats, ClickStep, RecentClick, ShortLink, ShortLinkFields, ShortLinkList } from './models';
 
 export interface LinkFilter {
   q: string;
@@ -32,6 +32,13 @@ export class LinksService {
     let params = new HttpParams();
     for (const [key, value] of Object.entries(query)) if (value != null) params = params.set(key, String(value));
     return this.http.get<ClickStats>('/api/admin/links/clicks', { params });
+  }
+
+  /** «Последние клики» дальше: before — id последнего показанного клика. */
+  recentClicks(query: { link?: number; from: string; to: string; before: number }): Observable<{ items: RecentClick[] }> {
+    let params = new HttpParams();
+    for (const [key, value] of Object.entries(query)) if (value != null) params = params.set(key, String(value));
+    return this.http.get<{ items: RecentClick[] }>('/api/admin/links/clicks/recent', { params });
   }
 
   /** Короткий идентификатор не меняется: ссылка уже может быть опубликована. */

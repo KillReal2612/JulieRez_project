@@ -76,6 +76,41 @@
     <ng-container *ngTemplateOutlet="bars; context: { title: 'Откуда', list: sources(), unknown: unknownSource() }" />
   </div>
 
+  <div class="stats-grid stats-grid-time" [class.loading]="stats.isLoading()">
+    <div class="stats-card">
+      <h3>Время суток</h3>
+      @if (hours(); as h) {
+        @if (h.max) {
+          <div class="hours" role="list" aria-label="Клики по часам, время московское">
+            @for (b of h.bars; track b.h) {
+              <span class="hour" role="listitem" tabindex="0" [attr.aria-label]="b.label" [attr.data-tip]="b.label"><i [style.height.%]="b.height"></i></span>
+            }
+          </div>
+          <div class="hours-axis" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+          <small>Чаще всего — {{ h.peak }}. Время московское.</small>
+        } @else {
+          <p class="muted">За этот период кликов нет.</p>
+        }
+      }
+    </div>
+    <div class="stats-card recent">
+      <h3>Последние клики</h3>
+      @for (c of recent(); track c.id) {
+        <div class="recent-row">
+          <time [attr.datetime]="c.at">{{ c.at | msk: 'note' }}</time>
+          @if (link() === null) { <span class="recent-link">{{ c.link.name }} <span class="muted">/{{ c.link.slug }}</span></span> }
+          <span>{{ clickWhat(c) }}</span>
+          <span class="muted">{{ clickSource(c) }}</span>
+        </div>
+      } @empty {
+        <p class="muted">За этот период кликов нет.</p>
+      }
+      @if (recentMore()) {
+        <button type="button" class="link recent-more" [disabled]="recentLoading()" (click)="moreRecent()">{{ recentLoading() ? 'Загружаем…' : 'Показать ещё' }}</button>
+      }
+    </div>
+  </div>
+
   @if (untracked()) { <p class="stats-note muted">{{ untracked() }}</p> }
 } @else {
   <p class="muted stats-empty">Загружаем…</p>
