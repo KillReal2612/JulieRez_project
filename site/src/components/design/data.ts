@@ -312,9 +312,9 @@ export type Post = {
   text: string;
   /** Подпись по кускам: link — адрес из разметки ВК [#alias|…|текст], показывается как ссылка, но не кликается */
   caption?: { text: string; link?: boolean }[];
-  /** Дата как в макете: «7 июля 2026 г.»; у концептов — подпись «Концепт» */
+  /** Дата как в макете: «7 июля 2026 г.»; у концептов — «Концепт · 23 декабря 2026 г.» */
   date: string;
-  /** Пост не публиковался (учебный концепт) — в date подпись, а не дата */
+  /** Пост не публиковался (учебный концепт) — в date подпись и дата */
   concept?: boolean;
   /** Плашка «Дизайн команды / Мой дизайн» (только AceCase) */
   tag?: string;
@@ -361,11 +361,11 @@ export const POST_CLIENTS: PostClient[] = [
     handle: 'acecase_ru',
     avatar: 'design/acecase-b2c/avatar.jpg',
     fit: 'cover',
-    // учебные концепты (не публиковались): вместо даты — label из posts.json
+    // учебные концепты (не публиковались): label из posts.json + дата, «Концепт · 23 декабря 2026 г.»
     posts: aceCaseB2cPosts.map((p) => ({
       id: p.id,
       ...vkCaption(p.text),
-      date: p.label ?? formatDate(p.date),
+      date: p.label ? `${p.label} · ${formatDate(p.date)}` : formatDate(p.date),
       concept: !!p.label,
       tag: p.tag,
       slides: p.files.map((f) => `design/acecase-b2c/${base(f)}`),
