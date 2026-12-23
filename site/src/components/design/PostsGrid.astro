@@ -1,7 +1,7 @@
 ---
 // Сетка постов клиента (Posts / Grid, Figma 2080:17012 / 2142:28977): 4 колонки (mobile 3, как в Instagram), плитки 4:5, иконка карусели в углу.
-// Закрыто — один полный ряд: на mobile (3 колонки) первые 3, с 768 (4 колонки) первые 4; «Показать ещё N постов» раскрывает остальные (высота анимируется --dur-base, затем кнопка скрывается,
-// фокус — на первую новую плитку). Клик по плитке — модалка поста (post-<id>), UI_SPEC §3.9.
+// Закрыто — один полный ряд: на mobile (3 колонки) первые 3, с 768 (4 колонки) первые 4; «Показать ещё N постов» раскрывает остальные (высота анимируется --dur-base,
+// фокус — на первую новую плитку), затем та же кнопка — «Свернуть» (возврат к началу клиента, если он ушёл выше экрана). Клик по плитке — модалка поста (post-<id>), UI_SPEC §3.9.
 import Img from '@/components/ui/Img.astro';
 import { plural } from '@/lib/plural';
 import { postAbout, type PostClient } from './data';
@@ -90,6 +90,7 @@ const tileAlt = (p: PostClient['posts'][number]) => `${client.name}: ${postAbout
         >
           <span class="pg__left-mobile">Показать ещё {posts(leftMobile)}</span>
           {leftWide > 0 && <span class="pg__left-wide">Показать ещё {posts(leftWide)}</span>}
+          <span class="pg__collapse">Свернуть</span>
         </button>
       </>
     )
@@ -139,6 +140,10 @@ const tileAlt = (p: PostClient['posts'][number]) => `${client.name}: ${postAbout
     .pg__left-wide { display: none; }
     .pg__li--wide { display: none; }
   }
+
+  .pg__collapse { display: none; }
+  .pg__show[aria-expanded='true'] > span { display: none; }
+  .pg__show[aria-expanded='true'] > .pg__collapse { display: inline; }
 
   .pg__show {
     align-self: center;
@@ -215,10 +220,18 @@ const tileAlt = (p: PostClient['posts'][number]) => `${client.name}: ${postAbout
     const btn = root.querySelector<HTMLButtonElement>('[data-posts-show]');
     if (!more || !btn) return;
     btn.addEventListener('click', () => {
-      more.classList.add('is-open');
-      btn.setAttribute('aria-expanded', 'true');
-      btn.hidden = true;
-      [...more.querySelectorAll<HTMLElement>('button.tile')].find((t) => t.offsetParent !== null)?.focus({ preventScroll: true });
+      const open = more.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', String(open));
+      if (open) {
+        [...more.querySelectorAll<HTMLElement>('button.tile')].find((t) => t.offsetParent !== null)?.focus({ preventScroll: true });
+        return;
+      }
+      // свернули: если начало клиента ушло выше экрана — возвращаем к нему, фокус остаётся на кнопке
+      btn.focus({ preventScroll: true }); // Safari не фокусирует кнопку по клику, а фокус мог остаться на скрытой плитке
+      const card = root.closest<HTMLElement>('[id]') ?? root;
+      if (card.getBoundingClientRect().top < 0) {
+        card.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      }
     });
   });
 </script>
